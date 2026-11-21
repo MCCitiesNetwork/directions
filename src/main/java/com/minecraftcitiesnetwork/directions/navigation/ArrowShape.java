@@ -37,10 +37,23 @@ final class ArrowShape {
      * @param looking  where the player looks
      */
     static List<Transformation> parts(Vector pointing, Vector looking) {
+        return parts(pointing, centre(looking));
+    }
+
+    /** The same bars as {@link #parts}, measured from the arrow's own centre instead of the passenger seat. */
+    static List<Transformation> partsAroundCentre(Vector pointing) {
+        return parts(pointing, new Vector3f());
+    }
+
+    /** Where the arrow's centre sits, measured from the passenger seat, for a player looking along {@code looking}. */
+    static Vector3f centre(Vector looking) {
+        return new Vector3f(0, RISE, 0).add(toVector3f(looking.clone().normalize()).mul(DISTANCE));
+    }
+
+    private static List<Transformation> parts(Vector pointing, Vector3f centre) {
         if (pointing.lengthSquared() < 1.0E-8) {
             return List.of();
         }
-        Vector3f centre = new Vector3f(0, RISE, 0).add(toVector3f(looking.clone().normalize()).mul(DISTANCE));
         Quaternionf facing = orientation(pointing);
         // In the arrow's own frame it points along +Z and its head opens across X.
         // The shaft stops short of the tip so its square end stays inside the head's point.

@@ -33,6 +33,7 @@ import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -40,11 +41,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 public class NavigationService implements Listener {
     private static final long NAVIGATION_TICK_INTERVAL = 1L;
     private static final int ARROW_TURN_TICKS = 3;
+    /** How long a Bedrock player's client slides the arrow to each new position. */
+    private static final int ARROW_FOLLOW_TICKS = 2;
     private static final Color ARROW_GLOW = Color.fromRGB(0x4FD8FF);
     /**
      * The arrow only rides the player on their own client; on the server it is moved back beside them
@@ -58,6 +62,7 @@ public class NavigationService implements Listener {
     private final LangService lang;
     private final Map<UUID, Session> sessions = new HashMap<>();
     private final ArrowMount arrowMount = new ArrowMount();
+    private Predicate<UUID> bedrockPlayers = id -> false;
     private BukkitTask task;
     private long tickCounter;
     private TrailRenderer trailRenderer;
@@ -71,6 +76,7 @@ public class NavigationService implements Listener {
     public void start() {
         Bukkit.getPluginManager().registerEvents(this, plugin);
         arrowMount.register();
+        bedrockPlayers = BedrockPlayers.detect();
         task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 1L, NAVIGATION_TICK_INTERVAL);
     }
 
@@ -273,19 +279,30 @@ public class NavigationService implements Listener {
                 ? toTarget.normalize()
                 : ArrowShape.turnToward(session.arrowPointing(), toTarget);
         session.setArrowPointing(pointing);
-        List<Transformation> parts = ArrowShape.parts(pointing, playerLoc.getDirection());
+        // Bedrock clients pose a rider themselves, which pulls the arrow aside, so for Bedrock players
+        // the arrow is placed in the world instead: its entities sit at its centre, in front of the
+        // player's eyes, and its transformation only holds its shape. Moving the entities is what
+        // Bedrock clients follow closely; the shape then only changes as the arrow turns.
+        boolean rides = !bedrockPlayers.test(player.getUniqueId());
+        List<Transformation> parts = rides
+                ? ArrowShape.parts(pointing, playerLoc.getDirection())
+                : ArrowShape.partsAroundCentre(pointing);
         List<ItemDisplay> displays = session.arrowBlocks();
+        Location anchor = playerLoc.clone();
+        if (!rides) {
+            Vector3f centre = ArrowShape.centre(playerLoc.getDirection());
+            anchor.add(centre.x, player.getHeight() + centre.y, centre.z);
+        }
         // Rotation is cleared: a passenger's own yaw and pitch would turn the whole arrow.
-        Location seat = playerLoc.clone();
-        seat.setYaw(0F);
-        seat.setPitch(0F);
+        anchor.setYaw(0F);
+        anchor.setPitch(0F);
 
         // Parts are rebuilt rather than repaired when they are gone, in another world, far behind, or
         // no longer shown to the owner: Paper forgets showEntity once an entity stops being tracked.
         displays.removeIf(display -> {
             boolean stale = !display.isValid()
                     || display.getWorld() != player.getWorld()
-                    || display.getLocation().distanceSquared(seat) > ARROW_REBUILD_DISTANCE * ARROW_REBUILD_DISTANCE
+                    || display.getLocation().distanceSquared(anchor) > ARROW_REBUILD_DISTANCE * ARROW_REBUILD_DISTANCE
                     || !player.canSee(display);
             if (stale) {
                 removeArrowPart(session, display);
@@ -293,12 +310,14 @@ public class NavigationService implements Listener {
             return stale;
         });
         while (displays.size() < parts.size()) {
-            displays.add(spawnArrowPart(player, seat, parts.get(displays.size())));
+            displays.add(spawnArrowPart(player, anchor, parts.get(displays.size()), rides));
         }
         for (int i = 0; i < parts.size(); i++) {
             ItemDisplay display = displays.get(i);
-            if (display.getLocation().distanceSquared(seat) > ARROW_LEASH_DISTANCE * ARROW_LEASH_DISTANCE) {
-                display.teleport(seat);
+            if (rides
+                    ? display.getLocation().distanceSquared(anchor) > ARROW_LEASH_DISTANCE * ARROW_LEASH_DISTANCE
+                    : !display.getLocation().equals(anchor)) {
+                display.teleport(anchor);
             }
             if (!display.getTransformation().equals(parts.get(i))) {
                 display.setInterpolationDelay(0);
@@ -465,21 +484,27 @@ public class NavigationService implements Listener {
         }
     }
 
-    /** Spawns one bar of the arrow, shown only to the navigating player and riding them on their screen. */
-    private ItemDisplay spawnArrowPart(Player player, Location seat, Transformation part) {
-        ItemDisplay spawned = player.getWorld().spawn(seat, ItemDisplay.class, display -> {
+    /**
+     * Spawns one bar of the arrow, shown only to the navigating player and, when {@code rides},
+     * riding them on their screen.
+     */
+    private ItemDisplay spawnArrowPart(Player player, Location anchor, Transformation part, boolean rides) {
+        ItemDisplay spawned = player.getWorld().spawn(anchor, ItemDisplay.class, display -> {
             display.setItemStack(new ItemStack(Material.SMOOTH_QUARTZ));
             display.setTransformation(part);
             display.setBillboard(Display.Billboard.FIXED);
             display.setBrightness(new Display.Brightness(15, 15));
             display.setInterpolationDuration(ARROW_TURN_TICKS);
+            display.setTeleportDuration(rides ? 0 : ARROW_FOLLOW_TICKS);
             display.setGlowing(true);
             display.setGlowColorOverride(ARROW_GLOW);
             display.setPersistent(false);
             display.setVisibleByDefault(false);
         });
-        // Recorded before the player is sent the entity, so the mount sees it arrive.
-        arrowMount.add(player, spawned);
+        if (rides) {
+            // Recorded before the player is sent the entity, so the mount sees it arrive.
+            arrowMount.add(player, spawned);
+        }
         player.showEntity(plugin, spawned);
         return spawned;
     }
