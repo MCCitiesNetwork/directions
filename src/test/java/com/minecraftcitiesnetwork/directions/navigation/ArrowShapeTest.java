@@ -100,6 +100,23 @@ class ArrowShapeTest {
     @Test
     void nothingToPointAtDrawsNothing() {
         assertTrue(ArrowShape.parts(new Vector(), SOUTH).isEmpty());
+        assertTrue(ArrowShape.partsAroundCentre(new Vector()).isEmpty());
+    }
+
+    @Test
+    void partsAroundTheCentreAreThePartsMovedByTheCentre() {
+        Vector pointing = new Vector(-3, 2, 5);
+        Vector looking = new Vector(1, -0.5, 2);
+        Vector3f centre = ArrowShape.centre(looking);
+        List<Transformation> placed = ArrowShape.parts(pointing, looking);
+        List<Transformation> aroundCentre = ArrowShape.partsAroundCentre(pointing);
+        assertEquals(placed.size(), aroundCentre.size());
+        for (int i = 0; i < placed.size(); i++) {
+            Vector3f moved = new Vector3f(aroundCentre.get(i).getTranslation()).add(centre);
+            assertTrue(moved.equals(placed.get(i).getTranslation(), EPSILON));
+            assertEquals(placed.get(i).getLeftRotation(), aroundCentre.get(i).getLeftRotation());
+            assertEquals(placed.get(i).getScale(), aroundCentre.get(i).getScale());
+        }
     }
 
     /** Distances from the shaft's front end to each branch's far end; fixed while the arrow is rigid. */

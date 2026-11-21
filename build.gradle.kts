@@ -15,6 +15,7 @@ repositories {
     maven("https://repo.papermc.io/repository/maven-public/")
     maven("https://maven.enginehub.org/repo/")
     maven("https://repo.codemc.io/repository/maven-releases/")
+    maven("https://repo.opencollab.dev/main/")
 }
 
 dependencies {
@@ -35,6 +36,7 @@ dependencies {
     compileOnly("com.github.retrooper:packetevents-spigot:2.14.0") {
         exclude(group = "net.kyori")
     }
+    compileOnly("org.geysermc.floodgate:api:2.2.5-SNAPSHOT")
     implementation("org.spongepowered:configurate-yaml:4.2.0")
     testImplementation("io.papermc.paper:paper-api:26.3.build.222-stable")
     testImplementation("org.junit.jupiter:junit-jupiter:5.11.3")
