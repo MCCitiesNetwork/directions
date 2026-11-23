@@ -25,6 +25,10 @@ final class ArrowShape {
     static final float THICKNESS = 0.4F;
     static final double HEAD_ANGLE_DEGREES = 45.0;
     static final double TURN_LIMIT_DEGREES = 15.0;
+    /** About how tall the two-line distance label is; a text display grows upward from where it is placed. */
+    static final float LABEL_HEIGHT = 0.5F;
+    /** The space left between the arrow's lowest point and the top of the label. */
+    static final float LABEL_GAP = 0.2F;
 
     private ArrowShape() {
     }
@@ -48,6 +52,35 @@ final class ArrowShape {
     /** Where the arrow's centre sits, measured from the passenger seat, for a player looking along {@code looking}. */
     static Vector3f centre(Vector looking) {
         return new Vector3f(0, RISE, 0).add(toVector3f(looking.clone().normalize()).mul(DISTANCE));
+    }
+
+    /**
+     * The distance label under the arrow, measured from the passenger seat, turned to face a player
+     * looking along {@code looking}.
+     */
+    static Transformation label(Vector pointing, Vector looking) {
+        return new Transformation(
+                centre(looking).sub(0, labelDrop(pointing), 0),
+                orientation(looking.clone().multiply(-1)),
+                new Vector3f(1, 1, 1),
+                new Quaternionf()
+        );
+    }
+
+    /**
+     * How far below the arrow's centre the label is placed so that it clears the arrow: further down
+     * when the arrow tilts and its tail or tip reaches below its centre.
+     */
+    static float labelDrop(Vector pointing) {
+        float lowest = 0F;
+        for (Transformation bar : partsAroundCentre(pointing)) {
+            for (int corner = 0; corner < 8; corner++) {
+                Vector3f offset = new Vector3f((corner & 1) - 0.5F, ((corner >> 1) & 1) - 0.5F, ((corner >> 2) & 1) - 0.5F)
+                        .mul(bar.getScale());
+                lowest = Math.min(lowest, bar.getLeftRotation().transform(offset).y + bar.getTranslation().y);
+            }
+        }
+        return -lowest + LABEL_GAP + LABEL_HEIGHT;
     }
 
     private static List<Transformation> parts(Vector pointing, Vector3f centre) {

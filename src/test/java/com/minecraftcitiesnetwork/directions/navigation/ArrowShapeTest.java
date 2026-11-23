@@ -119,6 +119,47 @@ class ArrowShapeTest {
         }
     }
 
+    @Test
+    void labelSitsUnderTheArrowFacingThePlayer() {
+        Vector pointing = EAST;
+        Vector looking = new Vector(2, -1, -3);
+        Transformation label = ArrowShape.label(pointing, looking);
+        Vector3f expected = ArrowShape.centre(looking).sub(0, ArrowShape.labelDrop(pointing), 0);
+        assertTrue(expected.equals(label.getTranslation(), EPSILON));
+        // A text display's face points along its own +Z, so that must point back at the player.
+        Vector3f face = label.getLeftRotation().transform(new Vector3f(0, 0, 1));
+        Vector back = looking.clone().normalize().multiply(-1);
+        assertEquals(back.getX(), face.x, EPSILON);
+        assertEquals(back.getY(), face.y, EPSILON);
+        assertEquals(back.getZ(), face.z, EPSILON);
+    }
+
+    @Test
+    void labelClearsTheArrowWhicheverWayItPoints() {
+        for (Vector pointing : List.of(EAST, new Vector(1, 1, 0), new Vector(0, 1, 0), new Vector(1, -2, 1), SOUTH)) {
+            float lowest = Float.MAX_VALUE;
+            for (Transformation bar : ArrowShape.partsAroundCentre(pointing)) {
+                for (Vector3f corner : corners(bar)) {
+                    lowest = Math.min(lowest, corner.y);
+                }
+            }
+            // A text display grows upward from where it is placed.
+            float labelTop = -ArrowShape.labelDrop(pointing) + ArrowShape.LABEL_HEIGHT;
+            assertTrue(labelTop < lowest, "label overlaps the arrow pointing " + pointing);
+            assertTrue(labelTop > lowest - 0.5F, "label hangs far below the arrow pointing " + pointing);
+        }
+    }
+
+    private static List<Vector3f> corners(Transformation bar) {
+        List<Vector3f> corners = new java.util.ArrayList<>();
+        for (int i = 0; i < 8; i++) {
+            Vector3f corner = new Vector3f((i & 1) - 0.5F, ((i >> 1) & 1) - 0.5F, ((i >> 2) & 1) - 0.5F)
+                    .mul(bar.getScale());
+            corners.add(bar.getLeftRotation().transform(corner).add(bar.getTranslation()));
+        }
+        return corners;
+    }
+
     /** Distances from the shaft's front end to each branch's far end; fixed while the arrow is rigid. */
     private static float[] joins(List<Transformation> parts) {
         Vector3f shaftFront = farEnd(parts.get(0));

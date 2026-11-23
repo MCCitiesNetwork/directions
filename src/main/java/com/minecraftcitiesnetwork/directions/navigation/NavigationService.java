@@ -6,19 +6,17 @@ import com.sk89q.worldedit.bukkit.BukkitAdapter;
 import com.sk89q.worldguard.WorldGuard;
 import com.sk89q.worldguard.protection.managers.RegionManager;
 import com.sk89q.worldguard.protection.regions.ProtectedRegion;
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.boss.BarColor;
-import org.bukkit.boss.BarStyle;
-import org.bukkit.boss.BossBar;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.TextDisplay;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerQuitEvent;
@@ -26,6 +24,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
@@ -34,6 +33,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
@@ -50,6 +50,8 @@ public class NavigationService implements Listener {
     private static final double ARROW_LEASH_DISTANCE = 8.0;
     /** Beyond this the arrow is rebuilt beside the player rather than moved there, as after a teleport. */
     private static final double ARROW_REBUILD_DISTANCE = 32.0;
+    private static final Transformation UNCHANGED = new Transformation(
+            new Vector3f(), new Quaternionf(), new Vector3f(1, 1, 1), new Quaternionf());
 
     private final DirectionsPlugin plugin;
     private final LangService lang;
@@ -96,11 +98,8 @@ public class NavigationService implements Listener {
             return;
         }
 
-        BossBar bossBar = Bukkit.createBossBar("Directions", BarColor.BLUE, BarStyle.SEGMENTED_10);
-        bossBar.addPlayer(player);
-
         List<ItemDisplay> arrowBlocks = new ArrayList<>();
-        Session session = new Session(plugin, player.getUniqueId(), waypoints, 0, arrowBlocks, bossBar, gps);
+        Session session = new Session(plugin, player.getUniqueId(), waypoints, 0, arrowBlocks, gps);
         sessions.put(player.getUniqueId(), session);
     }
 
@@ -159,7 +158,6 @@ public class NavigationService implements Listener {
                     plugin.getLoadedData().departureClearanceRadius()
             )) {
                 session.advance();
-                session.resetLegProgress();
                 currentTarget = session.currentWaypoint();
                 if (currentTarget == null) {
                     lang.send(player, "navigation.arrived",
@@ -177,8 +175,7 @@ public class NavigationService implements Listener {
                 continue;
             }
             maybeSendUpcomingStopHint(player, session, regionManager, currentTarget, targetLoc);
-            updateArrow(player, session, targetLoc);
-            updateBossbar(session, currentTarget, player.getLocation(), targetLoc);
+            updateArrow(player, session, targetLoc, arrowLabelText(session, currentTarget, player.getLocation()));
         }
     }
 
@@ -208,7 +205,7 @@ public class NavigationService implements Listener {
         };
     }
 
-    private void updateArrow(Player player, Session session, Location target) {
+    private void updateArrow(Player player, Session session, Location target, Component labelText) {
         Location playerLoc = player.getLocation();
         Vector toTarget = target.toVector().subtract(playerLoc.toVector());
         if (toTarget.lengthSquared() < 1.0E-8) {
@@ -236,36 +233,87 @@ public class NavigationService implements Listener {
         anchor.setYaw(0F);
         anchor.setPitch(0F);
 
-        // Parts are rebuilt rather than repaired when they are gone, in another world, far behind, or
-        // no longer shown to the owner: Paper forgets showEntity once an entity stops being tracked.
         displays.removeIf(display -> {
-            boolean stale = !display.isValid()
-                    || display.getWorld() != player.getWorld()
-                    || display.getLocation().distanceSquared(anchor) > ARROW_REBUILD_DISTANCE * ARROW_REBUILD_DISTANCE
-                    || !player.canSee(display);
+            boolean stale = isStale(player, display, anchor);
             if (stale) {
                 removeArrowPart(session, display);
             }
             return stale;
         });
         while (displays.size() < parts.size()) {
-            displays.add(spawnArrowPart(player, anchor, parts.get(displays.size()), rides));
+            displays.add(spawnPart(player, anchor, ItemDisplay.class, parts.get(displays.size()), rides, display -> {
+                display.setItemStack(new ItemStack(Material.SMOOTH_QUARTZ));
+                display.setBillboard(Display.Billboard.FIXED);
+                display.setGlowing(true);
+                display.setGlowColorOverride(ARROW_GLOW);
+            }));
         }
         for (int i = 0; i < parts.size(); i++) {
-            ItemDisplay display = displays.get(i);
-            if (rides
-                    ? display.getLocation().distanceSquared(anchor) > ARROW_LEASH_DISTANCE * ARROW_LEASH_DISTANCE
-                    : !display.getLocation().equals(anchor)) {
-                display.teleport(anchor);
-            }
-            if (!display.getTransformation().equals(parts.get(i))) {
-                display.setInterpolationDelay(0);
-                display.setTransformation(parts.get(i));
-            }
+            place(displays.get(i), anchor, parts.get(i), rides);
+        }
+        updateLabel(player, session, anchor, pointing, playerLoc.getDirection(), rides, labelText);
+    }
+
+    /** Keeps the distance label under the arrow, placed the same way as the arrow's bars. */
+    private void updateLabel(Player player, Session session, Location anchor, Vector pointing, Vector looking,
+                             boolean rides, Component text) {
+        Location at;
+        Transformation placed;
+        if (rides) {
+            at = anchor;
+            placed = ArrowShape.label(pointing, looking);
+        } else {
+            // A Bedrock player's label is put under the arrow's centre and their client turns it to face them.
+            at = anchor.clone().subtract(0, ArrowShape.labelDrop(pointing), 0);
+            placed = UNCHANGED;
+        }
+        TextDisplay label = session.arrowLabel();
+        if (label != null && isStale(player, label, at)) {
+            removeArrowPart(session, label);
+            label = null;
+        }
+        if (label == null) {
+            label = spawnPart(player, at, TextDisplay.class, placed, rides, display -> {
+                display.setBillboard(rides ? Display.Billboard.FIXED : Display.Billboard.CENTER);
+                display.setAlignment(TextDisplay.TextAlignment.CENTER);
+                display.setShadowed(true);
+            });
+            session.setArrowLabel(label);
+        }
+        place(label, at, placed, rides);
+        if (!text.equals(label.text())) {
+            label.text(text);
         }
     }
 
-    private void updateBossbar(Session session, Waypoint waypoint, Location from, Location target) {
+    /**
+     * Moves a part of the arrow to {@code at} and gives it {@code shape}. A riding part is only moved back
+     * once it falls behind on the server; a Bedrock player's part goes exactly where it is put.
+     */
+    private static void place(Display display, Location at, Transformation shape, boolean rides) {
+        if (rides
+                ? display.getLocation().distanceSquared(at) > ARROW_LEASH_DISTANCE * ARROW_LEASH_DISTANCE
+                : !display.getLocation().equals(at)) {
+            display.teleport(at);
+        }
+        if (!display.getTransformation().equals(shape)) {
+            display.setInterpolationDelay(0);
+            display.setTransformation(shape);
+        }
+    }
+
+    /**
+     * Whether a part of the arrow must be rebuilt rather than repaired: it is gone, in another world,
+     * far behind, or no longer shown to the owner. Paper forgets showEntity once an entity stops being tracked.
+     */
+    private static boolean isStale(Player player, Display display, Location anchor) {
+        return !display.isValid()
+                || display.getWorld() != player.getWorld()
+                || display.getLocation().distanceSquared(anchor) > ARROW_REBUILD_DISTANCE * ARROW_REBUILD_DISTANCE
+                || !player.canSee(display);
+    }
+
+    private Component arrowLabelText(Session session, Waypoint waypoint, Location from) {
         double remaining = switch (waypoint) {
             case Waypoint.Coordinates coords -> ArrivalPolicy.distanceToCoordinate(from, coords);
             case Waypoint.Region region -> {
@@ -281,18 +329,12 @@ public class NavigationService implements Listener {
                 yield ArrivalPolicy.distanceToRegion(from, protectedRegion, false);
             }
         };
-        if (session.legStartDistance() < 0 || remaining > session.legStartDistance()) {
-            session.setLegStartDistance(remaining);
-        }
-        double start = session.legStartDistance();
-        double progress = start <= 0.0001 ? 1.0 : 1.0 - Math.min(remaining / start, 1.0);
-        session.bossBar().setProgress(Math.max(0.0, Math.min(1.0, progress)));
         String format = session.gps()
-                ? session.plugin().getLoadedData().gpsBossbarFormat()
-                : session.plugin().getLoadedData().bossbarFormat();
-        session.bossBar().setTitle(LegacyComponentSerializer.legacySection().serialize(lang.deserialize(format,
+                ? session.plugin().getLoadedData().gpsArrowLabelFormat()
+                : session.plugin().getLoadedData().arrowLabelFormat();
+        return lang.deserialize(format,
                 lang.waypointLabel("stop", session.plugin().getLoadedData(), waypoint),
-                Placeholder.unparsed("remaining", String.valueOf(Math.round(remaining))))));
+                Placeholder.unparsed("remaining", String.valueOf(Math.round(remaining))));
     }
 
     private void sendNextStopNotification(Player player, Waypoint currentTarget) {
@@ -416,27 +458,26 @@ public class NavigationService implements Listener {
             removeArrowPart(session, display);
         }
         session.arrowBlocks().clear();
-        if (session.bossBar() != null) {
-            session.bossBar().removeAll();
+        if (session.arrowLabel() != null) {
+            removeArrowPart(session, session.arrowLabel());
+            session.setArrowLabel(null);
         }
     }
 
     /**
-     * Spawns one bar of the arrow, shown only to the navigating player and, when {@code rides},
-     * riding them on their screen.
+     * Spawns one part of the arrow, shown only to the navigating player and, when {@code rides},
+     * riding them on their screen. {@code style} sets what is particular to the part.
      */
-    private ItemDisplay spawnArrowPart(Player player, Location anchor, Transformation part, boolean rides) {
-        ItemDisplay spawned = player.getWorld().spawn(anchor, ItemDisplay.class, display -> {
-            display.setItemStack(new ItemStack(Material.SMOOTH_QUARTZ));
-            display.setTransformation(part);
-            display.setBillboard(Display.Billboard.FIXED);
+    private <T extends Display> T spawnPart(Player player, Location at, Class<T> type, Transformation shape,
+                                            boolean rides, Consumer<T> style) {
+        T spawned = player.getWorld().spawn(at, type, display -> {
+            display.setTransformation(shape);
             display.setBrightness(new Display.Brightness(15, 15));
             display.setInterpolationDuration(ARROW_TURN_TICKS);
             display.setTeleportDuration(rides ? 0 : ARROW_FOLLOW_TICKS);
-            display.setGlowing(true);
-            display.setGlowColorOverride(ARROW_GLOW);
             display.setPersistent(false);
             display.setVisibleByDefault(false);
+            style.accept(display);
         });
         if (rides) {
             // Recorded before the player is sent the entity, so the mount sees it arrive.
@@ -446,7 +487,7 @@ public class NavigationService implements Listener {
         return spawned;
     }
 
-    private void removeArrowPart(Session session, ItemDisplay display) {
+    private void removeArrowPart(Session session, Display display) {
         arrowMount.remove(session.playerId(), display);
         display.remove();
     }

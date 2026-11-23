@@ -16,7 +16,7 @@ Transit directions for Paper Minecraft servers, using WorldGuard regions as stop
 - `next-stop-notify-distance`: when to emit "get ready" messages
 - `departure-clearance-radius`: distance required from previous stop before advancing
 - `coordinate-arrival-radius`: distance to a coordinate destination before navigation completes
-- `bossbar-format`: bossbar text template (`<stop>`, `<remaining>`)
+- `arrow-label-format` / `gps-arrow-label-format`: text under the navigation arrow (`<stop>`, `<remaining>`)
 - `walking-transfer-policy`:
   - `shared-mode-only` (recommended)
   - `strict`: allows walking edges regardless of stop mode
