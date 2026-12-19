@@ -17,7 +17,7 @@ Transit directions for Paper Minecraft servers, using WorldGuard regions as stop
 - `next-stop-notify-distance`: when to emit "get ready" messages
 - `departure-clearance-radius`: distance required from previous stop before advancing
 - `coordinate-arrival-radius`: distance to a coordinate destination before navigation completes
-- `bossbar-format`: bossbar text template (`<stop>`, `<remaining>`)
+- `arrow-label-format` / `gps-arrow-label-format`: text under the navigation arrow (`<stop>`, `<approx>`, `<remaining>`)
 - `walking-transfer-policy`:
   - `shared-mode-only` (recommended)
   - `strict`: allows walking edges regardless of stop mode
@@ -34,8 +34,8 @@ destination, and the whole way for `/gps` and `/compass`. Rides between stops ge
   loaded for this.
 - The walker steps up one block, drops up to three, swims, climbs ladders and vines, and opens
   doors and gates. It never crosses fences, walls, panes, lava, fire, cactus or magma.
-- While a route is only partly known, the boss bar shows `~` before the distance (add `<approx>`
-  to a custom `bossbar-format` to get this).
+- While a route is only partly known, the label under the arrow shows `~` before the distance (add
+  `<approx>` to a custom `arrow-label-format` to get this).
 - When the route is extended or re-planned, the new route keeps you going the way you were headed
   unless turning back saves a lot. The search only sees about 80 blocks in each direction, so along a river or
   wall it may follow the bank for a while before finding the crossing.

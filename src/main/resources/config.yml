@@ -8,8 +8,10 @@ next-stop-notify-distance: 15
 departure-clearance-radius: 5
 # Suggested range: 3-15. Distance to a /directions start at <x> <z> coordinate destination.
 coordinate-arrival-radius: 5
-bossbar-format: "Next: <stop>  <approx><remaining>m"
-gps-bossbar-format: "Destination: <stop>  <approx><remaining>m"
+# Text under the navigation arrow (MiniMessage; <stop>, <remaining>, and <approx>, a ~ while a
+# walking route is only partly known). <newline> starts a second line.
+arrow-label-format: "Next: <stop><newline><approx><remaining>m"
+gps-arrow-label-format: "Destination: <stop><newline><approx><remaining>m"
 
 # strict: allow walking between any nearby stops
 # shared-mode-only: only allow walking edges when both stops share bus/train mode

@@ -53,13 +53,13 @@ public class ConfigLoader {
             double nextStopNotifyDistance = root.nextStopNotifyDistance;
             double departureClearanceRadius = root.departureClearanceRadius;
             double coordinateArrivalRadius = root.coordinateArrivalRadius;
-            String bossbarFormat = root.bossbarFormat;
-            if (bossbarFormat == null || bossbarFormat.isBlank()) {
-                bossbarFormat = "Next: <stop>  <approx><remaining>m";
+            String arrowLabelFormat = root.arrowLabelFormat;
+            if (arrowLabelFormat == null || arrowLabelFormat.isBlank()) {
+                arrowLabelFormat = MainConfig.ARROW_LABEL_FORMAT;
             }
-            String gpsBossbarFormat = root.gpsBossbarFormat;
-            if (gpsBossbarFormat == null || gpsBossbarFormat.isBlank()) {
-                gpsBossbarFormat = "Destination: <stop>  <approx><remaining>m";
+            String gpsArrowLabelFormat = root.gpsArrowLabelFormat;
+            if (gpsArrowLabelFormat == null || gpsArrowLabelFormat.isBlank()) {
+                gpsArrowLabelFormat = MainConfig.GPS_ARROW_LABEL_FORMAT;
             }
             if (transferPenalty < 0) {
                 throw new IllegalStateException("transfer-penalty must be >= 0");
@@ -152,8 +152,8 @@ public class ConfigLoader {
                     nextStopNotifyDistance,
                     departureClearanceRadius,
                     coordinateArrivalRadius,
-                    bossbarFormat,
-                    gpsBossbarFormat,
+                    arrowLabelFormat,
+                    gpsArrowLabelFormat,
                     walkingTransferPolicy,
                     lineDisplayNames,
                     stopDisplayNames,
@@ -223,8 +223,8 @@ public class ConfigLoader {
                              double nextStopNotifyDistance,
                              double departureClearanceRadius,
                              double coordinateArrivalRadius,
-                             String bossbarFormat,
-                             String gpsBossbarFormat,
+                             String arrowLabelFormat,
+                             String gpsArrowLabelFormat,
                              String walkingTransferPolicy,
                              Map<String, String> lineDisplayNames,
                              Map<String, String> stopDisplayNames,
@@ -279,10 +279,13 @@ public class ConfigLoader {
         public double departureClearanceRadius = 5.0;
         @Setting("coordinate-arrival-radius")
         public double coordinateArrivalRadius = 5.0;
-        @Setting("bossbar-format")
-        public String bossbarFormat = "Next: <stop>  <approx><remaining>m";
-        @Setting("gps-bossbar-format")
-        public String gpsBossbarFormat = "Destination: <stop>  <approx><remaining>m";
+        static final String ARROW_LABEL_FORMAT = "Next: <stop><newline><approx><remaining>m";
+        static final String GPS_ARROW_LABEL_FORMAT = "Destination: <stop><newline><approx><remaining>m";
+
+        @Setting("arrow-label-format")
+        public String arrowLabelFormat = ARROW_LABEL_FORMAT;
+        @Setting("gps-arrow-label-format")
+        public String gpsArrowLabelFormat = GPS_ARROW_LABEL_FORMAT;
         @Setting("walking-transfer-policy")
         public String walkingTransferPolicy = "shared-mode-only";
         @Setting("lines")

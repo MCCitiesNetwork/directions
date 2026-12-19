@@ -2,8 +2,8 @@ package com.minecraftcitiesnetwork.directions.navigation;
 
 import com.minecraftcitiesnetwork.directions.DirectionsPlugin;
 import com.minecraftcitiesnetwork.directions.walk.bukkit.WalkGuide;
-import org.bukkit.boss.BossBar;
 import org.bukkit.entity.ItemDisplay;
+import org.bukkit.entity.TextDisplay;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.Nullable;
 
@@ -16,23 +16,20 @@ final class Session implements SessionView {
     private final List<Leg> legs;
     private int index;
     private final List<ItemDisplay> arrowBlocks;
-    private final BossBar bossBar;
     private final boolean gps;
-    private double legStartDistance;
     private int upcomingHintSentForIndex;
     private @Nullable WalkGuide guide;
     private int guideLeg = -1;
     private @Nullable Vector arrowPointing;
+    private @Nullable TextDisplay arrowLabel;
 
-    Session(DirectionsPlugin plugin, UUID playerId, List<Leg> legs, int index, List<ItemDisplay> arrowBlocks, BossBar bossBar, boolean gps) {
+    Session(DirectionsPlugin plugin, UUID playerId, List<Leg> legs, int index, List<ItemDisplay> arrowBlocks, boolean gps) {
         this.plugin = plugin;
         this.playerId = playerId;
         this.legs = List.copyOf(legs);
         this.index = index;
         this.arrowBlocks = arrowBlocks;
-        this.bossBar = bossBar;
         this.gps = gps;
-        this.legStartDistance = -1.0;
         this.upcomingHintSentForIndex = -1;
     }
 
@@ -61,20 +58,13 @@ final class Session implements SessionView {
         this.arrowPointing = arrowPointing;
     }
 
-    BossBar bossBar() {
-        return bossBar;
+    /** The distance label under the arrow, or null while none is spawned. */
+    @Nullable TextDisplay arrowLabel() {
+        return arrowLabel;
     }
 
-    double legStartDistance() {
-        return legStartDistance;
-    }
-
-    void setLegStartDistance(double legStartDistance) {
-        this.legStartDistance = legStartDistance;
-    }
-
-    void resetLegProgress() {
-        this.legStartDistance = -1.0;
+    void setArrowLabel(@Nullable TextDisplay arrowLabel) {
+        this.arrowLabel = arrowLabel;
     }
 
     int index() {
