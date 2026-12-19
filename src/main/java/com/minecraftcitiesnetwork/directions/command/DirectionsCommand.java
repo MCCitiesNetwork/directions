@@ -102,6 +102,7 @@ public class DirectionsCommand {
             case ALREADY_RUNNING -> lang.send(sender, "walk.build-running", prefix);
             case LOADING -> lang.send(sender, "walk.build-loading", prefix, lang.placeholder("world", world.getName()));
             case DISABLED -> lang.send(sender, "walk.build-disabled", prefix);
+            case NO_CHUNKS -> lang.send(sender, "walk.build-no-chunks", prefix, lang.placeholder("world", world.getName()));
         }
     }
 

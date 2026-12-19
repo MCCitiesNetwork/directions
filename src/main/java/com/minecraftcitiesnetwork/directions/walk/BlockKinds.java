@@ -50,6 +50,11 @@ public final class BlockKinds {
         if (n.endsWith("_CARPET") || n.equals("SNOW")) {
             return BlockKind.OPEN;
         }
+        // The server calls these solid although nothing collides with them.
+        if (n.endsWith("_PRESSURE_PLATE") || n.endsWith("_BANNER") || n.endsWith("_HANGING_SIGN")
+                || n.endsWith("_CORAL") || n.endsWith("_CORAL_FAN") || n.endsWith("_CORAL_WALL_FAN")) {
+            return BlockKind.OPEN;
+        }
         return solid ? BlockKind.SOLID : BlockKind.OPEN;
     }
 }

@@ -62,7 +62,7 @@ public final class CoarseBuilder {
     private static final int SAVE_EVERY_CHUNKS = 2000;
     private static final long STOP_WAIT_SECONDS = 10;
 
-    public enum StartResult { STARTED, RESUMED, ALREADY_RUNNING, LOADING, DISABLED }
+    public enum StartResult { STARTED, RESUMED, ALREADY_RUNNING, LOADING, DISABLED, NO_CHUNKS }
 
     /** A region file's chunks still to build, as local indices (row * 32 + column), in row order. */
     private record Region(int x, int z, short[] chunks) {
@@ -126,7 +126,8 @@ public final class CoarseBuilder {
 
     /**
      * Starts building the world, or resumes from its saved progress. Reads every region file header
-     * of the world first, so the chunk count is known when this returns.
+     * of the world first, so the chunk count is known when this returns. Nothing changes when they
+     * cannot be listed.
      */
     public StartResult start(World world, CommandSender requester) {
         if (!enabled) {
@@ -141,13 +142,20 @@ public final class CoarseBuilder {
         }
         BuildProgress saved = graphs.progress(id);
         boolean resume = !saved.equals(BuildProgress.NONE) && !saved.done();
+        BuildProgress from = resume ? saved : BuildProgress.NONE;
+        Plan plan;
+        try {
+            plan = plan(world, from);
+        } catch (IOException e) {
+            plugin.getLogger().log(Level.WARNING, "Could not list the region files of " + world.getName(), e);
+            return StartResult.NO_CHUNKS;
+        }
         if (!resume && saved.done()) {
             // A finished build is started over from the beginning: a full rebuild.
             graphs.setProgress(id, BuildProgress.NONE);
         }
-        BuildProgress from = resume ? saved : BuildProgress.NONE;
         graphs.graphOrCreate(id);
-        Build started = new Build(world, requester, plan(world, from));
+        Build started = new Build(world, requester, plan);
         build = started;
         started.timer = Bukkit.getScheduler().runTaskTimer(plugin, started::tick, 1L, 1L);
         plugin.getLogger().info((resume ? "Resuming" : "Starting") + " the coarse graph build of " + world.getName()
@@ -196,17 +204,12 @@ public final class CoarseBuilder {
     }
 
     /** The region files of the world with the chunks still to do, in build order. Unreadable files are skipped. */
-    private Plan plan(World world, BuildProgress from) {
-        Path folder = regionFolder(world);
-        if (!Files.isDirectory(folder)) {
-            return new Plan(List.of(), Map.of());
-        }
+    private Plan plan(World world, BuildProgress from) throws IOException {
+        // Every world has a folder of its own, the Nether and the End too.
+        Path folder = world.getWorldFolder().toPath().resolve("region");
         List<Path> files;
         try (Stream<Path> listing = Files.list(folder)) {
             files = listing.filter(p -> RegionHeaders.regionOf(String.valueOf(p.getFileName())) != null).toList();
-        } catch (IOException e) {
-            plugin.getLogger().log(Level.WARNING, "Could not list the region files in " + folder, e);
-            return new Plan(List.of(), Map.of());
         }
         List<Region> regions = new ArrayList<>();
         Map<ChunkPos, BitSet> builtBefore = new HashMap<>();
@@ -245,15 +248,6 @@ public final class CoarseBuilder {
 
     private static int local(ChunkPos chunk) {
         return Math.floorMod(chunk.z(), REGION_WIDTH) * REGION_WIDTH + Math.floorMod(chunk.x(), REGION_WIDTH);
-    }
-
-    private static Path regionFolder(World world) {
-        Path root = world.getWorldFolder().toPath();
-        return switch (world.getEnvironment()) {
-            case NETHER -> root.resolve("DIM-1").resolve("region");
-            case THE_END -> root.resolve("DIM1").resolve("region");
-            default -> root.resolve("region");
-        };
     }
 
     /** One run of a world build. Fields are main-thread only unless marked otherwise. */
