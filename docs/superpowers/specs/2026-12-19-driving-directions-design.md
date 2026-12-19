@@ -1,6 +1,6 @@
 # Driving directions
 
-**Status:** draft for review, 2026-12-19. Builds on the walking-trails design
+**Status:** approved, 2026-12-19. Builds on the walking-trails design
 (`2026-10-02-walking-trails-design.md`), which still governs everything on foot.
 
 ## 1. Problem and goals
@@ -17,7 +17,7 @@ divided highways marked.
 - A route never uses a one-way road backwards and never uses a footpath.
 - The label under the arrow names the next turn in time to take it at 36 blocks a second, the top speed
   of the fastest cars Vehicles ships.
-- After a missed turn, a new route from the current road appears within 2 seconds.
+- After a missed turn, a new route appears within 2 seconds of the player leaving the old one (6.1).
 - Getting out of the vehicle brings back the walking trail. Getting in brings back the road route.
 - One route search on Reveille's network takes under 5 ms.
 - Without Vehicles, without a road file for the world, or with `driving.enabled: false`, the plugin
@@ -83,9 +83,10 @@ the plugin's internal `MovementType`, so movement types can still change without
 The method goes into Vehicles 1.1.0, which is not yet released, so it adds to the API without a version
 bump.
 
-**Building against it.** No published release of `vehicles-api` was found, so its jar goes in
-`libs/vehicles-api.jar` as `compileOnly`. This keeps a fresh clone buildable. Replace it with the Maven
-dependency once Vehicles publishes one.
+**Building against it.** The Vehicles repository is private, no release of `vehicles-api` is published, and
+this repository is public, so the jar is not committed here. The `vehiclesApi` source set declares by hand
+only the types and methods `VehiclesBridge` calls. It is `compileOnly`, so it never reaches the plugin's jar
+and a fresh clone builds. Replace it with the Maven dependency once Vehicles publishes one.
 
 **Running without it.** Vehicles is an optional dependency in `paper-plugin.yml` (`required: false`,
 `load: BEFORE`, `join-classpath: true`). One class, `VehiclesBridge`, touches its types, and it is only
@@ -142,6 +143,9 @@ it. Each candidate costs its distance. If the player is moving, a direction more
 heading is not a candidate unless nothing else is. A one-way road is only a candidate in its own
 direction.
 
+If the player is on one of these roads, or within 8 blocks of its edge, the others are dropped. Otherwise a
+car that has just missed a turn would be sent down the street behind it.
+
 If no road is that close, the player is *off the network*: see 6.4.
 
 **End.** The route ends on the road with the shortest *walk* to the destination, not the road nearest on
@@ -150,6 +154,8 @@ the map. For an apartment, that is the street its entrance opens on to and not t
 - The walk is measured over the whole-world walking graph, outward from the destination until it reaches
   roads, for up to 400 blocks of walking. A road counts as reached where the graph has ground beside it
   at the road's height.
+- The graph groups the connected ground of each chunk, so a room and the street outside can both be in one
+  chunk at one height. The street is the one that carries on along the road for 3 chunks or more.
 - All roads within 12 blocks of the shortest walk are kept, up to 8, so the correct side of a street can
   win over a long detour. Each costs twice its walk.
 - Highways are only candidates when nothing else is found, because nobody can stop on one.
@@ -253,7 +259,7 @@ follows the centre.
 - **Off the network at the start.** The arrow points straight at the nearest road, with "Head to the
   road" and the distance. Guidance begins when the player is within 24 blocks of it.
 - **The end of the road route.** Within 15 blocks of it, the label changes to where the destination is:
-  "On your left · 40m", or "ahead", "on your right" or "behind you". The arrow points at the destination
+  "On your left · 40m", or "ahead", "on your right" or "behind you", from where the player looks. The arrow points at the destination
   itself and the trail stops. Nothing tells the player to park, because the plugin does not know where
   they can.
 - **Looking for somewhere to park.** From then on the player can drive where they like: no turns are
@@ -262,9 +268,11 @@ follows the centre.
 - **Getting out** starts the walking trail from wherever that is.
 - **A destination above or below.** When its region lies wholly above or below the player and there is no
   walking route to follow, the label adds the height: "16 blocks up". It gives blocks and not floors,
-  because the plugin does not know where a building's floors are. This also applies on foot.
+  because the plugin does not know where a building's floors are. Less than 2 blocks is not shown. This also
+  applies on foot.
 - **Close already.** If the destination is nearer than 40 blocks in a straight line when the route is
-  asked for, no road route is made and the straight arrow is used.
+  asked for, no road route is made and the straight arrow is used, until the player is more than 200 blocks
+  from it.
 - **Arriving** is decided by `ArrivalPolicy`, as today. Driving into the destination region counts.
 
 ## 7. Code layout
@@ -281,11 +289,14 @@ drive/                       pure Java, no Bukkit imports
 ├── RoadEnds                 which roads are the shortest walk from the destination (5.1)
 ├── DrivePolicy              state machine: following, off route, off network, failed, finished
 ├── DriveSettings            validated `driving:` section
+├── DriveReadout             what the label, arrow and trail should show now
+├── TravelMode               ON_FOOT, DRIVING, OTHER
+├── LandVehicles             asks the bridge, and stops if Vehicles is too old
+├── Point, Line, Angles, Road, DirectedRoad, RoadEnd, Bearing, HeightHint, Distances
 └── bukkit/
     ├── RoadNetworks         the networks by world; loads and reloads files
     ├── DriveGuide           one per driving session; the driving counterpart of WalkGuide
     ├── DriveLabel           turn and distances to the label's text, from lang.yml
-    ├── TravelMode           ON_FOOT, DRIVING, OTHER
     └── VehiclesBridge       the only class that uses vehicles-api
 ```
 
