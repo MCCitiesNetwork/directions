@@ -1,15 +1,27 @@
 package com.minecraftcitiesnetwork.directions.walk.bukkit;
 
-import com.minecraftcitiesnetwork.directions.walk.Route;
 import com.minecraftcitiesnetwork.directions.walk.WalkSettings;
 import org.bukkit.entity.Player;
+import org.bukkit.util.Vector;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
+import java.util.function.Supplier;
 
 /**
- * Draws the next stretch of a guide's route for its player only: one particle per cell, a brighter
- * pulse travelling toward the goal, and a marker at the end of a complete route.
+ * Draws a trail for one player only: a particle at each point, a brighter pulse travelling toward the
+ * goal, and a marker at the end.
  */
 public final class TrailRenderer {
-    private static final double HEIGHT = 0.2;
+    /**
+     * The stretch of a route to draw now.
+     *
+     * @param end        where to draw the end marker, or null when the end is not in this stretch
+     * @param farSighted drawn past the 32 blocks at which clients usually stop drawing particles
+     */
+    public record Trail(List<Vector> points, @Nullable Vector end, boolean farSighted) {
+    }
+
     private static final int END_COUNT = 6;
 
     private final TrailStyle style;
@@ -20,30 +32,27 @@ public final class TrailRenderer {
         this.settings = settings;
     }
 
-    /** Call every tick; draws every {@code trail-refresh-ticks}. */
-    public void render(Player player, WalkGuide guide, long tick) {
+    /** Call every tick; draws every {@code trail-refresh-ticks}, and only then asks for the trail. */
+    public void render(Player player, Supplier<Trail> source, long tick) {
         if (tick % settings.trailRefreshTicks() != 0) {
             return;
         }
-        Route route = guide.visibleRoute();
-        if (route == null) {
-            return;
-        }
-        int from = guide.cursor();
-        int to = Math.min(route.size(), from + settings.trailLength());
-        int count = to - from;
-        if (count <= 0) {
+        Trail trail = source.get();
+        List<Vector> points = trail.points();
+        if (points.isEmpty()) {
             return;
         }
         long frame = tick / settings.trailRefreshTicks();
-        int pulse = from + (int) ((frame * settings.pulseStep()) % count);
-        for (int i = from; i < to; i++) {
-            ParticleStyle particle = i == pulse ? style.pulse() : style.trail();
-            particle.spawn(player, route.x(i) + 0.5, route.y(i) + HEIGHT, route.z(i) + 0.5, 1);
+        int pulse = (int) ((frame * settings.pulseStep()) % points.size());
+        for (int i = 0; i < points.size(); i++) {
+            draw(i == pulse ? style.pulse() : style.trail(), player, points.get(i), 1, trail.farSighted());
         }
-        int last = route.size() - 1;
-        if (route.complete() && last < to) {
-            style.end().spawn(player, route.x(last) + 0.5, route.y(last) + 0.5, route.z(last) + 0.5, END_COUNT);
+        if (trail.end() != null) {
+            draw(style.end(), player, trail.end(), END_COUNT, trail.farSighted());
         }
+    }
+
+    private static void draw(ParticleStyle particle, Player player, Vector at, int count, boolean farSighted) {
+        particle.spawn(player, at.getX(), at.getY(), at.getZ(), count, farSighted);
     }
 }

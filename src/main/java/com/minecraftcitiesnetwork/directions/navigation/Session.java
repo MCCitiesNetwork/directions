@@ -1,6 +1,8 @@
 package com.minecraftcitiesnetwork.directions.navigation;
 
 import com.minecraftcitiesnetwork.directions.DirectionsPlugin;
+import com.minecraftcitiesnetwork.directions.drive.TravelMode;
+import com.minecraftcitiesnetwork.directions.drive.bukkit.DriveGuide;
 import com.minecraftcitiesnetwork.directions.walk.bukkit.WalkGuide;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.TextDisplay;
@@ -20,6 +22,8 @@ final class Session implements SessionView {
     private int upcomingHintSentForIndex;
     private @Nullable WalkGuide guide;
     private int guideLeg = -1;
+    private @Nullable DriveGuide driveGuide;
+    private TravelMode mode = TravelMode.ON_FOOT;
     private @Nullable Vector arrowPointing;
     private @Nullable TextDisplay arrowLabel;
 
@@ -113,8 +117,29 @@ final class Session implements SessionView {
         this.guideLeg = leg;
     }
 
+    @Nullable DriveGuide driveGuide() {
+        return driveGuide;
+    }
+
+    void setDriveGuide(DriveGuide driveGuide) {
+        this.driveGuide = driveGuide;
+    }
+
+    TravelMode mode() {
+        return mode;
+    }
+
+    /** Changing how the player travels forgets the guide for the old way. */
+    void setMode(TravelMode mode) {
+        if (mode != this.mode) {
+            clearGuide();
+            this.mode = mode;
+        }
+    }
+
     void clearGuide() {
         this.guide = null;
+        this.driveGuide = null;
         this.guideLeg = -1;
     }
 

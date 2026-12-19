@@ -62,3 +62,28 @@ walk:
   build-disabled: "<prefix><yellow>Whole-world routing is disabled (walking-paths.coarse.enabled: false)."
   build-none: "<prefix><yellow>No walking graph build is running."
   build-loading: "<prefix><yellow>The walking graph of <world> is still loading; try again in a moment."
+
+driving:
+  label: "<line><newline><stop> · <left> left"
+  label-end: "<line><newline><stop>"
+  turn-in: "<turn> in <distance>"
+  turn-now: "<turn> now"
+  continue: "Continue for <distance>"
+  head-to-road: "Head to the road · <distance>"
+  turn:
+    keep-left: "Keep left"
+    keep-right: "Keep right"
+    bear-left: "Bear left"
+    bear-right: "Bear right"
+    turn-left: "Turn left"
+    turn-right: "Turn right"
+    u-turn: "Make a U-turn"
+    roundabout: "Roundabout: take exit <exit>"
+  side:
+    ahead: "Ahead · <distance>"
+    right: "On your right · <distance>"
+    behind: "Behind you · <distance>"
+    left: "On your left · <distance>"
+  up: " · <blocks> blocks up"
+  down: " · <blocks> blocks down"
+  no-route: "<prefix><yellow>No way there by road, follow the arrow."

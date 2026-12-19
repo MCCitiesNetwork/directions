@@ -6,12 +6,18 @@ import com.minecraftcitiesnetwork.directions.walk.Route;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
+import org.bukkit.util.Vector;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import java.util.UUID;
 
 /** Follows one walking leg for one player: feeds {@link GuidePolicy} and runs the searches it asks for. Main thread. */
 public final class WalkGuide {
+    private static final double TRAIL_HEIGHT = 0.2;
+
     private final WalkSearchService service;
     private final UUID worldId;
     private final Goal goal;
@@ -53,8 +59,21 @@ public final class WalkGuide {
         return paused ? null : policy.route();
     }
 
-    public int cursor() {
-        return policy.cursor();
+    /** The next stretch of the route, one point per cell; empty while there is no route. */
+    public TrailRenderer.Trail trail() {
+        Route route = visibleRoute();
+        List<Vector> points = new ArrayList<>();
+        if (route == null) {
+            return new TrailRenderer.Trail(points, null, false);
+        }
+        int to = Math.min(route.size(), policy.cursor() + service.settings().trailLength());
+        for (int i = policy.cursor(); i < to; i++) {
+            points.add(new Vector(route.x(i) + 0.5, route.y(i) + TRAIL_HEIGHT, route.z(i) + 0.5));
+        }
+        int last = route.size() - 1;
+        Vector end = route.complete() && last < to
+                ? new Vector(route.x(last) + 0.5, route.y(last) + 0.5, route.z(last) + 0.5) : null;
+        return new TrailRenderer.Trail(points, end, false);
     }
 
     /** Where the arrow should point. Only valid while {@link #visibleRoute()} is non-null. */

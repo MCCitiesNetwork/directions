@@ -61,6 +61,15 @@ walking-paths:
     pulse: { type: DUST, color: "#FFFFFF", size: 1.4 }
     end: { type: HAPPY_VILLAGER }
 
+# Road guidance for /gps and /compass while in a land vehicle from the Vehicles plugin.
+# Needs a road file for the world: plugins/Directions/roads/<world>.json
+driving:
+  enabled: true
+  # How many seconds before a turn the label announces it. 2-15.
+  turn-warning-seconds: 5
+  # How many seconds of road ahead the trail covers, up to 120 blocks. 1-10.
+  trail-seconds: 4
+
 # Demo network:
 # - Replace these IDs with your own WorldGuard region IDs.
 # - Keep at least one line with one or more stops.

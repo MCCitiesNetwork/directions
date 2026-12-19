@@ -7,12 +7,16 @@ import com.minecraftcitiesnetwork.directions.command.CompassBrigadierRegistrar;
 import com.minecraftcitiesnetwork.directions.command.GpsCommand;
 import com.minecraftcitiesnetwork.directions.command.GpsBrigadierRegistrar;
 import com.minecraftcitiesnetwork.directions.config.ConfigLoader;
+import com.minecraftcitiesnetwork.directions.drive.LandVehicles;
+import com.minecraftcitiesnetwork.directions.drive.bukkit.RoadNetworks;
+import com.minecraftcitiesnetwork.directions.drive.bukkit.VehiclesBridge;
 import com.minecraftcitiesnetwork.directions.graph.TransitGraph;
 import com.minecraftcitiesnetwork.directions.i18n.LangService;
 import com.minecraftcitiesnetwork.directions.navigation.NavigationService;
 import com.minecraftcitiesnetwork.directions.walk.bukkit.CoarseBuilder;
 import com.minecraftcitiesnetwork.directions.walk.bukkit.CoarseGraphs;
 import com.minecraftcitiesnetwork.directions.walk.bukkit.WalkSearchService;
+import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.Nullable;
 
@@ -24,6 +28,8 @@ public class DirectionsPlugin extends JavaPlugin {
     private CoarseGraphs coarseGraphs;
     private CoarseBuilder coarseBuilder;
     private LangService lang;
+    private RoadNetworks roadNetworks;
+    private @Nullable LandVehicles<Player> landVehicles;
 
     @Override
     public void onEnable() {
@@ -31,6 +37,9 @@ public class DirectionsPlugin extends JavaPlugin {
         this.lang.load();
         this.coarseGraphs = new CoarseGraphs(this);
         this.coarseBuilder = new CoarseBuilder(this, coarseGraphs, lang);
+        if (getServer().getPluginManager().isPluginEnabled("Vehicles")) {
+            this.landVehicles = new LandVehicles<>(new VehiclesBridge(), getLogger()::warning);
+        }
         reloadDirectionsData();
         this.coarseGraphs.start();
         this.navigationService = new NavigationService(this);
@@ -69,6 +78,7 @@ public class DirectionsPlugin extends JavaPlugin {
                 loadedData.maxWalkingDistance(),
                 loadedData.walkingTransferPolicy()
         );
+        this.roadNetworks = new RoadNetworks(getDataFolder().toPath().resolve("roads"), getLogger()::warning);
         restartWalking();
         if (navigationService != null) {
             navigationService.dropGuides();
@@ -108,6 +118,15 @@ public class DirectionsPlugin extends JavaPlugin {
     /** Null when {@code walking-paths.enabled} is false. */
     public @Nullable WalkSearchService getWalkService() {
         return walkService;
+    }
+
+    public RoadNetworks getRoadNetworks() {
+        return roadNetworks;
+    }
+
+    /** Null without the Vehicles plugin. */
+    public @Nullable LandVehicles<Player> getLandVehicles() {
+        return landVehicles;
     }
 
     public CoarseBuilder getCoarseBuilder() {

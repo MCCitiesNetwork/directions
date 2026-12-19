@@ -3,6 +3,7 @@ package com.minecraftcitiesnetwork.directions.config;
 import com.minecraftcitiesnetwork.directions.model.CostModel;
 import com.minecraftcitiesnetwork.directions.model.Line;
 import com.minecraftcitiesnetwork.directions.model.Stop;
+import com.minecraftcitiesnetwork.directions.drive.DriveSettings;
 import com.minecraftcitiesnetwork.directions.walk.WalkSettings;
 import org.junit.jupiter.api.Test;
 
@@ -29,7 +30,8 @@ class LoadedDataDisplayNameTest {
                 Map.of("rev-train-capital", "Capital Station"),
                 List.of(new Line("reveille_metro_line_churchill", "train", CostModel.DISTANCE, List.of("rev-train-capital"))),
                 Map.of("rev-train-capital", new Stop("rev-train-capital", "world", 0, 0, Set.of("reveille_metro_line_churchill"))),
-                WalkSettings.DEFAULTS
+                WalkSettings.DEFAULTS,
+                DriveSettings.DEFAULTS
         );
 
         assertEquals("Churchill Line", data.displayLine("reveille_metro_line_churchill"));
@@ -52,7 +54,8 @@ class LoadedDataDisplayNameTest {
                 Map.of(),
                 List.of(),
                 Map.of(),
-                WalkSettings.DEFAULTS
+                WalkSettings.DEFAULTS,
+                DriveSettings.DEFAULTS
         );
 
         assertEquals("Reveille Metro Line Bondi", data.displayLine("reveille_metro_line_bondi"));

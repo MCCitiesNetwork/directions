@@ -1,5 +1,7 @@
 package com.minecraftcitiesnetwork.directions.walk.bukkit;
 
+import com.minecraftcitiesnetwork.directions.drive.RoadEnd;
+import com.minecraftcitiesnetwork.directions.drive.RoadEnds;
 import com.minecraftcitiesnetwork.directions.walk.Cell;
 import com.minecraftcitiesnetwork.directions.walk.ColumnStore;
 import com.minecraftcitiesnetwork.directions.walk.Goal;
@@ -149,6 +151,27 @@ public final class WalkSearchService {
             toMain(() -> result.complete(SearchResult.failed(SearchResult.Status.NO_ROUTE, 0, 0)));
             return null;
         });
+        return result;
+    }
+
+    /**
+     * Main thread. Finds on the pool where to leave the road for a destination, and completes the returned
+     * future on the main thread. Never completes exceptionally: without a walk, the nearest roads are used.
+     */
+    public CompletableFuture<List<RoadEnd>> roadEnds(World world, RoadEnds roads, Goal goal) {
+        CompletableFuture<List<RoadEnd>> result = new CompletableFuture<>();
+        if (!running) {
+            result.complete(roads.nearest(goal.bounds()));
+            return result;
+        }
+        CoarseGraph graph = settings.coarse().enabled() ? graphs.graphForPlanning(world.getUID()) : null;
+        CompletableFuture.supplyAsync(() -> roads.find(graph, goal, settings.coarse().maxExpansions(),
+                System.nanoTime() + settings.timeBudgetMillis() * 1_000_000L), executor).exceptionally(error -> {
+            if (running) {
+                plugin.getLogger().log(Level.WARNING, "Could not work out where to leave the road", error);
+            }
+            return roads.nearest(goal.bounds());
+        }).thenAccept(ends -> toMain(() -> result.complete(ends)));
         return result;
     }
 

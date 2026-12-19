@@ -1,0 +1,73 @@
+package com.minecraftcitiesnetwork.directions.drive.bukkit;
+
+import com.minecraftcitiesnetwork.directions.drive.DrivePolicy;
+import com.minecraftcitiesnetwork.directions.drive.DriveReadout;
+import com.minecraftcitiesnetwork.directions.drive.DriveSettings;
+import com.minecraftcitiesnetwork.directions.drive.Point;
+import com.minecraftcitiesnetwork.directions.walk.Goal;
+import com.minecraftcitiesnetwork.directions.walk.bukkit.TrailRenderer;
+import com.minecraftcitiesnetwork.directions.walk.bukkit.WalkSearchService;
+import org.bukkit.Location;
+import org.bukkit.World;
+import org.bukkit.entity.Player;
+import org.bukkit.util.Vector;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
+
+/** Guides one player by road to one destination, in one world. Main thread. */
+public final class DriveGuide {
+    /** Above a road's top block: just clear of the surface. */
+    private static final double TRAIL_HEIGHT = 1.2;
+
+    private final World world;
+    private final DriveSettings settings;
+    private final DrivePolicy policy;
+
+    /** @param walking finds the street a building opens on to; without it the nearest roads are used */
+    public DriveGuide(RoadNetworks networks, RoadNetworks.Roads roads, World world, Goal goal,
+                      DriveSettings settings, @Nullable WalkSearchService walking) {
+        this.world = world;
+        this.settings = settings;
+        this.policy = new DrivePolicy(roads.network(), goal.bounds(), networks::searched);
+        if (walking == null) {
+            policy.ends(roads.ends().nearest(goal.bounds()));
+        } else {
+            walking.roadEnds(world, roads.ends(), goal).thenAccept(policy::ends);
+        }
+    }
+
+    public World world() {
+        return world;
+    }
+
+    public void tick(Player player) {
+        policy.tick(System.currentTimeMillis(), point(player.getLocation()));
+    }
+
+    /** @param direct the distance to the destination in a straight line */
+    public DriveReadout readout(Player player, Location target, double direct) {
+        Location at = player.getLocation();
+        Vector facing = at.getDirection();
+        return DriveReadout.of(policy, settings, point(at), new Point(facing.getX(), 0, facing.getZ()), point(target), direct);
+    }
+
+    public Location arrowTarget(Location target) {
+        Point to = DriveReadout.arrow(policy, point(target));
+        return new Location(world, to.x(), to.y(), to.z());
+    }
+
+    public TrailRenderer.Trail trail() {
+        List<Vector> points = DriveReadout.trail(policy, settings).stream()
+                .map(p -> new Vector(p.x(), p.y() + TRAIL_HEIGHT, p.z())).toList();
+        return new TrailRenderer.Trail(points, null, true);
+    }
+
+    public boolean takeNoRouteMessage() {
+        return policy.takeNoRouteMessage();
+    }
+
+    private static Point point(Location at) {
+        return new Point(at.getX(), at.getY(), at.getZ());
+    }
+}

@@ -12,9 +12,13 @@ import java.util.logging.Logger;
 /** A resolved particle: its type and, for dust, its colour and size. */
 public record ParticleStyle(Particle particle, @Nullable Object data) {
 
-    /** Shown to this player only. */
-    public void spawn(Player player, double x, double y, double z, int count) {
-        player.spawnParticle(particle, x, y, z, count, 0, 0, 0, 0, data);
+    /**
+     * Shown to this player only.
+     *
+     * @param farSighted shown past the 32 blocks at which clients usually stop drawing particles
+     */
+    public void spawn(Player player, double x, double y, double z, int count, boolean farSighted) {
+        player.spawnParticle(particle, x, y, z, count, 0, 0, 0, 0, data, farSighted);
     }
 
     static ParticleStyle parse(String name, ParticleSpec spec, ParticleSpec fallback, Logger log) {

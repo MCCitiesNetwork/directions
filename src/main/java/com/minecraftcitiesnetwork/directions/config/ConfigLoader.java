@@ -8,6 +8,7 @@ import com.sk89q.worldguard.protection.regions.ProtectedRegion;
 import com.minecraftcitiesnetwork.directions.model.CostModel;
 import com.minecraftcitiesnetwork.directions.model.Line;
 import com.minecraftcitiesnetwork.directions.model.Stop;
+import com.minecraftcitiesnetwork.directions.drive.DriveSettings;
 import com.minecraftcitiesnetwork.directions.walk.WalkSettings;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
@@ -159,8 +160,9 @@ public class ConfigLoader {
                     stopDisplayNames,
                     lines,
                     stops,
-                    walk
-            );
+                    walk,
+                    DriveSettingsParser.parse(root.driving == null ? new DrivingSection() : root.driving,
+                            message -> plugin.getLogger().warning(message)));
         } catch (ConfigurateException e) {
             throw new IllegalStateException("Failed to load config.yml with Configurate", e);
         }
@@ -230,7 +232,8 @@ public class ConfigLoader {
                              Map<String, String> stopDisplayNames,
                              List<Line> lines,
                              Map<String, Stop> stopsById,
-                             WalkSettings walk) {
+                             WalkSettings walk,
+                             DriveSettings drive) {
         public String displayLine(String lineId) {
             String key = lineId.toLowerCase(Locale.ROOT);
             return lineDisplayNames.getOrDefault(key, humanize(key));
@@ -292,6 +295,8 @@ public class ConfigLoader {
         public Map<String, LineSection> lines = Collections.emptyMap();
         @Setting("walking-paths")
         public WalkingPathsSection walkingPaths = new WalkingPathsSection();
+        @Setting("driving")
+        public DrivingSection driving = new DrivingSection();
     }
 
     @ConfigSerializable
@@ -310,6 +315,16 @@ public class ConfigLoader {
         public String costModel = "distance";
         @Setting("stops")
         public List<String> stops = Collections.emptyList();
+    }
+
+    @ConfigSerializable
+    public static final class DrivingSection {
+        @Setting("enabled")
+        public boolean enabled = DriveSettings.DEFAULTS.enabled();
+        @Setting("turn-warning-seconds")
+        public int turnWarningSeconds = DriveSettings.DEFAULTS.turnWarningSeconds();
+        @Setting("trail-seconds")
+        public int trailSeconds = DriveSettings.DEFAULTS.trailSeconds();
     }
 
     @ConfigSerializable

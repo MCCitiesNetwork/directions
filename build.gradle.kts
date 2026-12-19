@@ -5,7 +5,7 @@ plugins {
 }
 
 group = "com.minecraftcitiesnetwork"
-version = "2.2.0"
+version = "2.3.0"
 
 java {
     toolchain.languageVersion.set(JavaLanguageVersion.of(25))
@@ -19,7 +19,13 @@ repositories {
     maven("https://repo.opencollab.dev/main/")
 }
 
+// The Vehicles repository is private, so the few types used from its API are declared here by hand.
+val vehiclesApi: SourceSet = sourceSets.create("vehiclesApi")
+
 dependencies {
+    "vehiclesApiCompileOnly"("io.papermc.paper:paper-api:26.3.build.222-stable")
+    "vehiclesApiCompileOnly"("org.jetbrains:annotations:26.0.2")
+    compileOnly(vehiclesApi.output)
     compileOnly("io.papermc.paper:paper-api:26.3.build.222-stable")
     compileOnly("org.jetbrains:annotations:26.0.2")
     compileOnly("com.sk89q.worldguard:worldguard-bukkit:7.0.12") {

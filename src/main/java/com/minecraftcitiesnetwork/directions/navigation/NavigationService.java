@@ -1,8 +1,16 @@
 package com.minecraftcitiesnetwork.directions.navigation;
 
 import com.minecraftcitiesnetwork.directions.DirectionsPlugin;
+import com.minecraftcitiesnetwork.directions.drive.DriveReadout;
+import com.minecraftcitiesnetwork.directions.drive.HeightHint;
+import com.minecraftcitiesnetwork.directions.drive.LandVehicles;
+import com.minecraftcitiesnetwork.directions.drive.TravelMode;
+import com.minecraftcitiesnetwork.directions.drive.bukkit.DriveGuide;
+import com.minecraftcitiesnetwork.directions.drive.bukkit.DriveLabel;
+import com.minecraftcitiesnetwork.directions.drive.bukkit.RoadNetworks;
 import com.minecraftcitiesnetwork.directions.i18n.LangService;
 import com.minecraftcitiesnetwork.directions.walk.Goal;
+import com.minecraftcitiesnetwork.directions.walk.WalkSettings;
 import com.minecraftcitiesnetwork.directions.walk.bukkit.TrailRenderer;
 import com.minecraftcitiesnetwork.directions.walk.bukkit.TrailStyle;
 import com.minecraftcitiesnetwork.directions.walk.bukkit.WalkGoals;
@@ -60,19 +68,25 @@ public class NavigationService implements Listener {
     private static final Transformation UNCHANGED = new Transformation(
             new Vector3f(), new Quaternionf(), new Vector3f(1, 1, 1), new Quaternionf());
 
+    /** Where the arrow points, and the text under it. */
+    private record Guidance(Location arrowTarget, Component label) {
+    }
+
     private final DirectionsPlugin plugin;
     private final LangService lang;
+    private final DriveLabel driveLabel;
     private final Map<UUID, Session> sessions = new HashMap<>();
     private final ArrowMount arrowMount = new ArrowMount();
     private Predicate<UUID> bedrockPlayers = id -> false;
     private BukkitTask task;
     private long tickCounter;
     private TrailRenderer trailRenderer;
-    private WalkSearchService trailRendererService;
+    private WalkSettings trailRendererSettings;
 
     public NavigationService(DirectionsPlugin plugin) {
         this.plugin = plugin;
         this.lang = plugin.getLang();
+        this.driveLabel = new DriveLabel(lang);
     }
 
     public void start() {
@@ -186,19 +200,90 @@ public class NavigationService implements Listener {
             if (targetLoc == null) {
                 continue;
             }
-            WalkGuide guide = updateWalkGuide(session, player, regionManager);
-            Location arrowTarget = targetLoc;
-            double walkRemaining = -1;
-            boolean approximate = false;
-            if (guide != null && guide.visibleRoute() != null) {
-                arrowTarget = guide.arrowTarget(player);
-                walkRemaining = guide.remaining(player);
-                approximate = guide.approximate();
-            }
             maybeSendUpcomingStopHint(player, session, regionManager, currentTarget, targetLoc);
-            updateArrow(player, session, arrowTarget,
-                    arrowLabelText(session, currentTarget, player.getLocation(), walkRemaining, approximate));
+            Guidance guidance = guidance(session, player, regionManager, currentTarget, targetLoc);
+            updateArrow(player, session, guidance.arrowTarget(), guidance.label());
         }
+    }
+
+    /** Guides the player the way they are travelling: along a walking route, by road, or straight there. */
+    private Guidance guidance(Session session, Player player, RegionManager regionManager, Waypoint target,
+                              Location targetLoc) {
+        RoadNetworks.Roads roads = roadsFor(session, player);
+        session.setMode(roads == null ? TravelMode.ON_FOOT
+                : TravelMode.of(player.isInsideVehicle(), plugin.getLandVehicles().carries(player)));
+        return switch (session.mode()) {
+            case DRIVING -> {
+                DriveGuide guide = updateDriveGuide(session, player, regionManager, target, roads);
+                yield guide == null ? straight(session, player, regionManager, target, targetLoc)
+                        : byRoad(guide, session, player, regionManager, target, targetLoc);
+            }
+            case ON_FOOT -> {
+                WalkGuide guide = updateWalkGuide(session, player, regionManager);
+                yield guide == null || guide.visibleRoute() == null
+                        ? straight(session, player, regionManager, target, targetLoc)
+                        : new Guidance(guide.arrowTarget(player), arrowLabelText(session, target, player.getLocation(),
+                                guide.remaining(player), guide.approximate()));
+            }
+            case OTHER -> straight(session, player, regionManager, target, targetLoc);
+        };
+    }
+
+    private Guidance byRoad(DriveGuide guide, Session session, Player player, RegionManager regionManager,
+                            Waypoint target, Location targetLoc) {
+        DriveReadout readout = guide.readout(player, targetLoc,
+                distanceToCurrentLeg(player.getLocation(), regionManager, target, targetLoc));
+        if (readout.kind() == DriveReadout.Kind.STRAIGHT) {
+            return straight(session, player, regionManager, target, targetLoc);
+        }
+        Component label = driveLabel.text(readout, lang.waypointLabel("stop", plugin.getLoadedData(), target));
+        if (readout.kind() == DriveReadout.Kind.ARRIVING) {
+            label = label.append(height(player, regionManager, target));
+        }
+        return new Guidance(guide.arrowTarget(targetLoc), label);
+    }
+
+    /** The arrow straight at the destination, with how far above or below it is for /gps and /compass. */
+    private Guidance straight(Session session, Player player, RegionManager regionManager, Waypoint target,
+                              Location targetLoc) {
+        Component label = arrowLabelText(session, target, player.getLocation(), -1, false);
+        return new Guidance(targetLoc, session.gps() ? label.append(height(player, regionManager, target)) : label);
+    }
+
+    private Component height(Player player, RegionManager regionManager, Waypoint target) {
+        Goal goal = WalkGoals.forWaypoint(target, regionManager, plugin.getLoadedData());
+        return driveLabel.height(goal == null ? 0 : HeightHint.blocks(goal.bounds(), player.getLocation().getY()));
+    }
+
+    /** The roads to guide this player by when they drive, or null when there is no road guidance for them. */
+    private RoadNetworks.@Nullable Roads roadsFor(Session session, Player player) {
+        LandVehicles<Player> vehicles = plugin.getLandVehicles();
+        if (!session.gps() || !plugin.getLoadedData().drive().enabled() || vehicles == null || !vehicles.available()) {
+            return null;
+        }
+        return plugin.getRoadNetworks().in(player.getWorld().getName());
+    }
+
+    /** Keeps a road guide for the world the player is in, ticks it, and draws its trail. */
+    private @Nullable DriveGuide updateDriveGuide(Session session, Player player, RegionManager regionManager,
+                                                  Waypoint target, RoadNetworks.Roads roads) {
+        DriveGuide guide = session.driveGuide();
+        if (guide == null || !guide.world().equals(player.getWorld())) {
+            Goal goal = WalkGoals.forWaypoint(target, regionManager, plugin.getLoadedData());
+            if (goal == null) {
+                session.clearGuide();
+                return null;
+            }
+            guide = new DriveGuide(plugin.getRoadNetworks(), roads, player.getWorld(), goal,
+                    plugin.getLoadedData().drive(), plugin.getWalkService());
+            session.setDriveGuide(guide);
+        }
+        guide.tick(player);
+        if (guide.takeNoRouteMessage()) {
+            lang.send(player, "driving.no-route", lang.placeholderRaw("prefix", lang.raw("prefix")));
+        }
+        trailRenderer().render(player, guide::trail, tickCounter);
+        return guide;
     }
 
     private static Location targetLocation(Player player, RegionManager regionManager, Waypoint waypoint) {
@@ -248,19 +333,20 @@ public class NavigationService implements Listener {
         if (guide.takeNoRouteMessage()) {
             lang.send(player, "walk.no-route", lang.placeholderRaw("prefix", lang.raw("prefix")));
         }
-        trailRenderer(service).render(player, guide, tickCounter);
+        trailRenderer().render(player, guide::trail, tickCounter);
         return guide;
     }
 
-    private TrailRenderer trailRenderer(WalkSearchService service) {
-        if (trailRendererService != service) {
-            trailRenderer = new TrailRenderer(TrailStyle.from(service.settings(), plugin.getLogger()), service.settings());
-            trailRendererService = service;
+    private TrailRenderer trailRenderer() {
+        WalkSettings settings = plugin.getLoadedData().walk();
+        if (trailRendererSettings != settings) {
+            trailRenderer = new TrailRenderer(TrailStyle.from(settings, plugin.getLogger()), settings);
+            trailRendererSettings = settings;
         }
         return trailRenderer;
     }
 
-    /** Forgets every walking guide; used when the search service is replaced by a reload. */
+    /** Forgets every guide; used when a reload replaces the search service and the roads. */
     public void dropGuides() {
         for (Session session : sessions.values()) {
             session.clearGuide();
