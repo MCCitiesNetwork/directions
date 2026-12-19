@@ -1,6 +1,6 @@
 # Autopilot
 
-**Status:** draft for review, 2026-12-19. Builds on `2026-12-19-driving-directions-design.md`.
+**Status:** approved, 2026-12-19. Builds on `2026-12-19-driving-directions-design.md`.
 
 ## 1. Goal
 
@@ -89,12 +89,14 @@ fuel use and collisions as a driver's keys.
 - `boolean allowsAutopilot()`: the result of section 2.
 - `double autopilotSpeed()`: the speed limit in blocks a tick, from the vehicle's top speed and its share.
 - `double speed()`, `float yaw()`, `double turnRate()`, `double braking()`: what the steering needs.
+- `VehicleSize size()`: how far it reaches ahead of, behind and either side of its location.
 - `boolean engageAutopilot(Autopilot autopilot)`: false if the vehicle does not allow it or has no driver.
 - `void releaseAutopilot()`.
 
 `Autopilot` is an interface the caller implements:
 
-- `Controls controls()` is asked once a tick. `Controls(double throttle, float steer)` has both from -1 to 1.
+- `Controls controls()` is asked once a tick. `Controls(double throttle, float steer)` has both from -1 to 1:
+  a positive throttle accelerates and a negative one brakes; a positive steer turns right, as yaw does.
 - `void ended(End reason)` is called once. The reasons are `DRIVER_INPUT`, `DRIVER_LEFT`, `NO_ENGINE`,
   `RELEASED` and `FAILED`.
 
@@ -121,9 +123,10 @@ controls.
 ### 4.3 Obstacles
 
 Every 4 ticks, look along the lane for the braking distance. A vehicle, player or other living entity within
-half the vehicle's width plus 1 block of the lane, and within 3 blocks of its height, is an obstacle. The
-vehicle stops 3 blocks short of it and drives on when it moves. Its own riders and anything it tows do not
-count.
+half the vehicle's width plus half a block of the lane, and within 3 blocks of its height, is an obstacle. The
+vehicle stops 3 blocks short of it and drives on when it moves. Its own riders do not count, and
+nothing behind its nose does, so neither does what it tows. The margin is half a block because two cars
+passing on a 6-block street are only 3 blocks apart, centre to centre.
 
 Blocks are not looked for. A closed gate or a wall across a road stops the vehicle by collision, and the
 3-second rule then gives control back.
