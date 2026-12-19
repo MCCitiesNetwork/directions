@@ -29,24 +29,24 @@ class LaneFitterTest {
         }
     }
 
-    /** A lane 60 long to the east at z 0.5. South, the right-hand side, is z above that. */
+    /** A lane 100 long to the east at z 0.5. South, the right-hand side, is z above that. */
     private static LaneFitter.Fit fit(RoadBlocks blocks) {
         List<Point> lane = new ArrayList<>();
-        for (int x = 0; x <= 60; x++) lane.add(new Point(x + 0.5, 63, 0.5));
+        for (int x = 0; x <= 100; x++) lane.add(new Point(x + 0.5, 63, 0.5));
         return new LaneFitter(blocks, HALF).fit(lane, 0, 64);
     }
 
     @Test
     void anOpenLaneStaysAsItIs() {
         LaneFitter.Fit fit = fit(new Yard());
-        assertArrayEquals(new double[61], fit.offsets());
+        assertArrayEquals(new double[101], fit.offsets());
         assertEquals(-1, fit.wall());
         assertFalse(fit.tight()[30]);
     }
 
     @Test
     void whatIsNotLoadedIsNotInTheWay() {
-        assertArrayEquals(new double[61], fit(RoadBlocks.UNKNOWN).offsets());
+        assertArrayEquals(new double[101], fit(RoadBlocks.UNKNOWN).offsets());
     }
 
     @Test
@@ -57,7 +57,7 @@ class LaneFitterTest {
         assertEquals(-1, fit.wall());
         // Its whole length past the wall, with its side clear of it.
         for (int x = 27; x <= 33; x++) assertTrue(fit.offsets()[x] + 0.5 + HALF <= 0, "at " + x + ": " + fit.offsets()[x]);
-        assertEquals(0, fit.offsets()[60]);
+        assertEquals(0, fit.offsets()[100]);
     }
 
     @Test
@@ -66,11 +66,64 @@ class LaneFitterTest {
         Yard kerb = new Yard();
         for (int z = -20; z < 20; z++) {
             fence.put(30, 64, z, 1.5);
-            for (int x = 30; x < 70; x++) kerb.put(x, 64, z, 1);
+            for (int x = 30; x < 110; x++) kerb.put(x, 64, z, 1);
         }
         assertEquals(30, fit(fence).wall());
         assertEquals(-1, fit(kerb).wall());
         assertEquals(65, fit(kerb).floors()[40]);
+    }
+
+    /** Raised ground along the right of the lane, from that far right of its middle. */
+    private static LaneFitter.Fit besideEdge(int from, double height) {
+        Yard yard = new Yard();
+        for (int x = -5; x < 110; x++) for (int z = from; z < 20; z++) yard.put(x, 64, z, height);
+        return fit(yard);
+    }
+
+    @Test
+    void itDrivesBesideSlabsAndNotWithItsSideOnThem() {
+        LaneFitter.Fit fit = besideEdge(1, 0.5);
+        for (int x = 10; x <= 60; x++) {
+            double side = fit.offsets()[x] + 0.5 + HALF;
+            assertTrue(side <= 1 - 0.25, "at " + x + " its side is at " + side);
+            assertEquals(64, fit.floors()[x]);
+        }
+        assertFalse(fit.tight()[30]);
+        assertEquals(-1, fit.wall());
+    }
+
+    @Test
+    void itLeavesRoomToAnEdgeItWouldOnlyJustMiss() {
+        // Its side is 0.38 from the edge, less than it strays.
+        assertTrue(besideEdge(2, 0.5).offsets()[30] <= -0.5);
+        assertTrue(besideEdge(2, 1).offsets()[30] <= -0.5);
+        assertEquals(0, besideEdge(3, 0.5).offsets()[30]);
+    }
+
+    @Test
+    void itLeavesAKerbThatTheMapHasTheLaneOn() {
+        LaneFitter.Fit fit = besideEdge(0, 0.5);
+        assertTrue(fit.offsets()[50] + 0.5 + HALF <= 0, "at " + fit.offsets()[50]);
+        assertEquals(64, fit.floors()[50]);
+    }
+
+    @Test
+    void slabsRightAcrossTheRoadAreNoReasonToMove() {
+        Yard yard = new Yard();
+        for (int x = 30; x < 110; x++) for (int z = -20; z < 20; z++) yard.put(x, 64, z, 0.5);
+        assertArrayEquals(new double[101], fit(yard).offsets());
+    }
+
+    @Test
+    void itKeepsToTheMiddleBetweenTwoEdges() {
+        Yard yard = new Yard();
+        for (int x = -5; x < 110; x++) {
+            for (int z = -20; z < 20; z++) {
+                if (z < -2 || z > 0) yard.put(x, 64, z, 0.5);
+            }
+        }
+        // Three blocks of road, from z -2 to 1.
+        assertEquals(-1, fit(yard).offsets()[30]);
     }
 
     @Test
@@ -91,7 +144,7 @@ class LaneFitterTest {
     @Test
     void itKeepsClearOfLeavesThatItsTailWouldCatchOnAfterAStepUp() {
         Yard yard = new Yard();
-        for (int z = -20; z < 20; z++) for (int x = 32; x < 70; x++) yard.put(x, 64, z, 1);
+        for (int z = -20; z < 20; z++) for (int x = 32; x < 110; x++) yard.put(x, 64, z, 1);
         for (int z = 0; z < 20; z++) yard.put(30, 66, z, 1);
         LaneFitter.Fit fit = fit(yard);
         assertEquals(-1, fit.wall());

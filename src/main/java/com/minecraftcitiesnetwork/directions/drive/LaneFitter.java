@@ -40,9 +40,17 @@ final class LaneFitter {
     /** What it costs to turn beside a wall, for the ends of the vehicle to catch on. */
     private static final float BESIDE = 60;
     private static final float SQUEEZE = 5;
-    private static final float KERB = 1;
+    /** What it costs to drive off the road's own level or with one side on it, and with an edge close beside. */
+    private static final float KERB = 2;
+    private static final float NEAR_KERB = 0.5F;
+    private static final float BY_KERB = 0.1F;
+    /** The least that counts as an edge: less than a slab, more than a path beside grass. */
+    private static final double EDGE = 0.25;
+    /** Places to either side of the lane that show how high the road is. */
+    private static final int ABOUT = 2;
     private static final float ASIDE = 0.1F;
-    private static final float MOVE = 0.3F;
+    /** Much, since a line that weaves between one edge and the next is hard to follow at speed. */
+    private static final float MOVE = 3;
 
     private final SeenBlocks blocks;
     /** The columns looked at, right of the middle of the vehicle: under it first, then beside it. */
@@ -51,6 +59,8 @@ final class LaneFitter {
     /** The floor the last {@link #cost} ended on, and the lowest block over it that a step up could reach. */
     private double floor;
     private double ceiling;
+    /** How high the road is at each point. */
+    private double[] road = {};
 
     LaneFitter(RoadBlocks blocks, double halfWidth) {
         this.blocks = new SeenBlocks(blocks);
@@ -84,6 +94,7 @@ final class LaneFitter {
         if (start == MOST && isClear(costs[MOST])) {
             return new Fit(new double[n], floors[MOST], new boolean[n], -1);
         }
+        road = road(lane, rights, floors[MOST]);
         for (int i = 1; i <= MOST; i++) {
             costs[MOST + i] = costs(lane, rights, MOST + i, floors, floor);
             costs[MOST - i] = costs(lane, rights, MOST - i, floors, floor);
@@ -103,6 +114,21 @@ final class LaneFitter {
             }
         }
         return new Fit(offsets, heights, tight, wall);
+    }
+
+    /** How high the road is at each point: the lowest ground about the lane, since the map may have it on the kerb. */
+    private double[] road(List<Point> lane, Point[] rights, double[] floors) {
+        double[] road = new double[lane.size()];
+        for (int i = 1; i < road.length; i++) {
+            double lowest = Double.POSITIVE_INFINITY;
+            for (int side = -ABOUT; side <= ABOUT; side++) {
+                double top = top(lane.get(i).x() + rights[i].x() * side * SIDE,
+                        lane.get(i).z() + rights[i].z() * side * SIDE, floors[i - 1]);
+                lowest = top == Double.NEGATIVE_INFINITY ? lowest : Math.min(lowest, top);
+            }
+            road[i] = lowest == Double.POSITIVE_INFINITY ? floors[i] : lowest;
+        }
+        return road;
     }
 
     private static boolean isClear(float[] costs) {
@@ -169,6 +195,9 @@ final class LaneFitter {
             }
             floors[place][i] = this.floor;
             ceilings[i] = this.ceiling;
+            if (place != MOST && Math.abs(this.floor - road[i]) > EDGE) {
+                here = Math.max(here, KERB);
+            }
             if (here > 0) {
                 spread(costs, i, here);
             }
@@ -220,6 +249,9 @@ final class LaneFitter {
             } else if (under) {
                 highest = Math.max(highest, top);
                 lowest = Math.min(lowest, top);
+            } else if (Math.abs(top - highest) > EDGE) {
+                // The closer, the worse.
+                cost = Math.max(cost, i < this.under + 2 ? NEAR_KERB : BY_KERB);
             }
         }
         if (highest == Double.NEGATIVE_INFINITY) {
@@ -228,7 +260,7 @@ final class LaneFitter {
             return WALL;
         }
         floor = highest;
-        return highest - lowest > SIDE ? Math.max(cost, KERB) : cost;
+        return highest - lowest > EDGE ? Math.max(cost, KERB) : cost;
     }
 
     /** How high the ground is there: infinite for what is too high to climb, minus infinite for a drop. */

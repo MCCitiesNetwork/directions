@@ -152,8 +152,12 @@ Reveille ended against a wall, a railing or a post.
   than the vehicle, a drop of more than 2 right across, and leaves over the road that one end of the vehicle would
   touch while the other stands on a step.
 - **Moving over.** It takes the cheapest way past: a wall costs most, then having less than a block free at
-  either side, then being out of the lane. It moves half a block over in 3, and starts early enough to be straight
-  when it gets there.
+  either side, then an edge, then being out of the lane. It moves half a block over in 3, and starts early enough to
+  be straight when it gets there. Each move costs something too: a line that weaves is hard to follow at speed.
+- **Edges.** Slabs, kerbs and pavements can be driven on, but it keeps its sides off them, and half a block clear where
+  there is room. An edge is a difference of more than a quarter of a block across the vehicle, beside it, or from the
+  road. The road's level is the lowest ground within a block of the lane, since the map sometimes has the lane on the
+  kerb.
 - **Speed.** At most 10 blocks a second with something within a block of its side.
 - **No way past.** It stops 3 blocks short, looks again every second, and gives control back after 10.
 
@@ -188,10 +192,14 @@ One vehicle on autopilot should take under 0.05 ms a tick in Directions, obstacl
   The world is not in the repository, so this is not part of the test suite. On 2026-12-19, of trips
   that need no closed road, 261 finished, 24 stopped because they saw no way on, and 15 got stuck. By the map alone, 68
   finished. With closed roads allowed, 227 finished.
+- **Edges, the same way:** three sets of 300 trips on 2026-12-20. Driving within half a block of a raised edge fell from
+  about 4.0% of the time to 1.1%, and driving on one that flat road beside it would have avoided from 0.75% to 0.5%.
+  Finished trips stayed about the same.
 
 ## 8. Known limitations
 
-- It can still touch a post in a tight corner, and gets stuck there in about 1 trip in 20.
+- It can still touch a post in a tight corner, and gets stuck there in about 1 trip in 14 (63 of 900, without those that
+  start in a wall).
 - The trail shown to other drivers follows the map's lane, not the one moved round walls.
 - It does not give way at junctions or obey signals. It only brakes for what is already in its lane.
 - Some slip roads are not marked one-way and 17 joins in the road file are guesses. Autopilot will follow a
