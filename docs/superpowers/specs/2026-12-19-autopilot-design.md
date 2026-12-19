@@ -169,7 +169,8 @@ While autopilot drives, the trail and the arrow are hidden. They come back when 
 
 - An older Vehicles without these methods: `/gps auto` says this server's Vehicles version has no autopilot.
   Directions checks once at start-up. Road guidance is unaffected.
-- A reload of either plugin ends every autopilot.
+- A reload of either plugin ends every autopilot. `/directions reload` and a new trip tell the driver they have the
+  controls.
 - If the setting is turned off while a vehicle drives itself, the reload ends it.
 
 ## 6. Performance

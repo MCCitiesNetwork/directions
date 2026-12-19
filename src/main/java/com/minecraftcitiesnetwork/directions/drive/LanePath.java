@@ -95,10 +95,9 @@ final class LanePath {
         System.arraycopy(fit.offsets(), 0, offsets, from, to - from);
         System.arraycopy(fit.floors(), 0, floors, from, to - from);
         System.arraycopy(fit.tight(), 0, tight, from, to - from);
-        if (fit.wall() >= 0) {
-            wall = from + fit.wall();
-        } else if (fresh || wall <= here || wall > from) {
-            wall = -1;
+        // A wall before the part looked over is still there, and comes before any other.
+        if (fresh || wall <= here || wall > from) {
+            wall = fit.wall() < 0 ? -1 : from + fit.wall();
         }
         lay(here);
         return line.alongOf(here - first) + past;

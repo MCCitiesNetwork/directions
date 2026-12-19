@@ -143,6 +143,9 @@ public class NavigationService implements Listener {
     }
 
     private void startNavigation(Player player, List<Leg> legs, boolean gps) {
+        if (autopilots.containsKey(player.getUniqueId())) {
+            sendAutopilot(player, "ended");
+        }
         stopNavigation(player);
         if (legs.isEmpty()) {
             return;
@@ -549,7 +552,15 @@ public class NavigationService implements Listener {
 
     /** Forgets every guide; used when a reload replaces the search service and the roads. */
     public void dropGuides() {
+        List<UUID> driven = List.copyOf(autopilots.keySet());
         releaseAutopilots();
+        for (UUID id : driven) {
+            Player player = Bukkit.getPlayer(id);
+            if (player != null) {
+                Component message = autopilotMessage("ended");
+                player.sendMessage(sessions.containsKey(id) ? message.append(autopilotButton("resume")) : message);
+            }
+        }
         for (Session session : sessions.values()) {
             session.clearGuide();
         }

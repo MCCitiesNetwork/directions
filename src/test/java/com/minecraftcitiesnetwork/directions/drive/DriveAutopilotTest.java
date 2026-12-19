@@ -215,6 +215,16 @@ class DriveAutopilotTest {
     }
 
     @Test
+    void aSecondWallDoesNotMakeItForgetTheFirst() {
+        // Wherever the first stands between two looks.
+        for (int first = 190; first < 206; first++) {
+            LaneFitterTest.Yard yard = new LaneFitterTest.Yard();
+            for (int z = -20; z < 20; z++) yard.put(first, 64, z, 1.5).put(first + 25, 64, z, 1.5);
+            assertEquals(Stop.BLOCKED, driveAmong(yard, Integer.MAX_VALUE).stop());
+        }
+    }
+
+    @Test
     void itGivesUpAgainstAWall() {
         RoadRoute route = corner();
         SimulatedVehicle car = car(route);
