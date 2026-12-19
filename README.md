@@ -87,8 +87,8 @@ works for the driver and for passengers, who can each have their own destination
 **Autopilot.** In a vehicle that has it, the route message in chat ends in an **[Autopilot]** button. Click it, or type
 `/gps auto`, and the vehicle drives itself along the route in the right-hand lane. If you are not on the route yet, it
 starts once you are and you let go of the keys. W, A, S or D gives you the controls back, with a **[Resume]** button;
-`/gps auto` again turns it off. The buttons need `driving.chat`. It brakes for whatever is in its lane, stops where the route ends, and uses fuel as
-you would. It works for `/compass` too. Which vehicles have it is set in the Vehicles plugin, and none do at first:
+`/gps auto` again turns it off. The buttons need `driving.chat`. It brakes for whatever is in its lane, moves round walls and
+posts, stops where the route ends, and uses fuel as you would. The trail and arrow are hidden while it drives. It works for `/compass` too. Which vehicles have it is set in the Vehicles plugin, and none do at first:
 
 - One vehicle: `autopilot: { enabled: true }` in its file in `plugins/Vehicles/vehicles/`. A variant can have its own.
 - Every land vehicle: `autopilot.all-vehicles: true` in `plugins/Vehicles/general.yml`.
@@ -112,6 +112,12 @@ python3 road-network/scripts/plugin_roads.py road-network/reveille-roads.json ro
 ```
 
 Copy the result into `plugins/Directions/roads/` and run `/directions reload`.
+
+To take heights, and which roads are closed to cars, from the blocks of a world save (needs numpy):
+
+```
+python3 road-network/scripts/heights.py road-network/reveille-roads.json <world>/dimensions/minecraft/overworld/region road-network/reveille-roads.json
+```
 
 **Known limits.** Most highway slip roads are not marked one-way yet, so a route, and
 autopilot with it, could use one backwards.

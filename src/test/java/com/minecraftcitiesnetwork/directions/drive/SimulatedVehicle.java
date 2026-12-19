@@ -33,7 +33,7 @@ final class SimulatedVehicle {
     }
 
     AutopilotVehicle figures(double share) {
-        return new AutopilotVehicle(maxSpeed * share, TURN_RATE, acceleration * 3.5, ahead, 1.1);
+        return new AutopilotVehicle(maxSpeed * share, TURN_RATE, acceleration * 3.5, ahead, 1.12);
     }
 
     void tick(AutopilotControls controls) {

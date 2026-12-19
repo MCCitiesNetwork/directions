@@ -69,4 +69,6 @@ List<Obstacle>`; `LaneAhead.clear(lane, along, nose, reach, halfWidth, obstacles
 - [ ] An older Vehicles is found by looking for `engageAutopilot` before any class that uses it is loaded.
 - [ ] Compare the stubs' descriptors with the built Vehicles API.
 - [ ] Start a server with both jars in a directory of its own, on another port: clean start, reload and stop.
+- [x] After the first drives: look at the blocks ahead and move round them (`LaneFitter`, `RoadBlocks`), take corners
+  faster, hide the trail and arrow, and correct heights and closed roads in the road file (spec 4.4).
 - [ ] Drive it by hand (spec section 7). A person has to; report as checked or not checked.

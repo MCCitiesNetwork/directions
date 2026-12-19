@@ -82,7 +82,7 @@ class DriveAutopilotTest {
         for (RoadRoute route : trips()) {
             SimulatedVehicle car = new SimulatedVehicle(maxSpeed, acceleration, 2.3);
             car.put(route.lanePoint(0), headingAt(route));
-            DriveAutopilot pilot = new DriveAutopilot(car.figures(share));
+            DriveAutopilot pilot = new DriveAutopilot(car.figures(share), RoadBlocks.UNKNOWN);
             pilot.follow(route, 0);
             double along = 0;
             int limit = (int) (route.length() / maxSpeed / share * 6) + 2000;
@@ -118,10 +118,24 @@ class DriveAutopilotTest {
     }
 
     @Test
+    void itTakesAnOrdinaryCornerAtAUsefulSpeed() {
+        RoadRoute route = corner();
+        SimulatedVehicle car = car(route);
+        DriveAutopilot pilot = new DriveAutopilot(car.figures(0.7), RoadBlocks.UNKNOWN);
+        pilot.follow(route, 0);
+        double slowest = 9;
+        while (car.at.z() < 40) {
+            tick(pilot, car, FREE);
+            if (car.at.x() > 380) slowest = Math.min(slowest, car.speed);
+        }
+        assertTrue(slowest * 20 > 7, "took a right angle at " + slowest * 20 + " blocks a second");
+    }
+
+    @Test
     void onAStraightItKeepsToTheRight() {
         RoadRoute route = corner();
         SimulatedVehicle car = car(route);
-        DriveAutopilot pilot = new DriveAutopilot(car.figures(0.7));
+        DriveAutopilot pilot = new DriveAutopilot(car.figures(0.7), RoadBlocks.UNKNOWN);
         pilot.follow(route, 0);
         while (car.at.x() < 370) {
             tick(pilot, car, FREE);
@@ -133,7 +147,7 @@ class DriveAutopilotTest {
     void itWaitsBehindSomethingAndGoesOnWhenItLeaves() {
         RoadRoute route = corner();
         SimulatedVehicle car = car(route);
-        DriveAutopilot pilot = new DriveAutopilot(car.figures(0.7));
+        DriveAutopilot pilot = new DriveAutopilot(car.figures(0.7), RoadBlocks.UNKNOWN);
         pilot.follow(route, 0);
         for (int i = 0; i < 1000 && (i < 10 || car.speed > 0); i++) tick(pilot, car, 200 - car.at.x() - car.ahead);
         assertEquals(200 - DriveAutopilot.GAP, car.at.x() + car.ahead, 1.5);
@@ -148,7 +162,7 @@ class DriveAutopilotTest {
     void itGivesUpBehindSomethingThatStays() {
         RoadRoute route = corner();
         SimulatedVehicle car = car(route);
-        DriveAutopilot pilot = new DriveAutopilot(car.figures(0.7));
+        DriveAutopilot pilot = new DriveAutopilot(car.figures(0.7), RoadBlocks.UNKNOWN);
         pilot.follow(route, 0);
         int waited = 0;
         while (!pilot.done()) {
@@ -160,11 +174,51 @@ class DriveAutopilotTest {
         assertEquals(200, waited, 3);
     }
 
+    /** Drives the corner road with these blocks on it, and fails if any comes inside the vehicle. */
+    private static DriveAutopilot driveAmong(RoadBlocks blocks, int gone) {
+        RoadRoute route = corner();
+        SimulatedVehicle car = car(route);
+        car.at = new Point(car.at.x(), 64, car.at.z());
+        boolean[] cleared = new boolean[1];
+        DriveAutopilot pilot = new DriveAutopilot(car.figures(0.7),
+                (x, y, z) -> cleared[0] && y >= 64 ? 0 : blocks.height(x, y, z));
+        pilot.follow(route, 0);
+        for (int i = 0; i < 4000 && !pilot.done(); i++) {
+            cleared[0] = i >= gone;
+            tick(pilot, car, FREE);
+            Point facing = car.facing();
+            for (double a = -car.ahead; a <= car.ahead; a += 0.23) {
+                for (double side = -1.12; side <= 1.12; side += 0.28) {
+                    int x = (int) Math.floor(car.at.x() + facing.x() * a - facing.z() * side);
+                    int z = (int) Math.floor(car.at.z() + facing.z() * a + facing.x() * side);
+                    assertTrue(cleared[0] || blocks.height(x, 64, z) == 0, "hit " + x + ", " + z + " from " + car.at);
+                }
+            }
+        }
+        return pilot;
+    }
+
+    @Test
+    void itDrivesRoundWallsInItsLane() {
+        LaneFitterTest.Yard yard = new LaneFitterTest.Yard();
+        for (int x = 150; x < 170; x++) yard.put(x, 64, 3, 1.5);
+        for (int z = 100; z < 110; z++) yard.put(397, 64, z, 1.5);
+        assertEquals(Stop.ARRIVED, driveAmong(yard, Integer.MAX_VALUE).stop());
+    }
+
+    @Test
+    void itStopsBeforeAWallRightAcrossAndGoesOnWhenItOpens() {
+        LaneFitterTest.Yard yard = new LaneFitterTest.Yard();
+        for (int z = -20; z < 20; z++) yard.put(200, 64, z, 1.5);
+        assertEquals(Stop.BLOCKED, driveAmong(yard, Integer.MAX_VALUE).stop());
+        assertEquals(Stop.ARRIVED, driveAmong(yard, 400).stop());
+    }
+
     @Test
     void itGivesUpAgainstAWall() {
         RoadRoute route = corner();
         SimulatedVehicle car = car(route);
-        DriveAutopilot pilot = new DriveAutopilot(car.figures(0.7));
+        DriveAutopilot pilot = new DriveAutopilot(car.figures(0.7), RoadBlocks.UNKNOWN);
         pilot.follow(route, 0);
         for (int i = 0; i < 200; i++) tick(pilot, car, FREE);
         car.wall = true;
@@ -181,7 +235,7 @@ class DriveAutopilotTest {
     void toldToFinishItBrakesInItsLane() {
         RoadRoute route = corner();
         SimulatedVehicle car = car(route);
-        DriveAutopilot pilot = new DriveAutopilot(car.figures(0.7));
+        DriveAutopilot pilot = new DriveAutopilot(car.figures(0.7), RoadBlocks.UNKNOWN);
         pilot.follow(route, 0);
         for (int i = 0; i < 200; i++) tick(pilot, car, FREE);
         pilot.finish(Stop.LOST);
@@ -196,7 +250,7 @@ class DriveAutopilotTest {
     void aNewRouteTheSameWayIsFollowedAndOneBehindIsNot() {
         RoadRoute route = corner();
         SimulatedVehicle car = car(route);
-        DriveAutopilot pilot = new DriveAutopilot(car.figures(0.7));
+        DriveAutopilot pilot = new DriveAutopilot(car.figures(0.7), RoadBlocks.UNKNOWN);
         pilot.follow(route, 0);
         for (int i = 0; i < 200; i++) tick(pilot, car, FREE);
         pilot.reroute(corner(), car.at.x(), car.facing());

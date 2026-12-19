@@ -103,7 +103,7 @@ final class VehicleAutopilots implements Autopilots {
             this.ended = ended;
             this.route = guide.route();
             this.pilot = new DriveAutopilot(new AutopilotVehicle(vehicle.autopilotSpeed(), vehicle.turnRate(),
-                    vehicle.braking(), size.ahead(), size.halfWidth()));
+                    vehicle.braking(), size.ahead(), size.halfWidth()), new WorldBlocks(vehicle.location().getWorld()));
             pilot.follow(route, guide.along());
         }
 

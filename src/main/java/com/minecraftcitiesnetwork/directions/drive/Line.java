@@ -46,6 +46,17 @@ public final class Line {
         return alongs[alongs.length - 1];
     }
 
+    /** How far along its point number {@code i} is. */
+    double alongOf(int i) {
+        return alongs[i];
+    }
+
+    /** The last of its points that is no further than that along. */
+    int pointAt(double along) {
+        int found = Arrays.binarySearch(alongs, along);
+        return Math.max(0, found >= 0 ? found : -found - 2);
+    }
+
     /** The point that far along, or the end it is past. */
     public Point at(double along) {
         if (along <= 0) {

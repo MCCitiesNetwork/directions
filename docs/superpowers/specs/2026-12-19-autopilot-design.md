@@ -118,14 +118,15 @@ types, as it already does for the rest of the API.
 controls.
 
 - **Path.** The lane of the whole route, a point every block, with each point averaged with the 5 either side.
-  That rounds its corners. It is worked out once for each route.
+  That rounds its corners. The part near the vehicle is then moved round what stands in the way (4.4).
 - **Steering.** Aim at the path 4 blocks plus 6 ticks of travel ahead, and past its end in a straight line. The
   steering share is the angle to that point over what the vehicle can turn in 5 ticks. Progress along the path never
   goes backwards, because in a hairpin the lane just driven is as near as the one to take.
 - **Speed.** The limit is the lowest of the autopilot speed, what each bend within braking distance allows,
-  and what still lets it stop for the route's end or an obstacle. A bend of radius r allows 0.4 times the
-  turn rate (in radians a tick) times r. While it is still turning, the point it steers for counts as such a bend, or
-  it would speed up half-way round a hairpin.
+  and what still lets it stop for the route's end or an obstacle. A bend of radius r, measured over
+  6 blocks each side, allows 0.8 times the turn rate (in radians a tick) times r. A right angle between two roads 10
+  wide is taken at about 8 blocks a second. While it is still turning, the point it steers for counts as a bend too, at
+  0.5 times the turn rate, or it would speed up half-way round a hairpin.
 - **Braking distance** is planned with 0.8 of the brakes: `speed² / (2 × 0.8 × braking)`. For a car at 25 blocks a
   second, about 50 blocks.
 - It never asks for reverse.
@@ -139,8 +140,26 @@ vehicle stops 3 blocks short of it and drives on when it moves. Its own riders d
 nothing behind its nose does, so neither does what it tows. The margin is half a block because two cars
 passing on a 6-block street are only 3 blocks apart, centre to centre.
 
-Blocks are not looked for. A closed gate or a wall across a road stops the vehicle by collision, and the
-3-second rule then gives control back.
+### 4.4 Walls, fences and posts
+
+The road map knows where a road runs, not what stands on it. Driven by the map alone, about 3 in 4 trips across
+Reveille ended against a wall, a railing or a post.
+
+- **Looking.** Every 16 blocks, `LaneFitter` reads the blocks along the lane for the braking distance plus 48, up to 6
+  blocks either side. It asks for collision shapes, as Vehicles does, and never loads a chunk: what is not loaded is
+  taken as clear until it is.
+- **What counts.** More than 1 block above the floor is a wall, so a kerb is not and a fence is. So is a gap narrower
+  than the vehicle, a drop of more than 2 right across, and leaves over the road that one end of the vehicle would
+  touch while the other stands on a step.
+- **Moving over.** It takes the cheapest way past: a wall costs most, then having less than a block free at
+  either side, then being out of the lane. It moves half a block over in 3, and starts early enough to be straight
+  when it gets there.
+- **Speed.** At most 10 blocks a second with something within a block of its side.
+- **No way past.** It stops 3 blocks short, looks again every second, and gives control back after 10.
+
+The map's own faults were corrected from the blocks (driving directions spec, 4.1): heights, and roads no car gets through.
+
+While autopilot drives, the trail and the arrow are hidden. They come back when it stops.
 
 ## 5. Errors and older versions
 
@@ -165,14 +184,21 @@ One vehicle on autopilot should take under 0.05 ms a tick in Directions, obstacl
 - **On a server, by hand:** a bend, a roundabout, a highway exit, a parked car, a hill, and cancelling by key
   on Java and Bedrock.
 
+- **Against Reveille's blocks, by hand:** 300 random trips replayed over the world save with Vehicles' collision rules.
+  The world is not in the repository, so this is not part of the test suite. On 2026-12-19, of trips
+  that need no closed road, 261 finished, 24 stopped because they saw no way on, and 15 got stuck. By the map alone, 68
+  finished. With closed roads allowed, 227 finished.
+
 ## 8. Known limitations
 
+- It can still touch a post in a tight corner, and gets stuck there in about 1 trip in 20.
+- The trail shown to other drivers follows the map's lane, not the one moved round walls.
 - It does not give way at junctions or obey signals. It only brakes for what is already in its lane.
 - Some slip roads are not marked one-way and 17 joins in the road file are guesses. Autopilot will follow a
   wrong one until it is blocked. A driver would have noticed.
 - It may reach the route's end in a lane, not a parking space, because the road file has no parking.
 - A vehicle that is towing cuts corners. A server can leave autopilot off for towing vehicles.
-- The lane and speed constants in 4.2 are starting values. The simulation decides the final ones.
+- The constants in 4.2 and 4.4 were chosen by simulation, not yet by driving.
 
 ## 9. Alternatives not chosen
 

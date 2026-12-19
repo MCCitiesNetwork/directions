@@ -28,13 +28,18 @@ public final class DriveAutopilot {
     private static final double AIM_TICKS = 6;
     /** Ticks to turn to face the point aimed at. */
     private static final double TURN_TICKS = 5;
+    /** The share of full lock planned on while it turns to face that point. */
+    private static final double TURNING_LOCK = 0.5;
     private static final double STANDING = 1e-3;
     private static final double AT_END = 3;
     private static final int BLOCKED_TICKS = 200;
+    /** Ticks between looks at what it waits for. */
+    private static final int LOOK_AGAIN = 20;
     private static final int STUCK_TICKS = 60;
     private static final double STUCK_DISTANCE = 0.25;
 
     private final AutopilotVehicle vehicle;
+    private final RoadBlocks blocks;
     private @Nullable LanePath path;
     private double along;
     private double speed;
@@ -44,8 +49,9 @@ public final class DriveAutopilot {
     private int pushing;
     private @Nullable Point pushedFrom;
 
-    public DriveAutopilot(AutopilotVehicle vehicle) {
+    public DriveAutopilot(AutopilotVehicle vehicle, RoadBlocks blocks) {
         this.vehicle = vehicle;
+        this.blocks = blocks;
     }
 
     /** The name of a {@link Refusal} or a {@link Stop} in lang.yml. */
@@ -70,7 +76,7 @@ public final class DriveAutopilot {
 
     /** Takes this route, from where the vehicle is on it. */
     public void follow(RoadRoute route, double from) {
-        path = new LanePath(route, from, vehicle);
+        path = new LanePath(route, from, vehicle, blocks);
         along = 0;
     }
 
@@ -103,7 +109,7 @@ public final class DriveAutopilot {
         return done;
     }
 
-    /** The line it drives. */
+    /** The line it drives, near it. */
     public Line lane() {
         return path.line();
     }
@@ -129,11 +135,12 @@ public final class DriveAutopilot {
         // Never back: in a hairpin the lane just driven is as near as the one to take.
         along = line.nearest(at.x(), at.z(), along, along + AIM + 2 * speed).along();
         boolean standing = Math.abs(speed) < STANDING;
+        along = path.look(along, at, blocked > 0 && blocked % LOOK_AGAIN == 0);
 
-        if (standing && line.length() - along <= AT_END) {
+        if (standing && path.left(along) <= AT_END) {
             finish(path.endsInUTurn() ? Stop.TURN_ROUND : Stop.ARRIVED);
         }
-        double open = clear - GAP;
+        double open = Math.min(clear, path.wall(along) - vehicle.ahead()) - GAP;
         blocked = standing && open <= AIM ? blocked + 1 : 0;
         if (blocked >= BLOCKED_TICKS) {
             finish(Stop.BLOCKED);
@@ -164,7 +171,7 @@ public final class DriveAutopilot {
     /** The speed at which it can still turn to a point that far away and that many degrees off its nose. */
     private double turning(double distance, double off) {
         double sine = Math.sin(Math.toRadians(Math.min(90, Math.abs(off))));
-        return Math.toRadians(vehicle.turnRate()) * LanePath.LOCK * distance / (2 * Math.max(1e-6, sine));
+        return Math.toRadians(vehicle.turnRate()) * TURNING_LOCK * distance / (2 * Math.max(1e-6, sine));
     }
 
     private boolean stuck(Point at, double throttle) {
