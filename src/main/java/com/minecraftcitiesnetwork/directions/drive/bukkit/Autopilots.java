@@ -1,0 +1,45 @@
+package com.minecraftcitiesnetwork.directions.drive.bukkit;
+
+import com.minecraftcitiesnetwork.directions.drive.DriveAutopilot.Refusal;
+import com.minecraftcitiesnetwork.directions.drive.DriveAutopilot.Stop;
+import java.util.function.Consumer;
+import org.bukkit.entity.Player;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Puts an autopilot at the controls of a vehicle. Names none of the Vehicles plugin's types, so that it loads
+ * without that plugin, or with a version too old to have autopilots. Main thread only.
+ */
+public interface Autopilots {
+    /** One vehicle driving itself. */
+    interface Drive {
+        /** Keeps to the guide's route, which may have changed. Call it each tick there is a guide. */
+        void follow(DriveGuide guide);
+
+        /** Brakes to a standstill, then gives the controls back. */
+        void finish(Stop why);
+
+        /** Gives the controls back now. */
+        void release();
+
+        /** The time it has taken since this was last asked, in nanoseconds. */
+        long takeNanos();
+    }
+
+    /** Exactly one of the two is null. */
+    record Start(@Nullable Drive drive, @Nullable Refusal refusal) {
+    }
+
+    /** @param ended told once why it stopped, or null if it was released or the driver got out */
+    Start start(Player player, DriveGuide guide, Consumer<@Nullable Stop> ended);
+
+    /** For this server, or null when its Vehicles plugin cannot do it. Only call it when that plugin is enabled. */
+    static @Nullable Autopilots find() {
+        try {
+            Class.forName("com.minecraftcitiesnetwork.vehicles.api.Autopilot", false, Autopilots.class.getClassLoader());
+            return new VehicleAutopilots();
+        } catch (ClassNotFoundException | LinkageError tooOld) {
+            return null;
+        }
+    }
+}

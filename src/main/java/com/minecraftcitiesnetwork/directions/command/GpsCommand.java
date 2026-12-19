@@ -38,6 +38,10 @@ public class GpsCommand {
         }
     }
 
+    public void autopilot(Player player) {
+        plugin.getNavigationService().toggleAutopilot(player);
+    }
+
     public void start(Player player, String targetIdRaw) {
         String targetId = targetIdRaw.toLowerCase(Locale.ROOT);
         RegionManager regionManager = regionManager(player);

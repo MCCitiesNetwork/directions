@@ -11,6 +11,8 @@ import com.minecraftcitiesnetwork.directions.drive.DriveReadout;
 import com.minecraftcitiesnetwork.directions.drive.HeightHint;
 import com.minecraftcitiesnetwork.directions.drive.LandVehicles;
 import com.minecraftcitiesnetwork.directions.drive.TravelMode;
+import com.minecraftcitiesnetwork.directions.drive.DriveAutopilot;
+import com.minecraftcitiesnetwork.directions.drive.bukkit.Autopilots;
 import com.minecraftcitiesnetwork.directions.drive.bukkit.DriveGuide;
 import com.minecraftcitiesnetwork.directions.drive.bukkit.DriveLabel;
 import com.minecraftcitiesnetwork.directions.drive.bukkit.RoadNetworks;
@@ -92,6 +94,9 @@ public class NavigationService implements Listener {
     private long tickCounter;
     private final TickTimes guideTimes = new TickTimes();
     private final TickTimes arrowTimes = new TickTimes();
+    private final TickTimes autopilotTimes = new TickTimes();
+    /** By driver. One can outlast its session: it brakes to a stop after the destination is reached. */
+    private final Map<UUID, Autopilots.Drive> autopilots = new HashMap<>();
     /** Spent on arrows and labels so far this tick. */
     private long arrowNanos;
     private TrailRenderer walkRenderer;
@@ -116,6 +121,7 @@ public class NavigationService implements Listener {
             task.cancel();
             task = null;
         }
+        releaseAutopilots();
         for (Session session : new ArrayList<>(sessions.values())) {
             destroySession(session);
         }
@@ -144,6 +150,10 @@ public class NavigationService implements Listener {
     }
 
     public boolean stopNavigation(Player player) {
+        Autopilots.Drive drive = autopilots.get(player.getUniqueId());
+        if (drive != null) {
+            drive.release();
+        }
         Session existing = sessions.remove(player.getUniqueId());
         if (existing != null) {
             destroySession(existing);
@@ -159,11 +169,77 @@ public class NavigationService implements Listener {
 
     /** Lines for {@code /directions debug walk}. */
     public List<String> describe() {
-        return List.of(guideTimes.describe("Guiding", sessions.size()), arrowTimes.describe("Arrow and label", sessions.size()));
+        return List.of(guideTimes.describe("Guiding", sessions.size()), arrowTimes.describe("Arrow and label", sessions.size()),
+                autopilotTimes.describe("Autopilot", autopilots.size()));
+    }
+
+    /** Turns autopilot on for a player, or off if it is on, and tells them which or why not. */
+    public void toggleAutopilot(Player player) {
+        Autopilots.Drive driving = autopilots.get(player.getUniqueId());
+        if (driving != null) {
+            driving.release();
+            sendAutopilot(player, "ended");
+            return;
+        }
+        DriveAutopilot.Refusal refusal = startAutopilot(player);
+        sendAutopilot(player, refusal == null ? "started" : "refused." + DriveAutopilot.key(refusal));
+    }
+
+    private DriveAutopilot.@Nullable Refusal startAutopilot(Player player) {
+        if (!player.hasPermission("gps.autopilot")) {
+            return DriveAutopilot.Refusal.NO_PERMISSION;
+        }
+        Autopilots vehicles = plugin.getAutopilots();
+        if (vehicles == null) {
+            return DriveAutopilot.Refusal.UNAVAILABLE;
+        }
+        Session session = sessions.get(player.getUniqueId());
+        if (session == null) {
+            return DriveAutopilot.Refusal.NO_DESTINATION;
+        }
+        if (session.mode() != TravelMode.DRIVING) {
+            return session.mode() == TravelMode.OTHER ? DriveAutopilot.Refusal.NOT_ALLOWED
+                    : player.isInsideVehicle() ? DriveAutopilot.Refusal.NO_ROUTE : DriveAutopilot.Refusal.NOT_DRIVING;
+        }
+        if (session.driveGuide() == null) {
+            return DriveAutopilot.Refusal.NO_ROUTE;
+        }
+        UUID id = player.getUniqueId();
+        Autopilots.Start start = vehicles.start(player, session.driveGuide(), why -> {
+            autopilots.remove(id);
+            if (why != null) {
+                sendAutopilot(player, "stopped." + DriveAutopilot.key(why));
+            }
+        });
+        if (start.drive() != null) {
+            autopilots.put(id, start.drive());
+        }
+        return start.refusal();
+    }
+
+    private void sendAutopilot(Player player, String key) {
+        lang.send(player, "driving.autopilot." + key, lang.placeholderRaw("prefix", lang.raw("prefix")));
+    }
+
+    /** The destination is reached: the vehicle brakes to a stop by itself. */
+    private void finishAutopilot(UUID player) {
+        Autopilots.Drive drive = autopilots.get(player);
+        if (drive != null) {
+            drive.finish(DriveAutopilot.Stop.ARRIVED);
+        }
+    }
+
+    private void releaseAutopilots() {
+        for (Autopilots.Drive drive : List.copyOf(autopilots.values())) {
+            drive.release();
+        }
     }
 
     private void tick() {
         tickCounter++;
+        if (!autopilots.isEmpty()) {
+            autopilotTimes.record(autopilots.values().stream().mapToLong(Autopilots.Drive::takeNanos).sum());
+        }
         if (sessions.isEmpty()) {
             return;
         }
@@ -195,6 +271,7 @@ public class NavigationService implements Listener {
                 lang.send(player, "navigation.arrived",
                         lang.placeholderRaw("prefix", lang.raw("prefix")),
                         arrivedDestination(session));
+                finishAutopilot(session.playerId());
                 sessions.remove(session.playerId());
                 destroySession(session);
                 continue;
@@ -221,6 +298,7 @@ public class NavigationService implements Listener {
                     lang.send(player, "navigation.arrived",
                             lang.placeholderRaw("prefix", lang.raw("prefix")),
                             arrivedDestination(session));
+                    finishAutopilot(session.playerId());
                     sessions.remove(session.playerId());
                     destroySession(session);
                     continue;
@@ -322,6 +400,10 @@ public class NavigationService implements Listener {
             session.setDriveGuide(guide);
         }
         guide.tick(player);
+        Autopilots.Drive autopilot = autopilots.get(player.getUniqueId());
+        if (autopilot != null) {
+            autopilot.follow(guide);
+        }
         if (guide.takeNoRouteMessage()) {
             lang.send(player, "driving.no-route", lang.placeholderRaw("prefix", lang.raw("prefix")));
         }
@@ -392,6 +474,7 @@ public class NavigationService implements Listener {
 
     /** Forgets every guide; used when a reload replaces the search service and the roads. */
     public void dropGuides() {
+        releaseAutopilots();
         for (Session session : sessions.values()) {
             session.clearGuide();
         }

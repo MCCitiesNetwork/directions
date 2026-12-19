@@ -12,7 +12,7 @@ command:
 gps:
   started: "<prefix><white>GPS set to <green><destination></green>. Follow the arrow."
   stopped: "<prefix><green>GPS stopped."
-  usage: "<prefix><red>Usage: /gps <region> | /gps stop"
+  usage: "<prefix><red>Usage: /gps <region> | /gps auto | /gps stop"
 
 compass:
   started: "<prefix><white>Compass set to <green><destination></green>. Follow the arrow."
@@ -87,6 +87,27 @@ driving:
   up: " · <blocks> blocks up"
   down: " · <blocks> blocks down"
   no-route: "<prefix><yellow>No way there by road, follow the arrow."
+  autopilot:
+    started: "<prefix><green>Autopilot on.</green> <white>Press W, A, S or D to take over."
+    ended: "<prefix><white>Autopilot off. You have the controls."
+    refused:
+      unavailable: "<prefix><red>This server's Vehicles plugin has no autopilot."
+      no-permission: "<prefix><red>You can't use autopilot."
+      no-destination: "<prefix><red>Set a destination first: /gps <region>"
+      not-driving: "<prefix><red>Get behind the wheel first."
+      not-allowed: "<prefix><red>This vehicle has no autopilot."
+      no-route: "<prefix><red>There's no road route to follow from here."
+      off-road: "<prefix><red>Drive onto the road first."
+      wrong-way: "<prefix><red>Turn round first. Autopilot can't do that for you."
+    stopped:
+      arrived: "<prefix><white>Autopilot off. This is as far as it goes."
+      turn-round: "<prefix><yellow>Autopilot off. Turn round here, then use /gps auto again."
+      lost: "<prefix><yellow>Autopilot off. It lost the route."
+      blocked: "<prefix><yellow>Autopilot off. Something is blocking the road."
+      stuck: "<prefix><yellow>Autopilot off. The vehicle can't move forward."
+      taken-over: "<prefix><white>Autopilot off. You have the controls."
+      no-engine: "<prefix><yellow>Autopilot off. The engine has stopped."
+      failed: "<prefix><red>Autopilot off. Something went wrong with it."
   chat:
     route: "<prefix><white><distance> by road to <green><stop></green>."
     new-route: "<prefix><white>New route: <distance> to <green><stop></green>."

@@ -36,6 +36,9 @@ permissions:
   gps.use:
     description: Use the /gps command
     default: true
+  gps.autopilot:
+    description: Use /gps auto in a vehicle that allows it
+    default: true
   compass.use:
     description: Use the /compass command
     default: true

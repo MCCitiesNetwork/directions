@@ -1,0 +1,183 @@
+package com.minecraftcitiesnetwork.directions.drive.bukkit;
+
+import com.minecraftcitiesnetwork.directions.drive.AutopilotControls;
+import com.minecraftcitiesnetwork.directions.drive.AutopilotVehicle;
+import com.minecraftcitiesnetwork.directions.drive.DriveAutopilot;
+import com.minecraftcitiesnetwork.directions.drive.DriveAutopilot.Refusal;
+import com.minecraftcitiesnetwork.directions.drive.DriveAutopilot.Stop;
+import com.minecraftcitiesnetwork.directions.drive.DrivePolicy;
+import com.minecraftcitiesnetwork.directions.drive.LaneAhead;
+import com.minecraftcitiesnetwork.directions.drive.Line;
+import com.minecraftcitiesnetwork.directions.drive.Obstacle;
+import com.minecraftcitiesnetwork.directions.drive.Point;
+import com.minecraftcitiesnetwork.directions.drive.RoadRoute;
+import com.minecraftcitiesnetwork.vehicles.api.Autopilot;
+import com.minecraftcitiesnetwork.vehicles.api.VehicleRef;
+import com.minecraftcitiesnetwork.vehicles.api.VehicleSize;
+import com.minecraftcitiesnetwork.vehicles.api.VehiclesApi;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.World;
+import org.bukkit.entity.ArmorStand;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.Vehicle;
+import org.bukkit.util.BoundingBox;
+import org.jetbrains.annotations.Nullable;
+
+/** Autopilots for the Vehicles plugin. Load it only when that plugin has them: see {@link Autopilots#find()}. */
+final class VehicleAutopilots implements Autopilots {
+    private static final int LOOK_TICKS = 4;
+    private static final double LANE_STEP = 4;
+    /** Round the lane, to catch whatever reaches into it. */
+    private static final double LANE_SIDE = 4;
+    /** The longest a vehicle reaches from its position. */
+    private static final double LONGEST = 24;
+
+    @Override
+    public Start start(Player player, DriveGuide guide, Consumer<@Nullable Stop> ended) {
+        VehiclesApi api = Bukkit.getServicesManager().load(VehiclesApi.class);
+        VehicleRef vehicle = api == null ? null : api.drivenBy(player);
+        if (vehicle == null) {
+            return new Start(null, Refusal.NOT_DRIVING);
+        }
+        if (!vehicle.allowsAutopilot()) {
+            return new Start(null, Refusal.NOT_ALLOWED);
+        }
+        Refusal refusal = DriveAutopilot.refusal(guide.route(), guide.along(), point(vehicle.location()), facing(vehicle));
+        if (refusal != null) {
+            return new Start(null, refusal);
+        }
+        Driver driver = new Driver(api, vehicle, guide, ended);
+        return vehicle.engageAutopilot(driver) ? new Start(driver, null) : new Start(null, Refusal.NOT_ALLOWED);
+    }
+
+    private static Point point(Location at) {
+        return new Point(at.getX(), at.getY(), at.getZ());
+    }
+
+    private static Point facing(VehicleRef vehicle) {
+        double yaw = Math.toRadians(vehicle.yaw());
+        return new Point(-Math.sin(yaw), 0, Math.cos(yaw));
+    }
+
+    private static final class Driver implements Autopilot, Drive {
+        private final VehiclesApi api;
+        private final VehicleRef vehicle;
+        private final VehicleSize size;
+        private final DriveAutopilot pilot;
+        private final Consumer<@Nullable Stop> ended;
+        private RoadRoute route;
+        private List<Obstacle> obstacles = List.of();
+        private int ticks;
+        private long nanos;
+
+        Driver(VehiclesApi api, VehicleRef vehicle, DriveGuide guide, Consumer<@Nullable Stop> ended) {
+            this.api = api;
+            this.vehicle = vehicle;
+            this.size = vehicle.size();
+            this.ended = ended;
+            this.route = guide.route();
+            this.pilot = new DriveAutopilot(new AutopilotVehicle(vehicle.autopilotSpeed(), vehicle.turnRate(),
+                    vehicle.braking(), size.ahead(), size.halfWidth()));
+            pilot.follow(route, guide.along());
+        }
+
+        @Override
+        public Controls controls() {
+            long began = System.nanoTime();
+            if (pilot.done()) {
+                release();
+                return new Controls(0, 0);
+            }
+            Location at = vehicle.location();
+            double speed = vehicle.speed();
+            if (ticks++ % LOOK_TICKS == 0) {
+                obstacles = look(at.getWorld());
+            }
+            double clear = LaneAhead.clear(pilot.lane(), pilot.along(), size.ahead(), pilot.sight(), size.halfWidth(), obstacles);
+            AutopilotControls controls = pilot.tick(point(at), facing(vehicle), speed, clear);
+            nanos += System.nanoTime() - began;
+            return new Controls(controls.throttle(), controls.steer());
+        }
+
+        private List<Obstacle> look(World world) {
+            Line lane = pilot.lane();
+            double to = pilot.along() + size.ahead() + pilot.sight() + LOOK_TICKS;
+            BoundingBox box = null;
+            for (double along = pilot.along(); along < to + LANE_STEP; along += LANE_STEP) {
+                Point p = lane.at(along);
+                BoundingBox here = new BoundingBox(p.x(), p.y(), p.z(), p.x(), p.y(), p.z());
+                box = box == null ? here : box.union(here);
+            }
+            box.expand(LANE_SIDE);
+            List<Obstacle> found = new ArrayList<>();
+            for (Entity entity : world.getNearbyEntities(box, VehicleAutopilots::isInTheWay)) {
+                found.add(new Obstacle(point(entity.getLocation()), entity.getWidth() / 2));
+            }
+            box.expand(LONGEST);
+            for (VehicleRef other : api.vehicles()) {
+                Location at = other.location();
+                if (at.getWorld() == world && box.contains(at.getX(), at.getY(), at.getZ()) && !other.id().equals(vehicle.id())) {
+                    VehicleSize its = other.size();
+                    found.addAll(Obstacle.vehicle(point(at), facing(other), its.ahead(), its.behind(), its.halfWidth()));
+                }
+            }
+            return found;
+        }
+
+        @Override
+        public void ended(End reason) {
+            ended.accept(switch (reason) {
+                case DRIVER_INPUT -> Stop.TAKEN_OVER;
+                case NO_ENGINE -> Stop.NO_ENGINE;
+                case FAILED -> Stop.FAILED;
+                case RELEASED -> pilot.done() ? pilot.stop() : null;
+                case DRIVER_LEFT -> null;
+            });
+        }
+
+        @Override
+        public void follow(DriveGuide guide) {
+            RoadRoute next = guide.route();
+            if (next == route) {
+                return;
+            }
+            if (next != null) {
+                route = next;
+                pilot.reroute(next, guide.along(), facing(vehicle));
+            } else if (guide.state() == DrivePolicy.State.NO_ROUTE || guide.state() == DrivePolicy.State.OFF_NETWORK) {
+                pilot.finish(Stop.LOST);
+            }
+        }
+
+        @Override
+        public void finish(Stop why) {
+            pilot.finish(why);
+        }
+
+        @Override
+        public void release() {
+            vehicle.releaseAutopilot();
+        }
+
+        @Override
+        public long takeNanos() {
+            long taken = nanos;
+            nanos = 0;
+            return taken;
+        }
+    }
+
+    /** Anyone on foot or any creature, and boats and minecarts. Armour stands are what vehicles are built on. */
+    private static boolean isInTheWay(Entity entity) {
+        return (entity instanceof LivingEntity || entity instanceof Vehicle) && !(entity instanceof ArmorStand)
+                && !entity.isInsideVehicle()
+                && !(entity instanceof Player player && player.getGameMode() == GameMode.SPECTATOR);
+    }
+}

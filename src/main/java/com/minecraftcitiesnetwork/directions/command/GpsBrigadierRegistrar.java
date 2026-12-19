@@ -27,6 +27,9 @@ public final class GpsBrigadierRegistrar {
                     .then(Commands.literal("stop")
                             .requires(source -> source.getSender().hasPermission("gps.use"))
                             .executes(this::stop))
+                    .then(Commands.literal("auto")
+                            .requires(source -> source.getSender().hasPermission("gps.use"))
+                            .executes(this::auto))
                     .then(Commands.argument("region", StringArgumentType.word())
                             .requires(source -> source.getSender().hasPermission("gps.use"))
                             .suggests((context, builder) -> {
@@ -57,6 +60,16 @@ public final class GpsBrigadierRegistrar {
         }
         String region = StringArgumentType.getString(context, "region");
         command.start(player, region);
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private int auto(CommandContext<CommandSourceStack> context) {
+        CommandSender sender = context.getSource().getSender();
+        if (!(sender instanceof Player player)) {
+            command.sendOnlyPlayer(sender);
+            return Command.SINGLE_SUCCESS;
+        }
+        command.autopilot(player);
         return Command.SINGLE_SUCCESS;
     }
 

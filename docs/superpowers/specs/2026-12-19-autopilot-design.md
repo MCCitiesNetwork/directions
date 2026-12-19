@@ -67,7 +67,7 @@ It gives control back, and chat says why, when:
 | Event | Vehicle |
 |---|---|
 | The driver presses W, A, S or D | Does what the key says |
-| The route ends | Has already braked to a stop |
+| The route ends, or needs a U-turn | Has already braked to a stop |
 | The route is lost, or a new one starts behind the vehicle | Brakes to a stop |
 | Something has blocked the lane for 10 seconds | Is already stopped |
 | It has been trying to move for 3 seconds and has not | Is already stopped |
@@ -111,14 +111,19 @@ types, as it already does for the rest of the API.
 `DriveAutopilot` takes the route, the position along it, and the vehicle's heading and speed. It returns the
 controls.
 
-- **Steering.** Aim at the lane point a short way ahead: 4 blocks, plus 6 ticks of travel. The steering
-  share is the angle to that point over what the vehicle can turn in 5 ticks.
+- **Path.** The lane of the whole route, a point every block, with each point averaged with the 5 either side.
+  That rounds its corners. It is worked out once for each route.
+- **Steering.** Aim at the path 4 blocks plus 6 ticks of travel ahead, and past its end in a straight line. The
+  steering share is the angle to that point over what the vehicle can turn in 5 ticks. Progress along the path never
+  goes backwards, because in a hairpin the lane just driven is as near as the one to take.
 - **Speed.** The limit is the lowest of the autopilot speed, what each bend within braking distance allows,
-  and what still lets it stop for the route's end or an obstacle. A bend of radius r allows 0.6 times the
-  turn rate (in radians a tick) times r.
-- **Braking distance** is `speed² / (2 × braking)`, plus 3 blocks. For a car at 25 blocks a second, about 40
-  blocks.
-- It never asks for reverse: below one tick of braking it lets go of the throttle.
+  and what still lets it stop for the route's end or an obstacle. A bend of radius r allows 0.4 times the
+  turn rate (in radians a tick) times r. While it is still turning, the point it steers for counts as such a bend, or
+  it would speed up half-way round a hairpin.
+- **Braking distance** is planned with 0.8 of the brakes: `speed² / (2 × 0.8 × braking)`. For a car at 25 blocks a
+  second, about 50 blocks.
+- It never asks for reverse.
+- **U-turns.** A route can turn round at a dead end. Autopilot cannot, so it stops 2 blocks short and says so.
 
 ### 4.3 Obstacles
 
@@ -149,8 +154,8 @@ One vehicle on autopilot should take under 0.05 ms a tick in Directions, obstacl
   autopilot in the same tick, the space bar not ending it, and a throwing autopilot.
 - **Directions unit tests:** a simulated vehicle with the Vehicles plugin's acceleration, braking and
   steering ramp drives routes across the real Reveille network, for the slowest and fastest land vehicles.
-  It must stay within its half of the road on the straights and within the road's width in turns, never
-  reverse, and stop within 3 blocks of the end. Obstacles ahead, crossing and beside the lane.
+  It must keep its lane on the straights, be past the road's edge for under 0.5% of the time and never by more than
+  3 blocks, never reverse, and stop within 4 blocks of the end. Obstacles ahead, crossing and beside the lane.
 - **On a server, by hand:** a bend, a roundabout, a highway exit, a parked car, a hill, and cancelling by key
   on Java and Bedrock.
 

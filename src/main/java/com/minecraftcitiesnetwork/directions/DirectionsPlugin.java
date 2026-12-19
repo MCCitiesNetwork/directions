@@ -8,6 +8,7 @@ import com.minecraftcitiesnetwork.directions.command.GpsCommand;
 import com.minecraftcitiesnetwork.directions.command.GpsBrigadierRegistrar;
 import com.minecraftcitiesnetwork.directions.config.ConfigLoader;
 import com.minecraftcitiesnetwork.directions.drive.LandVehicles;
+import com.minecraftcitiesnetwork.directions.drive.bukkit.Autopilots;
 import com.minecraftcitiesnetwork.directions.drive.bukkit.DriveLabel;
 import com.minecraftcitiesnetwork.directions.drive.bukkit.RoadNetworks;
 import com.minecraftcitiesnetwork.directions.drive.bukkit.VehiclesBridge;
@@ -32,6 +33,7 @@ public class DirectionsPlugin extends JavaPlugin {
     private LangService lang;
     private RoadNetworks roadNetworks;
     private @Nullable LandVehicles<Player> landVehicles;
+    private @Nullable Autopilots autopilots;
 
     @Override
     public void onEnable() {
@@ -41,6 +43,7 @@ public class DirectionsPlugin extends JavaPlugin {
         this.coarseBuilder = new CoarseBuilder(this, coarseGraphs, lang);
         if (getServer().getPluginManager().isPluginEnabled("Vehicles")) {
             this.landVehicles = new LandVehicles<>(new VehiclesBridge(), getLogger()::warning);
+            this.autopilots = Autopilots.find();
         }
         reloadDirectionsData();
         this.coarseGraphs.start();
@@ -142,6 +145,11 @@ public class DirectionsPlugin extends JavaPlugin {
     /** Null without the Vehicles plugin. */
     public @Nullable LandVehicles<Player> getLandVehicles() {
         return landVehicles;
+    }
+
+    /** Null without the Vehicles plugin, or with a version that has no autopilots. */
+    public @Nullable Autopilots getAutopilots() {
+        return autopilots;
     }
 
     public CoarseBuilder getCoarseBuilder() {

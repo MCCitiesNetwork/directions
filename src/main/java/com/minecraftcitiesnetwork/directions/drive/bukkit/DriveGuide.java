@@ -5,6 +5,7 @@ import com.minecraftcitiesnetwork.directions.drive.DrivePolicy;
 import com.minecraftcitiesnetwork.directions.drive.DriveReadout;
 import com.minecraftcitiesnetwork.directions.drive.DriveSettings;
 import com.minecraftcitiesnetwork.directions.drive.Point;
+import com.minecraftcitiesnetwork.directions.drive.RoadRoute;
 import com.minecraftcitiesnetwork.directions.walk.Goal;
 import com.minecraftcitiesnetwork.directions.walk.bukkit.TrailRenderer;
 import com.minecraftcitiesnetwork.directions.walk.bukkit.WalkSearchService;
@@ -44,6 +45,20 @@ public final class DriveGuide {
 
     public void tick(Player player) {
         policy.tick(System.currentTimeMillis(), point(player.getLocation()));
+    }
+
+    /** The route being followed, or null while there is none. */
+    public @Nullable RoadRoute route() {
+        return policy.route();
+    }
+
+    /** How far along {@link #route()} the player is. */
+    public double along() {
+        return policy.along();
+    }
+
+    public DrivePolicy.State state() {
+        return policy.state();
     }
 
     /** @param direct the distance to the destination in a straight line */

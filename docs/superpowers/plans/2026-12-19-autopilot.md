@@ -35,34 +35,28 @@ every rule and needs no server.
 - [ ] Tests (`PlacedVehicleTest`, `DrivenVehicleTest`): refused when parked or not allowed; leaving ends it.
 - [ ] `DrivenVehicle.drive()` calls `take` straight after reading the driver's keys.
 
-## Task 3: Steering and speed
+## Task 3: Driving
 
-**Files:** create `drive/DriveAutopilot`, `drive/AutopilotControls`, `drive/AutopilotVehicle`.
-**Interfaces:** `DriveAutopilot.controls(RoadRoute route, double along, AutopilotVehicle vehicle, double clear)
--> AutopilotControls`; `clear` is the free distance ahead of the nose, or infinity.
+**Files:** create `drive/DriveAutopilot`, `drive/LanePath`, `drive/AutopilotControls`, `drive/AutopilotVehicle`.
+**Interfaces:** `DriveAutopilot(AutopilotVehicle)`; `static refusal(route, along, at, facing) -> Refusal or null`;
+`follow(route, from)`, `reroute(route, from, facing)`, `finish(Stop)`, `tick(at, facing, speed, clear) ->
+AutopilotControls`, `stop()`, `done()`, `lane()`, `along()`, `sight()`.
 
-- [ ] Test (`AutopilotSimulationTest`): `SimulatedVehicle` copies Vehicles' acceleration, braking, steering ramp and
-  corner braking. Drive at least 200 real Reveille routes with the slowest, the heaviest and the fastest land vehicles.
-  Assert spec section 7's limits.
+- [ ] Test (`DriveAutopilotTest`): `SimulatedVehicle` copies Vehicles' acceleration, braking, steering ramp and
+  corner braking. Drive 200 real Reveille routes at six speeds, from a tank to the fastest car, within spec section 7's
+  limits. Then every refusal and every reason to stop in spec section 3 that Directions decides.
 - [ ] Implement until they pass, and write the constants that did it into spec 4.2.
 
 ## Task 4: Obstacles
 
 **Files:** create `drive/Obstacle`, `drive/LaneAhead`.
-**Interfaces:** `Obstacle(double x, double y, double z, double radius)`, `Obstacle.vehicle(...) -> List<Obstacle>`;
-`LaneAhead.clear(RoadRoute route, double along, double nose, double reach, double halfWidth, List<Obstacle>) -> double`.
+**Interfaces:** `Obstacle(Point at, double radius)`, `Obstacle.vehicle(at, facing, ahead, behind, halfWidth) ->
+List<Obstacle>`; `LaneAhead.clear(lane, along, nose, reach, halfWidth, obstacles) -> double`.
 
 - [ ] Tests (`LaneAheadTest`): in the lane, beside it, oncoming on a 6-block street, round a corner, behind, on a
-  bridge above. A simulated vehicle stops short of a parked one and goes on when it leaves.
+  bridge above, a lorry across the road and along it.
 
-## Task 5: When it starts and stops
-
-**Files:** create `drive/AutopilotRules`.
-**Interfaces:** `start(...) -> Refusal or null`; `tick(now, route, along, vehicle, clear, throttle) -> Stop or null`.
-
-- [ ] Tests (`AutopilotRulesTest`): every row of both lists in spec section 3 that Directions decides.
-
-## Task 6: In the game
+## Task 5: In the game
 
 **Files:** create `drive/bukkit/AutopilotBridge`, `drive/bukkit/AutopilotDriver`; modify the API stubs,
 `NavigationService`, `Session`, `GpsCommand`, `GpsBrigadierRegistrar`, `paper-plugin.yml`, `lang.yml`, `README.md`.

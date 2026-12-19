@@ -84,6 +84,16 @@ works for the driver and for passengers, who can each have their own destination
   on, and you are left to find somewhere to stop. Getting out starts the walking trail.
 - In a boat, train or aircraft you get the straight arrow.
 
+**Autopilot.** `/gps auto` drives the vehicle along the route in the right-hand lane, and `/gps auto` again, or W, A, S
+or D, gives you the controls back. It brakes for whatever is in its lane, stops where the route ends, and uses fuel as
+you would. It works for `/compass` too. Which vehicles have it is set in the Vehicles plugin, and none do at first:
+
+- One vehicle: `autopilot: { enabled: true }` in its file in `plugins/Vehicles/vehicles/`. A variant can have its own.
+- Every land vehicle: `autopilot.all-vehicles: true` in `plugins/Vehicles/general.yml`.
+
+`speed` beside either is the share of its top speed it drives at, 0.7 unless set. Players need `gps.autopilot`, which
+everyone has by default. It does not give way at junctions, obey signals, overtake or turn round.
+
 It needs:
 - Vehicles 1.1.0 or newer. Without Vehicles, nothing changes.
 - A road file for the world, `plugins/Directions/roads/<world>.json`. `road-network/Reveille.json` is the one
@@ -101,7 +111,8 @@ python3 road-network/scripts/plugin_roads.py road-network/reveille-roads.json ro
 
 Copy the result into `plugins/Directions/roads/` and run `/directions reload`.
 
-**Known limits.** Most highway slip roads are not marked one-way yet, so a route could use one backwards.
+**Known limits.** Most highway slip roads are not marked one-way yet, so a route, and
+autopilot with it, could use one backwards.
 Car parks and lifts are not known.
 
 ## Building
