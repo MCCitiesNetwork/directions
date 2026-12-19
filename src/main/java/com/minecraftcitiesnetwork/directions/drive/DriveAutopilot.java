@@ -7,11 +7,18 @@ import org.jetbrains.annotations.Nullable;
 public final class DriveAutopilot {
     /** Why it would not start. */
     public enum Refusal {
-        UNAVAILABLE, NO_PERMISSION, NO_DESTINATION, NOT_DRIVING, NOT_ALLOWED, NO_ROUTE, OFF_ROAD, WRONG_WAY
+        UNAVAILABLE, NO_PERMISSION, NO_DESTINATION, NOT_DRIVING, NOT_ALLOWED, CLOSE_BY, NO_ROUTE, OFF_ROAD, WRONG_WAY
     }
 
     /** Why it stopped. */
-    public enum Stop { ARRIVED, TURN_ROUND, LOST, BLOCKED, STUCK, TAKEN_OVER, NO_ENGINE, FAILED }
+    public enum Stop {
+        ARRIVED, TURN_ROUND, LOST, BLOCKED, STUCK, TAKEN_OVER, NO_ENGINE, FAILED;
+
+        /** Whether the driver may want it back on from here. */
+        public boolean resumes() {
+            return this != ARRIVED && this != NO_ENGINE && this != FAILED;
+        }
+    }
 
     /** Left between the nose and whatever it stops behind. */
     static final double GAP = 3;

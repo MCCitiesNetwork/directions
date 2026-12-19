@@ -38,8 +38,12 @@ public class GpsCommand {
         }
     }
 
-    public void autopilot(Player player) {
+    public void toggleAutopilot(Player player) {
         plugin.getNavigationService().toggleAutopilot(player);
+    }
+
+    public void startAutopilot(Player player) {
+        plugin.getNavigationService().requestAutopilot(player);
     }
 
     public void start(Player player, String targetIdRaw) {

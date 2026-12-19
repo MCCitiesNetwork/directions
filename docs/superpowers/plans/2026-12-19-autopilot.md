@@ -62,6 +62,9 @@ List<Obstacle>`; `LaneAhead.clear(lane, along, nose, reach, halfWidth, obstacles
 `NavigationService`, `Session`, `GpsCommand`, `GpsBrigadierRegistrar`, `paper-plugin.yml`, `lang.yml`, `README.md`.
 
 - [ ] Extend `DriveTextTest` with a message for every refusal and every stop: FAIL, then add them.
+- [ ] Test (`AutopilotRequestTest`): `AutopilotRequest.next(refusal, keys) -> Step` waits for the route and then for the
+  keys to be let go, says each reason once, and refuses what waiting cannot change. FAIL, then write it.
+- [ ] The **[Autopilot]** and **[Resume]** buttons, which run `/gps auto on`.
 - [ ] `/gps auto`, permission `gps.autopilot` (default true), a timing line in `/directions debug walk`.
 - [ ] An older Vehicles is found by looking for `engageAutopilot` before any class that uses it is loaded.
 - [ ] Compare the stubs' descriptors with the built Vehicles API.

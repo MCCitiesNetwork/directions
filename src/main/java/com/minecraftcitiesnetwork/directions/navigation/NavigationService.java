@@ -11,6 +11,7 @@ import com.minecraftcitiesnetwork.directions.drive.DriveReadout;
 import com.minecraftcitiesnetwork.directions.drive.HeightHint;
 import com.minecraftcitiesnetwork.directions.drive.LandVehicles;
 import com.minecraftcitiesnetwork.directions.drive.TravelMode;
+import com.minecraftcitiesnetwork.directions.drive.AutopilotRequest;
 import com.minecraftcitiesnetwork.directions.drive.DriveAutopilot;
 import com.minecraftcitiesnetwork.directions.drive.bukkit.Autopilots;
 import com.minecraftcitiesnetwork.directions.drive.bukkit.DriveGuide;
@@ -28,10 +29,13 @@ import com.sk89q.worldguard.WorldGuard;
 import com.sk89q.worldguard.protection.managers.RegionManager;
 import com.sk89q.worldguard.protection.regions.ProtectedRegion;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
+import org.bukkit.Input;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.entity.Display;
@@ -173,52 +177,114 @@ public class NavigationService implements Listener {
                 autopilotTimes.describe("Autopilot", autopilots.size()));
     }
 
-    /** Turns autopilot on for a player, or off if it is on, and tells them which or why not. */
+    /** Turns autopilot on for a player, or off if it is on or waiting to be. */
     public void toggleAutopilot(Player player) {
+        Session session = sessions.get(player.getUniqueId());
         Autopilots.Drive driving = autopilots.get(player.getUniqueId());
         if (driving != null) {
             driving.release();
             sendAutopilot(player, "ended");
-            return;
+        } else if (session != null && session.autopilotRequest() != null) {
+            session.setAutopilotRequest(null);
+            sendAutopilot(player, "cancelled");
+        } else {
+            requestAutopilot(player);
         }
-        DriveAutopilot.Refusal refusal = startAutopilot(player);
-        sendAutopilot(player, refusal == null ? "started" : "refused." + DriveAutopilot.key(refusal));
     }
 
-    private DriveAutopilot.@Nullable Refusal startAutopilot(Player player) {
+    /** Turns autopilot on for a player, now or once they are on the route. Nothing if it already is. */
+    public void requestAutopilot(Player player) {
+        Session session = sessions.get(player.getUniqueId());
+        if (autopilots.containsKey(player.getUniqueId()) || (session != null && session.autopilotRequest() != null)) {
+            return;
+        }
+        DriveAutopilot.Refusal refusal = refusal(player, session);
+        if (refusal != null) {
+            sendAutopilot(player, "refused." + DriveAutopilot.key(refusal));
+            return;
+        }
+        session.setAutopilotRequest(new AutopilotRequest());
+        if (session.driveGuide() != null) {
+            tickAutopilotRequest(session, player, session.driveGuide());
+        }
+    }
+
+    /** What stops a player having autopilot that driving on would not change, or null. */
+    private DriveAutopilot.@Nullable Refusal refusal(Player player, @Nullable Session session) {
         if (!player.hasPermission("gps.autopilot")) {
             return DriveAutopilot.Refusal.NO_PERMISSION;
         }
-        Autopilots vehicles = plugin.getAutopilots();
-        if (vehicles == null) {
+        if (plugin.getAutopilots() == null) {
             return DriveAutopilot.Refusal.UNAVAILABLE;
         }
-        Session session = sessions.get(player.getUniqueId());
         if (session == null) {
             return DriveAutopilot.Refusal.NO_DESTINATION;
         }
-        if (session.mode() != TravelMode.DRIVING) {
-            return session.mode() == TravelMode.OTHER ? DriveAutopilot.Refusal.NOT_ALLOWED
-                    : player.isInsideVehicle() ? DriveAutopilot.Refusal.NO_ROUTE : DriveAutopilot.Refusal.NOT_DRIVING;
+        return switch (session.mode()) {
+            case DRIVING -> null;
+            case OTHER -> DriveAutopilot.Refusal.NOT_ALLOWED;
+            case ON_FOOT -> player.isInsideVehicle() ? DriveAutopilot.Refusal.NO_ROUTE : DriveAutopilot.Refusal.NOT_DRIVING;
+        };
+    }
+
+    private void tickAutopilotRequest(Session session, Player player, DriveGuide guide) {
+        AutopilotRequest request = session.autopilotRequest();
+        if (request == null) {
+            return;
         }
-        if (session.driveGuide() == null) {
-            return DriveAutopilot.Refusal.NO_ROUTE;
-        }
-        UUID id = player.getUniqueId();
-        Autopilots.Start start = vehicles.start(player, session.driveGuide(), why -> {
-            autopilots.remove(id);
-            if (why != null) {
-                sendAutopilot(player, "stopped." + DriveAutopilot.key(why));
+        Autopilots vehicles = plugin.getAutopilots();
+        Input keys = player.getCurrentInput();
+        switch (request.next(vehicles.refusal(player, guide),
+                keys.isForward() || keys.isBackward() || keys.isLeft() || keys.isRight())) {
+            case AutopilotRequest.Step.Wait __ -> {
             }
-        });
-        if (start.drive() != null) {
-            autopilots.put(id, start.drive());
+            case AutopilotRequest.Step.Say say -> sendAutopilot(player, "waiting." + say.key());
+            case AutopilotRequest.Step.Refuse refuse -> {
+                session.setAutopilotRequest(null);
+                sendAutopilot(player, "refused." + DriveAutopilot.key(refuse.why()));
+            }
+            case AutopilotRequest.Step.Start __ -> {
+                session.setAutopilotRequest(null);
+                Autopilots.Drive drive = vehicles.start(player, guide, why -> autopilotEnded(player, why));
+                if (drive == null) {
+                    sendAutopilot(player, "refused." + DriveAutopilot.key(DriveAutopilot.Refusal.NOT_ALLOWED));
+                } else {
+                    autopilots.put(player.getUniqueId(), drive);
+                    sendAutopilot(player, "started");
+                }
+            }
         }
-        return start.refusal();
+    }
+
+    private void autopilotEnded(Player player, DriveAutopilot.@Nullable Stop why) {
+        autopilots.remove(player.getUniqueId());
+        if (why == null) {
+            return;
+        }
+        Component message = autopilotMessage("stopped." + DriveAutopilot.key(why));
+        player.sendMessage(why.resumes() && sessions.containsKey(player.getUniqueId())
+                ? message.append(autopilotButton("resume")) : message);
+    }
+
+    /** Whether to offer a player autopilot: they can have it, and it is not on or asked for. */
+    private boolean offersAutopilot(Player player, Session session) {
+        return session.autopilotRequest() == null && !autopilots.containsKey(player.getUniqueId())
+                && refusal(player, session) == null && plugin.getAutopilots().allowed(player);
+    }
+
+    /** A button in chat that turns autopilot on, and never off, however old it is. */
+    private Component autopilotButton(String key) {
+        return Component.space().append(lang.message("driving.autopilot.button." + key)
+                .clickEvent(ClickEvent.runCommand("/gps auto on"))
+                .hoverEvent(HoverEvent.showText(lang.message("driving.autopilot.button.hover"))));
+    }
+
+    private Component autopilotMessage(String key) {
+        return lang.message("driving.autopilot." + key, lang.placeholderRaw("prefix", lang.raw("prefix")));
     }
 
     private void sendAutopilot(Player player, String key) {
-        lang.send(player, "driving.autopilot." + key, lang.placeholderRaw("prefix", lang.raw("prefix")));
+        player.sendMessage(autopilotMessage(key));
     }
 
     /** The destination is reached: the vehicle brakes to a stop by itself. */
@@ -351,7 +417,9 @@ public class NavigationService implements Listener {
         if (plugin.getLoadedData().drive().chat()) {
             DriveCues.Cue cue = guide.cue(session.cues(), readout);
             if (cue != null) {
-                player.sendMessage(driveLabel.chat(cue, lang.waypointLabel("stop", plugin.getLoadedData(), target)));
+                Component said = driveLabel.chat(cue, lang.waypointLabel("stop", plugin.getLoadedData(), target));
+                player.sendMessage(cue instanceof DriveCues.Cue.Route && offersAutopilot(player, session)
+                        ? said.append(autopilotButton("start")) : said);
             }
         }
         int height = readout.kind() == DriveReadout.Kind.ARRIVING ? height(session, player, regionManager, target) : 0;
@@ -404,6 +472,7 @@ public class NavigationService implements Listener {
         if (autopilot != null) {
             autopilot.follow(guide);
         }
+        tickAutopilotRequest(session, player, guide);
         if (guide.takeNoRouteMessage()) {
             lang.send(player, "driving.no-route", lang.placeholderRaw("prefix", lang.raw("prefix")));
         }

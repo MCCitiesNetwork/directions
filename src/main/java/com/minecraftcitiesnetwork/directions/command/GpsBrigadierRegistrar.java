@@ -11,6 +11,8 @@ import com.minecraftcitiesnetwork.directions.DirectionsPlugin;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
+import java.util.function.Consumer;
+
 public final class GpsBrigadierRegistrar {
     private final DirectionsPlugin plugin;
     private final GpsCommand command;
@@ -29,7 +31,9 @@ public final class GpsBrigadierRegistrar {
                             .executes(this::stop))
                     .then(Commands.literal("auto")
                             .requires(source -> source.getSender().hasPermission("gps.use"))
-                            .executes(this::auto))
+                            .executes(context -> asPlayer(context, command::toggleAutopilot))
+                            // What the buttons in chat run.
+                            .then(Commands.literal("on").executes(context -> asPlayer(context, command::startAutopilot))))
                     .then(Commands.argument("region", StringArgumentType.word())
                             .requires(source -> source.getSender().hasPermission("gps.use"))
                             .suggests((context, builder) -> {
@@ -63,13 +67,13 @@ public final class GpsBrigadierRegistrar {
         return Command.SINGLE_SUCCESS;
     }
 
-    private int auto(CommandContext<CommandSourceStack> context) {
+    private int asPlayer(CommandContext<CommandSourceStack> context, Consumer<Player> run) {
         CommandSender sender = context.getSource().getSender();
         if (!(sender instanceof Player player)) {
             command.sendOnlyPlayer(sender);
             return Command.SINGLE_SUCCESS;
         }
-        command.autopilot(player);
+        run.accept(player);
         return Command.SINGLE_SUCCESS;
     }
 

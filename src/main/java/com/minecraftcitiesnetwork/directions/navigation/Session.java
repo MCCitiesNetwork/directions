@@ -2,6 +2,7 @@ package com.minecraftcitiesnetwork.directions.navigation;
 
 import java.util.function.Supplier;
 import com.minecraftcitiesnetwork.directions.walk.Goal;
+import com.minecraftcitiesnetwork.directions.drive.AutopilotRequest;
 import com.minecraftcitiesnetwork.directions.drive.DriveCues;
 import net.kyori.adventure.text.Component;
 import com.minecraftcitiesnetwork.directions.DirectionsPlugin;
@@ -38,6 +39,7 @@ final class Session implements SessionView {
     private @Nullable Goal goal;
     private int goalLeg = -1;
     private final DriveCues cues = new DriveCues();
+    private @Nullable AutopilotRequest autopilotRequest;
 
     Session(DirectionsPlugin plugin, UUID playerId, List<Leg> legs, int index, List<ItemDisplay> arrowBlocks, boolean gps) {
         this.plugin = plugin;
@@ -124,6 +126,15 @@ final class Session implements SessionView {
         return goal;
     }
 
+    /** Set while the driver waits for autopilot to start. */
+    @Nullable AutopilotRequest autopilotRequest() {
+        return autopilotRequest;
+    }
+
+    void setAutopilotRequest(@Nullable AutopilotRequest autopilotRequest) {
+        this.autopilotRequest = autopilotRequest;
+    }
+
     DriveCues cues() {
         return cues;
     }
@@ -191,6 +202,7 @@ final class Session implements SessionView {
         if (mode != this.mode) {
             clearGuide();
             this.mode = mode;
+            this.autopilotRequest = null;
         }
     }
 

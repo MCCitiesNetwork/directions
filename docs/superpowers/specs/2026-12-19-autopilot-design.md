@@ -52,15 +52,19 @@ A player also needs `gps.autopilot`, a Directions permission that everyone has b
 
 ## 3. What the driver sees
 
-`/gps auto` turns autopilot on, and turns it off again. It works for a `/compass` destination too. `auto`
-therefore cannot be typed as a destination, as `stop` already cannot.
+A route message in chat ends in an **[Autopilot]** button when the driver's vehicle allows it, so that nobody has to know
+a command. The button runs `/gps auto on`, which never turns autopilot off, however old the message is. `/gps auto` turns
+it on, and off again, for those who cannot click: Bedrock players, and servers with `driving.chat: false`. Both work for
+a `/compass` destination too. `auto` therefore cannot be typed as a destination, as `stop` already cannot.
 
-It starts only if all of these hold. Otherwise chat says which one does not:
+It starts once all of these hold. Until then it waits, and chat says once what for:
 
-- The player is at the wheel, not a passenger.
-- The vehicle allows autopilot and the player has the permission.
 - There is a road route, the vehicle is on it, and it faces within 60 degrees of the way the route goes.
   Autopilot cannot turn round.
+- The driver holds no movement key. Otherwise it would end as it started, since they are driving to the route.
+
+It refuses at once, and says why, if the player is not at the wheel, has no permission or no destination, if the vehicle
+or the Vehicles version has no autopilot, or if the route has already ended. Getting out stops the waiting.
 
 It gives control back, and chat says why, when:
 
@@ -73,6 +77,8 @@ It gives control back, and chat says why, when:
 | It has been trying to move for 3 seconds and has not | Is already stopped |
 | `/gps auto`, `/gps stop`, or a new destination | Coasts |
 | The driver gets out, or the vehicle runs out of fuel or breaks down | As without autopilot |
+
+Except at the route's end, or with a dead engine or a fault, that message ends in a **[Resume]** button.
 
 The space bar does not cancel it, because some vehicles use it for an ability. Turn messages in chat, the
 arrow and the trail carry on as usual.

@@ -26,12 +26,19 @@ public interface Autopilots {
         long takeNanos();
     }
 
-    /** Exactly one of the two is null. */
-    record Start(@Nullable Drive drive, @Nullable Refusal refusal) {
-    }
+    /** Whether the player is at the wheel of a vehicle that may drive itself. */
+    boolean allowed(Player player);
 
-    /** @param ended told once why it stopped, or null if it was released or the driver got out */
-    Start start(Player player, DriveGuide guide, Consumer<@Nullable Stop> ended);
+    /** Why the player's vehicle cannot take the guide's route now, or null when it can. */
+    @Nullable Refusal refusal(Player player, DriveGuide guide);
+
+    /**
+     * Only when {@link #refusal} is null.
+     *
+     * @param ended told once why it stopped, or null if it was released or the driver got out
+     * @return null if the Vehicles plugin would not have it
+     */
+    @Nullable Drive start(Player player, DriveGuide guide, Consumer<@Nullable Stop> ended);
 
     /** For this server, or null when its Vehicles plugin cannot do it. Only call it when that plugin is enabled. */
     static @Nullable Autopilots find() {

@@ -17,6 +17,7 @@ import com.minecraftcitiesnetwork.vehicles.api.VehicleSize;
 import com.minecraftcitiesnetwork.vehicles.api.VehiclesApi;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Consumer;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
@@ -40,21 +41,39 @@ final class VehicleAutopilots implements Autopilots {
     private static final double LONGEST = 24;
 
     @Override
-    public Start start(Player player, DriveGuide guide, Consumer<@Nullable Stop> ended) {
-        VehiclesApi api = Bukkit.getServicesManager().load(VehiclesApi.class);
-        VehicleRef vehicle = api == null ? null : api.drivenBy(player);
+    public boolean allowed(Player player) {
+        VehicleRef vehicle = api().drivenBy(player);
+        return vehicle != null && vehicle.allowsAutopilot();
+    }
+
+    @Override
+    public @Nullable Refusal refusal(Player player, DriveGuide guide) {
+        VehicleRef vehicle = api().drivenBy(player);
         if (vehicle == null) {
-            return new Start(null, Refusal.NOT_DRIVING);
+            return Refusal.NOT_DRIVING;
         }
         if (!vehicle.allowsAutopilot()) {
-            return new Start(null, Refusal.NOT_ALLOWED);
+            return Refusal.NOT_ALLOWED;
         }
-        Refusal refusal = DriveAutopilot.refusal(guide.route(), guide.along(), point(vehicle.location()), facing(vehicle));
-        if (refusal != null) {
-            return new Start(null, refusal);
+        if (guide.state() == DrivePolicy.State.CLOSE || guide.state() == DrivePolicy.State.FINISHED) {
+            return Refusal.CLOSE_BY;
+        }
+        return DriveAutopilot.refusal(guide.route(), guide.along(), point(vehicle.location()), facing(vehicle));
+    }
+
+    @Override
+    public @Nullable Drive start(Player player, DriveGuide guide, Consumer<@Nullable Stop> ended) {
+        VehiclesApi api = api();
+        VehicleRef vehicle = api.drivenBy(player);
+        if (vehicle == null) {
+            return null;
         }
         Driver driver = new Driver(api, vehicle, guide, ended);
-        return vehicle.engageAutopilot(driver) ? new Start(driver, null) : new Start(null, Refusal.NOT_ALLOWED);
+        return vehicle.engageAutopilot(driver) ? driver : null;
+    }
+
+    private static VehiclesApi api() {
+        return Objects.requireNonNull(Bukkit.getServicesManager().load(VehiclesApi.class), "Vehicles is not enabled");
     }
 
     private static Point point(Location at) {

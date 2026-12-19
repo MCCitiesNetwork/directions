@@ -84,8 +84,10 @@ works for the driver and for passengers, who can each have their own destination
   on, and you are left to find somewhere to stop. Getting out starts the walking trail.
 - In a boat, train or aircraft you get the straight arrow.
 
-**Autopilot.** `/gps auto` drives the vehicle along the route in the right-hand lane, and `/gps auto` again, or W, A, S
-or D, gives you the controls back. It brakes for whatever is in its lane, stops where the route ends, and uses fuel as
+**Autopilot.** In a vehicle that has it, the route message in chat ends in an **[Autopilot]** button. Click it, or type
+`/gps auto`, and the vehicle drives itself along the route in the right-hand lane. If you are not on the route yet, it
+starts once you are and you let go of the keys. W, A, S or D gives you the controls back, with a **[Resume]** button;
+`/gps auto` again turns it off. The buttons need `driving.chat`. It brakes for whatever is in its lane, stops where the route ends, and uses fuel as
 you would. It works for `/compass` too. Which vehicles have it is set in the Vehicles plugin, and none do at first:
 
 - One vehicle: `autopilot: { enabled: true }` in its file in `plugins/Vehicles/vehicles/`. A variant can have its own.
