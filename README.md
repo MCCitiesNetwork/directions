@@ -8,7 +8,7 @@ Transit directions for Paper Minecraft servers, using WorldGuard regions as stop
 - `/directions start at <x> <y> <z>` - start directions to exact coordinates
 - `/directions stop` - stops active navigation
 - `/directions reload` - reload configuration files (requires `directions.reload`)
-- `/directions debug walk` - walking-search statistics (requires directions.debug)
+- `/directions debug walk` - walking and road search statistics (requires directions.debug)
 
 ## Configuration
 - `transfer-penalty`: extra cost for transit hops
@@ -72,11 +72,41 @@ Existing installations need new lang keys, `walk.no-route`, `walk.debug-disabled
 `build-running`, `build-no-world`, `build-disabled`, `build-none`, `build-loading`); delete `lang.yml` to
 regenerate it, or copy them from the bundled file.
 
+## Driving
+In a land vehicle from the Vehicles plugin, `/gps` and `/compass` guide you along the roads instead. This
+works for the driver and for passengers, who can each have their own destination.
+
+- The label under the arrow gives the next turn and the distance left, and the trail shows the lane to
+  drive in. If you miss a turn, you get a new route within a couple of seconds.
+- The route ends on the street the destination's entrance opens on to. The label then says which side it is
+  on, and you are left to find somewhere to stop. Getting out starts the walking trail.
+- In a boat, train or aircraft you get the straight arrow.
+
+It needs:
+- Vehicles 1.1.0 or newer. Without Vehicles, nothing changes.
+- A road file for the world, `plugins/Directions/roads/<world>.json`. `road-network/Reveille.json` is the one
+  for Reveille.
+- For the best choice of street, a finished whole-world graph (see above). Without one, routes end on the
+  nearest road on the map.
+
+Configure it under `driving:` in `config.yml`; `enabled: false` turns it off.
+
+**Correcting a road.** Edit `road-network/reveille-roads.json`, then run:
+
+```
+python3 road-network/scripts/plugin_roads.py road-network/reveille-roads.json road-network/Reveille.json
+```
+
+Copy the result into `plugins/Directions/roads/` and run `/directions reload`.
+
+**Known limits.** Most highway slip roads are not marked one-way yet, so a route could use one backwards.
+Car parks and lifts are not known.
+
 ## Building
 `./gradlew shadowJar`
 
 ## Testing
-- ./gradlew runServer - a Paper 1.21.8 dev server in run/ with WorldGuard and WorldEdit.
+- ./gradlew runServer - a Paper 26.3 dev server in run/ with WorldGuard and WorldEdit.
 
 ## Troubleshooting
 - If command says region not found, verify that the region exists in player's current world.
