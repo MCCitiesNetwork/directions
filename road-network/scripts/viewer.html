@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reveille road network</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,sans-serif;background:#12181b;color:#e8ecec;height:100vh;display:flex;overflow:hidden}
+#c{flex:1;min-width:0;height:100%;cursor:grab;touch-action:none;display:block}
+aside{width:290px;padding:16px;overflow:auto;background:#1a2226;border-left:1px solid #33403f}
+h1{font-size:17px;margin:0 0 4px}h2{font-size:13px;margin:18px 0 6px;color:#a9b8b8}p{margin:4px 0}
+label{display:flex;align-items:center;gap:8px;padding:3px 0}.k{width:18px;height:5px;border-radius:2px;flex:none}.d{height:10px;width:10px;border-radius:50%;margin:0 4px}
+button{font:inherit;color:inherit;background:#2b373b;border:1px solid #475659;border-radius:5px;padding:6px 10px;cursor:pointer}button:hover{background:#37464b}
+:focus-visible{outline:2px solid #ffd23c;outline-offset:1px}textarea{width:100%;font:inherit;background:#12181b;color:inherit;border:1px solid #475659;border-radius:5px;padding:6px}
+.r{display:flex;gap:6px;margin:8px 0;flex-wrap:wrap}#pos{font-variant-numeric:tabular-nums}
+@media(max-width:700px){body{flex-direction:column}aside{width:100%;height:42%;border:0;border-top:1px solid #33403f}#c{height:auto;width:100%}}
+</style></head><body><canvas id="c"></canvas><aside>
+<h1>Reveille road network</h1><p id="stat"></p><p id="pos">x –, z –</p>
+<h2>Show</h2><div id="layers"></div>
+<label>Map brightness <input id="dim" type="range" min="15" max="100" value="55"></label>
+<h2>Review</h2><p>Step through the places most likely to be wrong, or click anything on the map.</p>
+<div class="r"><button id="prev">Previous</button><button id="next">Next</button><button id="kind">Hidden roads</button></div>
+<div id="sel"><p>Nothing selected.</p></div>
+<h2>Corrections</h2><p id="n"></p><div class="r"><button id="dl">Download corrections</button></div>
+</aside><script>
+const G=/*DATA*/;
+const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d'),KEY='reveille-roads-review-2';
+let marks={};try{marks=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+const COL={paved:'#ffd23c','paved-north':'#5ab4ff',unpaved:'#ff7832',bridge:'#00ffa0',join:'#ff46ff',highway:'#78ff78'};
+const L=[['map','Map image'],['highway','Divided highway, one line per direction',COL.highway],['paved','Paved road',COL.paved],['paved-north','Paved road, northern mix',COL['paved-north']],['unpaved','Dirt road',COL.unpaved],['bridge','Bridge',COL.bridge],['join','Hidden or hand-traced road',COL.join],['junction','Junction','#fff',1],['end','Dead end','#ff3c3c',1],['cross','Crosses over, no junction','#00e5ff',1]];
+const on=Object.fromEntries(L.map(l=>[l[0],true]));
+for(const[k,t,c,d]of L){const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.checked=true;i.onchange=()=>{on[k]=i.checked;draw()};l.append(i);if(c){const s=document.createElement('span');s.className='k'+(d?' d':'');s.style.background=c;l.append(s)}l.append(t);$('layers').append(l)}
+const O=500,img=new Image();let ready=false;img.onload=()=>{ready=true;draw()};img.onerror=()=>{$('stat').textContent+=' Map image missing: keep reveille-map.webp beside this file.'};img.src='reveille-map.webp';
+let s=.2,cx=2900,cz=3100,sel=null,q=0;const dpr=()=>devicePixelRatio||1;
+const T=(x,z)=>[(x-cx)*s+cv.clientWidth/2,(z-cz)*s+cv.clientHeight/2],U=(a,b)=>[(a-cv.clientWidth/2)/s+cx,(b-cv.clientHeight/2)/s+cz];
+const ek=e=>e.inferred?'join':e.kind=='highway'?'highway':e.surface,mid=e=>{const p=e.points,i=p.length>>1;return p.length==2?[(p[0][0]+p[1][0])/2,(p[0][2]+p[1][2])/2]:[p[i][0],p[i][2]]};
+const item=(t,o)=>{const[x,z]=t=='road'?mid(o):[o.x,o.z];return{t,o,x:Math.round(x),z:Math.round(z),id:t+':'+Math.round(x)+','+Math.round(z)}};
+const items=[...G.edges.map(e=>item('road',e)),...G.nodes.map(n=>item(n.degree==1?'dead end':'junction',n)),...G.crossings.map(c=>item('crossing',c))];
+const Q=[['Hidden roads',items.filter(i=>i.o.inferred)],['Dead ends',items.filter(i=>i.t=='dead end')],['Crossings',items.filter(i=>i.t=='crossing')]];let qk=0,qi=-1;
+$('stat').textContent=`${(G.edges.reduce((a,e)=>a+e.length,0)/1000).toFixed(1)} km, ${G.edges.length} road segments, ${G.nodes.filter(n=>n.degree>2).length} junctions, ${Q[1][1].length} dead ends.`;
+function line(e){g.beginPath();e.points.forEach((p,i)=>{const[a,b]=T(p[0]+.5,p[2]+.5);i?g.lineTo(a,b):g.moveTo(a,b)});g.stroke()}
+function dot(x,z,r,c){const[a,b]=T(x+.5,z+.5);if(a<-9||b<-9||a>cv.clientWidth+9||b>cv.clientHeight+9)return;g.beginPath();g.arc(a,b,r,0,7);g.fillStyle=c;g.fill();g.lineWidth=1;g.strokeStyle='#000';g.stroke()}
+function draw(){const W=cv.clientWidth,H=cv.clientHeight,d=dpr();if(cv.width!=Math.round(W*d)||cv.height!=Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d)}g.setTransform(d,0,0,d,0,0);g.fillStyle='#12181b';g.fillRect(0,0,W,H);
+ if(on.map&&ready){g.imageSmoothingEnabled=s<1;const[a,b]=T(-O,-O);g.globalAlpha=$('dim').value/100;g.drawImage(img,a,b,img.width*s,img.height*s);g.globalAlpha=1}
+ g.lineCap=g.lineJoin='round';for(const e of G.edges){const k=ek(e);if(!on[k])continue;g.strokeStyle=COL[k];g.lineWidth=Math.max(1.5,Math.min(6,s*3));line(e)}
+ if(on.highway&&s>.5)for(const e of G.edges)if(e.oneway)for(let i=1,d=0;i<e.points.length;i++){const p=e.points[i-1],q=e.points[i],vx=q[0]-p[0],vz=q[2]-p[2],l=Math.hypot(vx,vz);for(;d<l;d+=70/s){const[a,b]=T(p[0]+.5+vx*d/l,p[2]+.5+vz*d/l);g.save();g.translate(a,b);g.rotate(Math.atan2(vz,vx));g.beginPath();g.moveTo(8,0);g.lineTo(-5,-6);g.lineTo(-5,6);g.closePath();g.fillStyle='#fff';g.fill();g.restore()}d-=l}
+ const r=Math.max(1.5,Math.min(6,s*4));for(const n of G.nodes){if(n.degree==1?on.end:on.junction&&n.degree>2)dot(n.x,n.z,n.degree==1?r+1:r,n.degree==1?'#ff3c3c':'#fff')}
+ if(on.cross)for(const c of G.crossings)dot(c.x,c.z,r+1,'#00e5ff');
+ for(const i of items)if(marks[i.id]){const[a,b]=T(i.x,i.z);g.strokeStyle='#ff3c3c';g.lineWidth=3;g.beginPath();g.moveTo(a-7,b-7);g.lineTo(a+7,b+7);g.moveTo(a+7,b-7);g.lineTo(a-7,b+7);g.stroke()}
+ if(sel){const[a,b]=T(sel.x+.5,sel.z+.5);if(sel.t=='road'){g.strokeStyle='#fff';g.lineWidth=Math.max(4,s*4);g.globalAlpha=.6;line(sel.o);g.globalAlpha=1}g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(a,b,16,0,7);g.stroke()}}
+const JOIN={gap:'Joined across a covered stretch',tee:'Road end extended to the next road',traced:'Route listed by hand'};
+function show(){const b=$('sel');b.replaceChildren();const P=t=>{const p=document.createElement('p');p.textContent=t;b.append(p)};if(!sel)return P('Nothing selected.');const o=sel.o;
+ P(`${sel.t[0].toUpperCase()+sel.t.slice(1)} at x ${sel.x}, z ${sel.z}`);
+ if(sel.t=='road'){if(o.inferred)P(JOIN[o.inferred]+(o.blocks==null?'':`. Road blocks found along ${Math.round(o.blocks*100)}% of it`));P(`${o.surface}, ${o.length} blocks long${o.width?', about '+o.width+' wide':''}, segment ${o.id}${o.oneway?', one-way':''}`)}else if(sel.t=='crossing')P(`One road at y ${o.y1}, the other at y ${o.y2}`);else P(`y ${o.y}, ${o.degree} road${o.degree>1?'s':''} meet, node ${o.id}`);
+ const t=document.createElement('textarea');t.rows=2;t.placeholder='What should it be? (optional)';t.setAttribute('aria-label','Correction note');t.value=marks[sel.id]?.note||'';const m=document.createElement('button');m.textContent=marks[sel.id]?'Remove mark':'Mark as wrong';
+ t.oninput=()=>{if(marks[sel.id]){marks[sel.id].note=t.value;save()}};m.onclick=()=>{if(marks[sel.id])delete marks[sel.id];else marks[sel.id]={type:sel.t,x:sel.x,z:sel.z,id:o.id??null,note:t.value};save();show();draw()};
+ const w=document.createElement('div');w.className='r';w.append(m);b.append(t,w)}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(marks))}catch(e){}cnt()}function cnt(){const n=Object.keys(marks).length;$('n').textContent=n?`${n} marked wrong. Saved in this browser.`:'None yet.'}
+function step(d){const l=Q[qk][1];qi=(qi+d+l.length)%l.length;sel=l[qi];cx=sel.x;cz=sel.z;s=Math.max(s,2);show();const p=document.createElement('p');p.textContent=`${qi+1} of ${l.length}`;$('sel').prepend(p);draw()}
+$('next').onclick=()=>step(1);$('prev').onclick=()=>step(qi<0?0:-1);$('kind').onclick=()=>{qk=(qk+1)%3;qi=-1;$('kind').textContent=Q[qk][0]};$('kind').title='Change what to step through';
+$('dim').oninput=draw;$('dl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(Object.values(marks),null,1)],{type:'application/json'}));a.download='reveille-corrections.json';a.click()};
+function zoom(f,a,b){const[x,z]=U(a,b);s=Math.max(.08,Math.min(12,s*f));cx=x-(a-cv.clientWidth/2)/s;cz=z-(b-cv.clientHeight/2)/s;draw()}
+cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0018),e.offsetX,e.offsetY)},{passive:false});
+const ps=new Map();let moved=0,pd=0;cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);ps.set(e.pointerId,[e.offsetX,e.offsetY]);if(ps.size==1)moved=0;pd=0};
+cv.onpointermove=e=>{const[x,z]=U(e.offsetX,e.offsetY);$('pos').textContent=`x ${Math.floor(x)}, z ${Math.floor(z)}`;const p=ps.get(e.pointerId);if(!p)return;const n=[e.offsetX,e.offsetY];moved+=Math.abs(n[0]-p[0])+Math.abs(n[1]-p[1]);ps.set(e.pointerId,n);
+ if(ps.size==2){const[a,b]=[...ps.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd)zoom(d/pd,(a[0]+b[0])/2,(a[1]+b[1])/2);pd=d}else{cx-=(n[0]-p[0])/s;cz-=(n[1]-p[1])/s;draw()}};
+cv.onpointercancel=e=>ps.delete(e.pointerId);
+cv.onpointerup=e=>{ps.delete(e.pointerId);if(moved>6||ps.size)return;const[x,z]=U(e.offsetX,e.offsetY);let best=null,bd=10/s;
+ for(const i of items){if(i.t=='road')continue;if(i.t=='crossing'?!on.cross:i.t=='dead end'?!on.end:!on.junction||i.o.degree<3)continue;const d=Math.hypot(i.x-x,i.z-z);if(d<bd){bd=d;best=i}}
+ if(!best)for(const i of items){if(i.t!='road'||!on[ek(i.o)])continue;const p=i.o.points;for(let k=1;k<p.length;k++){const a=p[k-1],b=p[k],vx=b[0]-a[0],vz=b[2]-a[2],l=vx*vx+vz*vz,t=l?Math.max(0,Math.min(1,((x-a[0])*vx+(z-a[2])*vz)/l)):0,d=Math.hypot(x-a[0]-t*vx,z-a[2]-t*vz);if(d<bd){bd=d;best=i}}}
+ sel=best;show();draw()};
+addEventListener('resize',draw);cnt();s=Math.min(cv.clientWidth,cv.clientHeight)/5600;draw();
+</script></body></html>
