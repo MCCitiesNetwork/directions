@@ -33,6 +33,7 @@ public final class RoadSearch {
     private static final double TURN_COST = 15;
     private static final double BACK_COST = 60;
     private static final double GUESSED_RATE = 1.5;
+    private static final double CLOSED_RATE = 20;
     private static final double SHARP = 60;
     private static final double MEASURE = 12;
 
@@ -133,6 +134,9 @@ public final class RoadSearch {
     }
 
     private static double rate(DirectedRoad road) {
+        if (road.road().closed()) {
+            return CLOSED_RATE;
+        }
         return road.road().guessed() ? GUESSED_RATE : 1;
     }
 

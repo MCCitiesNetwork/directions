@@ -116,14 +116,16 @@ name. For example, the world `Reveille` uses `Reveille.json`.
 - `points` run from `from` to `to`, and include both ends. `y` is the road's top block.
 - `kind` is `road` or `highway`.
 - `guessed` marks a join that could not be confirmed from the map or the world save.
+- `closed` is optional. `true` means no car gets through, for bollards or a wall.
 - `width` is in blocks. 0 means it could not be measured, and is read as 6.
 - Footpaths, and junctions that only footpaths use, are left out.
 
 `road-network/scripts/plugin_roads.py` writes this file from `reveille-roads.json`. Reveille's is about
-340 KB. The jar does not include it, because roads belong to a server's map and not to the plugin.
+400 KB. The jar does not include it, because roads belong to a server's map and not to the plugin.
 
 **`reveille-roads.json` is the master copy.** The files used to trace it were temporary, so later
-corrections are made to it directly.
+corrections are made to it directly. Heights and `closed` come from the blocks of the world save, by
+`road-network/scripts/heights.py`: run it again after adding a road or when the map changes.
 
 ### 4.2 Loading
 
@@ -174,11 +176,12 @@ arrive by. Costs are in blocks:
 |---|---|
 | Driving a road | Its length |
 | Driving a road marked `guessed` | 1.5 × its length |
+| Driving a road marked `closed` | 20 × its length |
 | Turning 60° or more at a junction | 15 |
 | Turning straight back where you arrived | Not allowed, except at a dead end: 60 |
 
 Vehicles go equally fast on every road type, so the quickest route is the shortest one with few turns.
-`guessed` roads cost more so that a confirmed way round is preferred, without ruling them out.
+`guessed` roads cost more so that a confirmed way round is preferred, without ruling them out. `closed` ones are the last resort, because one of them is the only way into a district.
 
 The route search runs on the main thread. Its data is immutable and in memory, and at this size a search is
 far shorter than handing it to another thread and back. The limit in section 1 is checked by a test.

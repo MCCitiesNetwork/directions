@@ -56,6 +56,16 @@ class RoadSearchTest {
     }
 
     @Test
+    void aClosedRoadIsOnlyTheLastResort() {
+        Roads roads = new Roads().node(1, 0, 0).node(2, 100, 0).node(3, 200, 0).road(1, 2).road(2, 3, "closed");
+        RoadNetwork only = roads.build();
+        assertEquals(List.of(0, 1), ids(from(only, new Point(40, 65, 0), null, end(only, 1, 100))));
+        RoadNetwork round = roads.node(4, 100, 400).node(5, 200, 400).node(6, 300, 0)
+                .road(2, 4).road(4, 5).road(5, 3).road(3, 6).build();
+        assertEquals(List.of(0, 2, 3, 4, 5), ids(from(round, new Point(40, 65, 0), null, end(round, 5, 50))));
+    }
+
+    @Test
     void loopRoadTurnsACarRound() {
         RoadNetwork net = new Roads().node(1, 0, 0).node(2, 100, 0).road(1, 2)
                 .via(2, 2, List.of(new Point(130, 64, -20), new Point(130, 64, 20))).build();

@@ -94,7 +94,8 @@ public final class RoadNetworkReader {
             throw new RoadFileException(where + ": fewer than two points");
         }
         return new Road(id, from, to, flag(road, "oneway", where), width > 0 ? width : USUAL_WIDTH,
-                name.equals("highway"), flag(road, "roundabout", where), flag(road, "guessed", where), new Line(points));
+                name.equals("highway"), flag(road, "roundabout", where), flag(road, "guessed", where),
+                road.has("closed") && flag(road, "closed", where), new Line(points));
     }
 
     private static Point point(JsonElement json, String where) throws RoadFileException {

@@ -7,6 +7,7 @@ import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -34,6 +35,13 @@ class RoadNetworkReaderTest {
         assertTrue(road.oneway() && road.highway() && road.guessed());
         assertEquals(8, road.width());
         assertEquals(100, road.line().length(), 1e-9);
+    }
+
+    @Test
+    void aRoadIsOpenUnlessItSaysClosed() throws Exception {
+        assertFalse(read(file(ROAD)).roads().getFirst().closed());
+        assertTrue(read(file(ROAD.replace("\"name\"", "\"closed\":true,\"name\""))).roads().getFirst().closed());
+        rejects(file(ROAD.replace("\"name\"", "\"closed\":1,\"name\"")), "road 7: no closed");
     }
 
     @Test

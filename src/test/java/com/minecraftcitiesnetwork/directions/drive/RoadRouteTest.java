@@ -40,7 +40,7 @@ class RoadRouteTest {
 
     @Test
     void theLaneIsNeverMoreThanFourFromTheCentre() {
-        Road wide = new Road(0, 1, 2, false, 40, false, false, false,
+        Road wide = new Road(0, 1, 2, false, 40, false, false, false, false,
                 new Line(List.of(new Point(0, 64, 0), new Point(100, 64, 0))));
         RoadNetwork n = new RoadNetwork(List.of(wide));
         assertEquals(4, new RoadRoute(n, List.of(n.leaving(1).getFirst()), 0, 100, 0).lanePoint(50).z(), 1e-9);

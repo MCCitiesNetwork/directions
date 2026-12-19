@@ -17,6 +17,7 @@ def convert(data):
             "width": e.get("width") or 0, "kind": e["kind"],
             "roundabout": bool(e.get("roundabout")),
             "guessed": bool(e.get("inferred")) and not e.get("proven"),
+            **({"closed": True} if e.get("closed") else {}),
             "points": e["points"],
         } for e in edges],
     }
@@ -28,4 +29,5 @@ if __name__ == "__main__":
     with open(sys.argv[2], "w") as f:
         json.dump(result, f, separators=(",", ":"))
     print(len(result["nodes"]), "nodes,", len(result["roads"]), "roads,",
-          sum(r["guessed"] for r in result["roads"]), "guessed")
+          sum(r["guessed"] for r in result["roads"]), "guessed,",
+          sum(r.get("closed", False) for r in result["roads"]), "closed")
