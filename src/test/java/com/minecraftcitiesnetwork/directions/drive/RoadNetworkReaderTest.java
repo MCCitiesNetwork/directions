@@ -52,6 +52,8 @@ class RoadNetworkReaderTest {
     @Test
     void unknownVersion() { rejects(file(ROAD).replace("\"version\":1", "\"version\":2"), "version 2"); }
     @Test
+    void noRoads() { rejects(file(""), "no roads"); }
+    @Test
     void unknownNode() { rejects(file(ROAD.replace("\"to\":2", "\"to\":9")), "road 7: no node 9"); }
     @Test
     void onePoint() { rejects(file(ROAD.replace(",[100,64,0]]", "]")), "road 7: fewer than two points"); }

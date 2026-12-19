@@ -67,6 +67,9 @@ public final class RoadNetworkReader {
             }
             roads.add(read);
         }
+        if (roads.isEmpty()) {
+            throw new RoadFileException("no roads");
+        }
         return new RoadNetwork(roads);
     }
 

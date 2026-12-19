@@ -40,7 +40,7 @@ public final class DriveCues {
     }
 
     private @Nullable RoadRoute seen;
-    private boolean told;
+    private @Nullable RoadRoute told;
     private long toldAt;
     private final List<Said> said = new ArrayList<>();
     private boolean arrived;
@@ -51,9 +51,9 @@ public final class DriveCues {
         if (route != null && route != seen) {
             seen = route;
             arrived = false;
-            boolean first = !told;
-            if (first || nowMillis - toldAt >= ROUTE_GAP_MILLIS) {
-                told = true;
+            boolean first = told == null;
+            if (first || (nowMillis - toldAt >= ROUTE_GAP_MILLIS && !isRestOf(told, route))) {
+                told = route;
                 toldAt = nowMillis;
                 return new Cue.Route(route, first);
             }
@@ -63,6 +63,15 @@ public final class DriveCues {
             return new Cue.Arriving(readout.bearing(), readout.distance());
         }
         return route == null || readout.turn() == null ? null : coming(nowMillis, route, readout);
+    }
+
+    /** Whether a route is the way already told, from the same place or further along it. */
+    private static boolean isRestOf(RoadRoute told, RoadRoute route) {
+        List<DirectedRoad> before = told.stretches().stream().map(RoadRoute.Stretch::road).toList();
+        List<DirectedRoad> now = route.stretches().stream().map(RoadRoute.Stretch::road).toList();
+        Point end = told.line().at(told.length());
+        return now.size() <= before.size() && before.subList(before.size() - now.size(), before.size()).equals(now)
+                && route.line().at(route.length()).distanceTo(end.x(), end.z()) < SAME_PLACE;
     }
 
     private @Nullable Cue coming(long nowMillis, RoadRoute route, DriveReadout readout) {

@@ -65,11 +65,26 @@ class DriveCuesTest {
     }
 
     @Test
+    void theSameRouteFoundAgainIsNotNews() {
+        policy.ends(List.of(new RoadEnd(net.roads().get(2), 295, 10)));
+        // Near enough to join the road, too far off to be on it: it searches again every second.
+        for (int i = 0; i < 400; i++) {
+            tick(new Point(50, 65, -18));
+        }
+        assertEquals(1, said.size(), said.toString());
+        // Nor is it further along the same way.
+        for (int i = 0; i < 400; i++) {
+            tick(new Point(200, 65, -18));
+        }
+        assertEquals(1, said.size(), said.toString());
+    }
+
+    @Test
     void laterRoutesAreCalledNew() {
         policy.ends(List.of(new RoadEnd(net.roads().get(2), 295, 10)));
         tick(new Point(50, 65, 0));
         now += 6000;
-        tick(new Point(200, 65, 0));                             // a teleport, so a new route
+        tick(new Point(450, 65, 0));                             // a teleport to another road, so a new route
         assertEquals(2, said.size(), said.toString());
         assertFalse(assertInstanceOf(DriveCues.Cue.Route.class, said.get(1)).first());
     }

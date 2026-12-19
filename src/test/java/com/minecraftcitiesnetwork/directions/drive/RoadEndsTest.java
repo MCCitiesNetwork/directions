@@ -57,6 +57,17 @@ class RoadEndsTest {
     }
 
     @Test
+    void aClosedRoadIsOnlyUsedWhenNothingElseIsFound() {
+        // The alley is right outside, and the street a walk past it.
+        Ground ground = town().join("house", "alley2");
+        assertEquals(List.of(0), ids(find(roads("plain", "plain"), ground, HOUSE)));
+        assertEquals(List.of(1), ids(find(roads("closed", "plain"), ground, HOUSE)));
+        assertEquals(List.of(0), ids(find(roads("closed", "closed"), ground, HOUSE)));
+        assertEquals(List.of(0), ids(find(roads("closed", "highway"), ground, HOUSE)));
+        assertEquals(List.of(1), ids(find(roads("closed", "plain"), null, HOUSE)));
+    }
+
+    @Test
     void withoutAGraphOrAWalkTheNearestRoadsAreUsed() {
         assertEquals(List.of(0, 1), ids(find(roads("plain", "plain"), null, HOUSE)));
         assertEquals(List.of(0, 1), ids(find(roads("plain", "plain"), town(), HOUSE)));

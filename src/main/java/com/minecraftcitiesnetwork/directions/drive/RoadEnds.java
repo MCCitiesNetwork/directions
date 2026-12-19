@@ -147,7 +147,7 @@ public final class RoadEnds {
                 }
                 RoadEnd end = reached(step, entry, goal);
                 ends.merge(road.id(), end, (a, b) -> b.walk() < a.walk() ? b : a);
-                if (!road.highway()) {
+                if (!road.highway() && !road.closed()) {
                     limit = Math.min(limit, end.walk() + WITHIN + CHUNK_DIAGONAL);
                 }
             }
@@ -234,9 +234,11 @@ public final class RoadEnds {
     }
 
     private static List<RoadEnd> choose(Collection<RoadEnd> found) {
+        // Nobody can stop on a highway, and a closed road has something across it, so each is only used when
+        // there is nothing better.
         List<RoadEnd> ordinary = found.stream().filter(end -> !end.road().highway()).toList();
-        // Nobody can stop on a highway, so one is only used when there is nothing else.
-        List<RoadEnd> sorted = (ordinary.isEmpty() ? found : ordinary).stream()
+        List<RoadEnd> open = ordinary.stream().filter(end -> !end.road().closed()).toList();
+        List<RoadEnd> sorted = (!open.isEmpty() ? open : ordinary.isEmpty() ? found : ordinary).stream()
                 .sorted(Comparator.comparingDouble(RoadEnd::walk).thenComparingInt(end -> end.road().id())).toList();
         if (sorted.isEmpty()) {
             return List.of();
