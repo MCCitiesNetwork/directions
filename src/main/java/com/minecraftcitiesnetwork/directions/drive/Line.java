@@ -75,9 +75,10 @@ public final class Line {
         double high = Math.clamp(to, low, length());
         Point start = at(low);
         Near best = new Near(low, start.distanceTo(x, z), start);
-        for (int i = 1; i < alongs.length; i++) {
+        int first = Arrays.binarySearch(alongs, low);
+        for (int i = Math.max(1, first < 0 ? -first - 1 : first); i < alongs.length && alongs[i - 1] <= high; i++) {
             double piece = alongs[i] - alongs[i - 1];
-            if (piece == 0 || alongs[i] < low || alongs[i - 1] > high) {
+            if (piece == 0) {
                 continue;
             }
             Point a = points.get(i - 1);

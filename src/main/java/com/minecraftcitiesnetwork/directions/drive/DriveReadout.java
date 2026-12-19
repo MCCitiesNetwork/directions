@@ -25,6 +25,9 @@ public record DriveReadout(Kind kind, @Nullable Turn turn, double distance, doub
     private static final double MIN_TRAIL = 40;
     private static final double MAX_TRAIL = 120;
     private static final double TRAIL_SPACING = 2;
+    /** The stretch marked as the turn, so a driver sees where it goes. */
+    private static final double TURN_BEFORE = 12;
+    private static final double TURN_AFTER = 24;
 
     /**
      * @param facing where the player looks
@@ -67,18 +70,36 @@ public record DriveReadout(Kind kind, @Nullable Turn turn, double distance, doub
         };
     }
 
-    /** The road ahead, a point every 2 blocks; empty when there is no route to follow. */
-    public static List<Point> trail(DrivePolicy policy, DriveSettings settings) {
+    /**
+     * The road ahead, a point every 2 blocks, with the points through the next turn marked.
+     *
+     * @param turnFrom the first point of the turn
+     * @param turnTo   the point after its last; the same as turnFrom when no turn is in sight
+     */
+    public record Trail(List<Point> points, int turnFrom, int turnTo) {
+    }
+
+    /** Empty when there is no route to follow. */
+    public static Trail trail(DrivePolicy policy, DriveSettings settings) {
         if (policy.state() != DrivePolicy.State.FOLLOWING) {
-            return List.of();
+            return new Trail(List.of(), 0, 0);
         }
         double end = Math.min(policy.route().length(),
                 policy.along() + Math.clamp(policy.speed() * settings.trailSeconds(), MIN_TRAIL, MAX_TRAIL));
         List<Point> points = new ArrayList<>();
+        Turn turn = policy.route().nextTurn(policy.along());
+        int turnFrom = 0;
+        int turnTo = 0;
         // Counted from the start of the route, so the points stay where they are as the player moves.
         for (double at = Math.ceil(policy.along() / TRAIL_SPACING) * TRAIL_SPACING; at <= end; at += TRAIL_SPACING) {
+            if (turn != null && at < turn.at() - TURN_BEFORE) {
+                turnFrom = points.size() + 1;
+            }
             points.add(policy.route().lanePoint(at));
+            if (turn != null && at <= turn.until() + TURN_AFTER) {
+                turnTo = points.size();
+            }
         }
-        return points;
+        return new Trail(points, Math.min(turnFrom, turnTo), turnTo);
     }
 }

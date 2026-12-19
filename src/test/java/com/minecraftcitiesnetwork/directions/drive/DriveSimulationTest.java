@@ -58,6 +58,10 @@ class DriveSimulationTest {
             moveTo(new Point(at.x() + facing.x() / length * step, 65, at.z() + facing.z() / length * step));
         }
 
+        DriveReadout.Trail trail() {
+            return DriveReadout.trail(policy, DriveSettings.DEFAULTS);
+        }
+
         DriveReadout readout() {
             return DriveReadout.of(policy, DriveSettings.DEFAULTS, at, facing, target, at.distanceTo(target.x(), target.z()));
         }
@@ -87,6 +91,23 @@ class DriveSimulationTest {
             previous = turn.until();
         }
         assertEquals(DriveReadout.Kind.ARRIVING, car.readout().kind());
+    }
+
+    @org.junit.jupiter.api.Test
+    void theTrailMarksTheTurnAndNothingElse() {
+        Car car = new Car(20, 32, 42, new Bounds(208, 60, 345, 215, 70, 355));
+        assertEquals(0, car.trail().turnTo() - car.trail().turnFrom(), "no turn in sight yet");
+        while (car.readout().kind() != DriveReadout.Kind.TURN_IN) {
+            car.obey();
+        }
+        while (car.readout().distance() > 30) {
+            car.obey();
+        }
+        DriveReadout.Trail trail = car.trail();
+        // Twelve blocks before the corner at (200, 0) to twenty-four after it, a point every two.
+        assertEquals(18, trail.turnTo() - trail.turnFrom(), 1);
+        assertEquals(188, trail.points().get(trail.turnFrom()).x(), 2.1);
+        assertEquals(24, trail.points().get(trail.turnTo() - 1).z(), 2.1);
     }
 
     @ParameterizedTest

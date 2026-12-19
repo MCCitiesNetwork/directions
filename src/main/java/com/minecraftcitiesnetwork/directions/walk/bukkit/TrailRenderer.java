@@ -16,10 +16,12 @@ public final class TrailRenderer {
     /**
      * The stretch of a route to draw now.
      *
+     * @param accentFrom the first point to draw in the accent particle
+     * @param accentTo   the point after the last one to draw in it; the same as accentFrom for none
      * @param end        where to draw the end marker, or null when the end is not in this stretch
      * @param farSighted drawn past the 32 blocks at which clients usually stop drawing particles
      */
-    public record Trail(List<Vector> points, @Nullable Vector end, boolean farSighted) {
+    public record Trail(List<Vector> points, int accentFrom, int accentTo, @Nullable Vector end, boolean farSighted) {
     }
 
     private static final int END_COUNT = 6;
@@ -45,7 +47,8 @@ public final class TrailRenderer {
         long frame = tick / settings.trailRefreshTicks();
         int pulse = (int) ((frame * settings.pulseStep()) % points.size());
         for (int i = 0; i < points.size(); i++) {
-            draw(i == pulse ? style.pulse() : style.trail(), player, points.get(i), 1, trail.farSighted());
+            ParticleStyle plain = i >= trail.accentFrom() && i < trail.accentTo() ? style.accent() : style.trail();
+            draw(i == pulse ? style.pulse() : plain, player, points.get(i), 1, trail.farSighted());
         }
         if (trail.end() != null) {
             draw(style.end(), player, trail.end(), END_COUNT, trail.farSighted());

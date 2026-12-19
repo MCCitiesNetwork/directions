@@ -73,7 +73,7 @@ public final class WalkSettingsParser {
         return value;
     }
 
-    private static ParticleSpec particle(ConfigLoader.ParticleSection section, ParticleSpec fallback) {
+    static ParticleSpec particle(ConfigLoader.ParticleSection section, ParticleSpec fallback) {
         if (section == null || section.type == null || section.type.isBlank()) {
             return fallback;
         }

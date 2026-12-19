@@ -1,5 +1,7 @@
 package com.minecraftcitiesnetwork.directions.walk.bukkit;
 
+import java.util.HashMap;
+import com.minecraftcitiesnetwork.directions.walk.RecapturePolicy;
 import com.minecraftcitiesnetwork.directions.walk.ColumnChunk;
 import com.minecraftcitiesnetwork.directions.walk.ColumnDecoder;
 import com.minecraftcitiesnetwork.directions.walk.ColumnStore;
@@ -31,11 +33,10 @@ import java.util.logging.Level;
 /**
  * Keeps {@link ColumnStore} filled with the loaded chunks searches need. Snapshots are taken on the
  * main thread, at most {@code snapshots-per-tick} per tick, and decoded on the search pool. Never
- * loads a chunk. Changed chunks are re-captured at most once per second.
+ * loads a chunk. {@link RecapturePolicy} says how soon a changed chunk is re-captured.
  */
 public final class ChunkColumnCache {
     static final long STALE_AFTER_MILLIS = 5 * 60 * 1000;
-    private static final long RECAPTURE_INTERVAL_MILLIS = 1000;
 
     record ChunkKey(UUID world, int x, int z) {
     }
@@ -56,6 +57,8 @@ public final class ChunkColumnCache {
     private final Set<ChunkKey> dirty = new HashSet<>();
     private final Map<ChunkKey, CompletableFuture<Void>> pending = new ConcurrentHashMap<>();
     private final Map<ChunkKey, Long> capturedAt = new ConcurrentHashMap<>();
+    /** When a search last asked for each chunk. Main thread. */
+    private final Map<ChunkKey, Long> wantedAt = new HashMap<>();
     private BukkitTask task;
 
     ChunkColumnCache(JavaPlugin plugin, ColumnStore store, MaterialKinds kinds, Executor decoder,
@@ -83,6 +86,7 @@ public final class ChunkColumnCache {
         pending.values().forEach(f -> f.complete(null));
         pending.clear();
         capturedAt.clear();
+        wantedAt.clear();
         store.clear();
     }
 
@@ -98,6 +102,7 @@ public final class ChunkColumnCache {
             int cx = c[0];
             int cz = c[1];
             ChunkKey key = new ChunkKey(id, cx, cz);
+            wantedAt.put(key, now);
             if (store.contains(id, cx, cz)) {
                 Long at = capturedAt.get(key);
                 boolean stale = at != null && now - at > STALE_AFTER_MILLIS && world.isChunkLoaded(cx, cz);
@@ -151,6 +156,7 @@ public final class ChunkColumnCache {
         ChunkKey key = new ChunkKey(world.getUID(), chunkX, chunkZ);
         store.remove(key.world(), chunkX, chunkZ);
         capturedAt.remove(key);
+        wantedAt.remove(key);
         dirty.remove(key);
     }
 
@@ -169,8 +175,7 @@ public final class ChunkColumnCache {
             if (pending.containsKey(key)) {
                 continue;
             }
-            Long at = capturedAt.get(key);
-            if (at != null && now - at < RECAPTURE_INTERVAL_MILLIS) {
+            if (!RecapturePolicy.due(now, capturedAt.get(key), wantedAt.get(key))) {
                 continue;
             }
             it.remove();

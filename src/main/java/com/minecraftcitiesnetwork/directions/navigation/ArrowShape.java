@@ -1,5 +1,6 @@
 package com.minecraftcitiesnetwork.directions.navigation;
 
+import org.jetbrains.annotations.Nullable;
 import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
 import org.joml.Quaternionf;
@@ -23,6 +24,8 @@ final class ArrowShape {
     static final float LENGTH = 2.8F;
     static final float HEAD_LENGTH = 1.3F;
     static final float THICKNESS = 0.4F;
+    /** Half a degree: at the arrow's distance, three hundredths of a block. */
+    private static final double UNSEEN_RADIANS = Math.toRadians(0.5);
     static final double HEAD_ANGLE_DEGREES = 45.0;
     static final double TURN_LIMIT_DEGREES = 15.0;
     /** About how tall the two-line distance label is; a text display grows upward from where it is placed. */
@@ -81,6 +84,11 @@ final class ArrowShape {
             }
         }
         return -lowest + LABEL_GAP + LABEL_HEIGHT;
+    }
+
+    /** {@code drawn} if turning it to {@code wanted} would be too small to see, else {@code wanted}. */
+    static Vector settle(@Nullable Vector drawn, Vector wanted) {
+        return drawn != null && drawn.angle(wanted) < UNSEEN_RADIANS ? drawn : wanted.clone();
     }
 
     private static List<Transformation> parts(Vector pointing, Vector3f centre) {

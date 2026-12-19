@@ -27,8 +27,8 @@ public record WalkSettings(
 ) {
     public static final WalkSettings DEFAULTS = new WalkSettings(
             true, 80, 50, 200_000, 6, 1500, 4096, 3, 2.5, 2.0, 1.5, 48, 6, 2000, 40, 10, 4, 6,
-            new ParticleSpec("DUST", "#5BC0EB", 1.0),
-            new ParticleSpec("DUST", "#FFFFFF", 1.4),
+            new ParticleSpec("DUST", "#00E5FF", 1.8),
+            new ParticleSpec("DUST", "#FFFFFF", 2.8),
             new ParticleSpec("HAPPY_VILLAGER", "", 1.0),
             CoarseSettings.DEFAULTS);
 

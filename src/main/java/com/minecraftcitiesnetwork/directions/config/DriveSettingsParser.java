@@ -11,10 +11,15 @@ public final class DriveSettingsParser {
 
     public static DriveSettings parse(ConfigLoader.DrivingSection section, Consumer<String> warn) {
         DriveSettings defaults = DriveSettings.DEFAULTS;
+        ConfigLoader.DriveParticlesSection particles =
+                section.particles == null ? new ConfigLoader.DriveParticlesSection() : section.particles;
         return new DriveSettings(
                 section.enabled,
                 intIn(warn, "turn-warning-seconds", section.turnWarningSeconds, 2, 15, defaults.turnWarningSeconds()),
-                intIn(warn, "trail-seconds", section.trailSeconds, 1, 10, defaults.trailSeconds()));
+                intIn(warn, "trail-seconds", section.trailSeconds, 1, 10, defaults.trailSeconds()),
+                section.chat,
+                WalkSettingsParser.particle(particles.trail, defaults.trailParticle()),
+                WalkSettingsParser.particle(particles.turn, defaults.turnParticle()));
     }
 
     private static int intIn(Consumer<String> warn, String key, int value, int min, int max, int fallback) {

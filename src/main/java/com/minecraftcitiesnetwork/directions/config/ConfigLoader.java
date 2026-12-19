@@ -325,6 +325,18 @@ public class ConfigLoader {
         public int turnWarningSeconds = DriveSettings.DEFAULTS.turnWarningSeconds();
         @Setting("trail-seconds")
         public int trailSeconds = DriveSettings.DEFAULTS.trailSeconds();
+        @Setting("chat")
+        public boolean chat = DriveSettings.DEFAULTS.chat();
+        @Setting("particles")
+        public DriveParticlesSection particles = new DriveParticlesSection();
+    }
+
+    @ConfigSerializable
+    public static final class DriveParticlesSection {
+        @Setting("trail")
+        public ParticleSection trail = ParticleSection.of("DUST", "#00E5FF", 2.5);
+        @Setting("turn")
+        public ParticleSection turn = ParticleSection.of("DUST", "#FFB000", 3.0);
     }
 
     @ConfigSerializable
@@ -384,9 +396,9 @@ public class ConfigLoader {
     @ConfigSerializable
     public static final class ParticlesSection {
         @Setting("trail")
-        public ParticleSection trail = ParticleSection.of("DUST", "#5BC0EB", 1.0);
+        public ParticleSection trail = ParticleSection.of("DUST", "#00E5FF", 1.8);
         @Setting("pulse")
-        public ParticleSection pulse = ParticleSection.of("DUST", "#FFFFFF", 1.4);
+        public ParticleSection pulse = ParticleSection.of("DUST", "#FFFFFF", 2.8);
         @Setting("end")
         public ParticleSection end = ParticleSection.of("HAPPY_VILLAGER", "", 1.0);
     }

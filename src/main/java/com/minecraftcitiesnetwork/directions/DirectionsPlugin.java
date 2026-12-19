@@ -79,6 +79,7 @@ public class DirectionsPlugin extends JavaPlugin {
                 loadedData.walkingTransferPolicy()
         );
         this.roadNetworks = new RoadNetworks(getDataFolder().toPath().resolve("roads"), getLogger()::warning);
+        getServer().getScheduler().runTaskAsynchronously(this, roadNetworks::warmUp);
         restartWalking();
         if (navigationService != null) {
             navigationService.dropGuides();

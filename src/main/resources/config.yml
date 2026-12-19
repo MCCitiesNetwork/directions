@@ -57,8 +57,8 @@ walking-paths:
     # Search limit for one whole-world route (1000-1000000).
     max-expansions: 50000
   particles:
-    trail: { type: DUST, color: "#5BC0EB", size: 1.0 }
-    pulse: { type: DUST, color: "#FFFFFF", size: 1.4 }
+    trail: { type: DUST, color: "#00E5FF", size: 1.8 }
+    pulse: { type: DUST, color: "#FFFFFF", size: 2.8 }
     end: { type: HAPPY_VILLAGER }
 
 # Road guidance for /gps and /compass while in a land vehicle from the Vehicles plugin.
@@ -69,6 +69,12 @@ driving:
   turn-warning-seconds: 5
   # How many seconds of road ahead the trail covers, up to 120 blocks. 1-10.
   trail-seconds: 4
+  # Also say the route and each turn in chat.
+  chat: true
+  # Dust size goes up to 4. "turn" colours the trail through the next turn.
+  particles:
+    trail: { type: DUST, color: "#00E5FF", size: 2.5 }
+    turn: { type: DUST, color: "#FFB000", size: 3.0 }
 
 # Demo network:
 # - Replace these IDs with your own WorldGuard region IDs.

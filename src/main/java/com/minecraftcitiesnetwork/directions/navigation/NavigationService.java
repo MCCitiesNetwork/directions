@@ -1,5 +1,11 @@
 package com.minecraftcitiesnetwork.directions.navigation;
 
+import com.minecraftcitiesnetwork.directions.drive.TurnKind;
+import com.minecraftcitiesnetwork.directions.drive.Turn;
+import com.minecraftcitiesnetwork.directions.drive.DriveCues;
+import com.minecraftcitiesnetwork.directions.drive.Distances;
+import com.minecraftcitiesnetwork.directions.drive.Bearing;
+import com.minecraftcitiesnetwork.directions.config.ConfigLoader;
 import com.minecraftcitiesnetwork.directions.DirectionsPlugin;
 import com.minecraftcitiesnetwork.directions.drive.DriveReadout;
 import com.minecraftcitiesnetwork.directions.drive.HeightHint;
@@ -10,7 +16,6 @@ import com.minecraftcitiesnetwork.directions.drive.bukkit.DriveLabel;
 import com.minecraftcitiesnetwork.directions.drive.bukkit.RoadNetworks;
 import com.minecraftcitiesnetwork.directions.i18n.LangService;
 import com.minecraftcitiesnetwork.directions.walk.Goal;
-import com.minecraftcitiesnetwork.directions.walk.WalkSettings;
 import com.minecraftcitiesnetwork.directions.walk.bukkit.TrailRenderer;
 import com.minecraftcitiesnetwork.directions.walk.bukkit.TrailStyle;
 import com.minecraftcitiesnetwork.directions.walk.bukkit.WalkGoals;
@@ -72,6 +77,11 @@ public class NavigationService implements Listener {
     private record Guidance(Location arrowTarget, Component label) {
     }
 
+    /** Everything the label shows, so that it is only written when one of them changes. */
+    private record LabelKey(Waypoint target, DriveReadout.@Nullable Kind kind, @Nullable TurnKind turn, int exit,
+                            @Nullable Bearing bearing, String distance, String left, int height, boolean approximate) {
+    }
+
     private final DirectionsPlugin plugin;
     private final LangService lang;
     private final DriveLabel driveLabel;
@@ -80,8 +90,13 @@ public class NavigationService implements Listener {
     private Predicate<UUID> bedrockPlayers = id -> false;
     private BukkitTask task;
     private long tickCounter;
-    private TrailRenderer trailRenderer;
-    private WalkSettings trailRendererSettings;
+    private final TickTimes guideTimes = new TickTimes();
+    private final TickTimes arrowTimes = new TickTimes();
+    /** Spent on arrows and labels so far this tick. */
+    private long arrowNanos;
+    private TrailRenderer walkRenderer;
+    private TrailRenderer driveRenderer;
+    private ConfigLoader.LoadedData renderedData;
 
     public NavigationService(DirectionsPlugin plugin) {
         this.plugin = plugin;
@@ -142,8 +157,25 @@ public class NavigationService implements Listener {
         stopNavigation(event.getPlayer());
     }
 
+    /** Lines for {@code /directions debug walk}. */
+    public List<String> describe() {
+        return List.of(guideTimes.describe("Guiding", sessions.size()), arrowTimes.describe("Arrow and label", sessions.size()));
+    }
+
     private void tick() {
         tickCounter++;
+        if (sessions.isEmpty()) {
+            return;
+        }
+        long started = System.nanoTime();
+        arrowNanos = 0;
+        refreshRenderers();
+        tickSessions();
+        guideTimes.record(System.nanoTime() - started - arrowNanos);
+        arrowTimes.record(arrowNanos);
+    }
+
+    private void tickSessions() {
         for (Session session : new ArrayList<>(sessions.values())) {
             Player player = Bukkit.getPlayer(session.playerId());
             if (player == null || !player.isOnline()) {
@@ -202,7 +234,9 @@ public class NavigationService implements Listener {
             }
             maybeSendUpcomingStopHint(player, session, regionManager, currentTarget, targetLoc);
             Guidance guidance = guidance(session, player, regionManager, currentTarget, targetLoc);
+            long arrowStarted = System.nanoTime();
             updateArrow(player, session, guidance.arrowTarget(), guidance.label());
+            arrowNanos += System.nanoTime() - arrowStarted;
         }
     }
 
@@ -222,8 +256,8 @@ public class NavigationService implements Listener {
                 WalkGuide guide = updateWalkGuide(session, player, regionManager);
                 yield guide == null || guide.visibleRoute() == null
                         ? straight(session, player, regionManager, target, targetLoc)
-                        : new Guidance(guide.arrowTarget(player), arrowLabelText(session, target, player.getLocation(),
-                                guide.remaining(player), guide.approximate()));
+                        : new Guidance(guide.arrowTarget(player),
+                                plainLabel(session, target, guide.remaining(player), guide.approximate(), 0));
             }
             case OTHER -> straight(session, player, regionManager, target, targetLoc);
         };
@@ -236,23 +270,32 @@ public class NavigationService implements Listener {
         if (readout.kind() == DriveReadout.Kind.STRAIGHT) {
             return straight(session, player, regionManager, target, targetLoc);
         }
-        Component label = driveLabel.text(readout, lang.waypointLabel("stop", plugin.getLoadedData(), target));
-        if (readout.kind() == DriveReadout.Kind.ARRIVING) {
-            label = label.append(height(player, regionManager, target));
+        if (plugin.getLoadedData().drive().chat()) {
+            DriveCues.Cue cue = guide.cue(session.cues(), readout);
+            if (cue != null) {
+                driveLabel.chat(cue, lang.waypointLabel("stop", plugin.getLoadedData(), target)).forEach(player::sendMessage);
+            }
         }
-        return new Guidance(guide.arrowTarget(targetLoc), label);
+        int height = readout.kind() == DriveReadout.Kind.ARRIVING ? height(session, player, regionManager, target) : 0;
+        Turn turn = readout.turn();
+        LabelKey key = new LabelKey(target, readout.kind(), turn == null ? null : turn.kind(), turn == null ? 0 : turn.exit(),
+                readout.bearing(), Distances.text(readout.distance()), Distances.text(readout.left()), height, false);
+        return new Guidance(guide.arrowTarget(targetLoc), session.label(key, () ->
+                driveLabel.text(readout, lang.waypointLabel("stop", plugin.getLoadedData(), target))
+                        .append(driveLabel.height(height))));
     }
 
     /** The arrow straight at the destination, with how far above or below it is for /gps and /compass. */
     private Guidance straight(Session session, Player player, RegionManager regionManager, Waypoint target,
                               Location targetLoc) {
-        Component label = arrowLabelText(session, target, player.getLocation(), -1, false);
-        return new Guidance(targetLoc, session.gps() ? label.append(height(player, regionManager, target)) : label);
+        int height = session.gps() ? height(session, player, regionManager, target) : 0;
+        double remaining = distanceToCurrentLeg(player.getLocation(), regionManager, target, targetLoc);
+        return new Guidance(targetLoc, plainLabel(session, target, remaining, false, height));
     }
 
-    private Component height(Player player, RegionManager regionManager, Waypoint target) {
-        Goal goal = WalkGoals.forWaypoint(target, regionManager, plugin.getLoadedData());
-        return driveLabel.height(goal == null ? 0 : HeightHint.blocks(goal.bounds(), player.getLocation().getY()));
+    private int height(Session session, Player player, RegionManager regionManager, Waypoint target) {
+        Goal goal = session.goal(() -> WalkGoals.forWaypoint(target, regionManager, plugin.getLoadedData()));
+        return goal == null ? 0 : HeightHint.blocks(goal.bounds(), player.getLocation().getY());
     }
 
     /** The roads to guide this player by when they drive, or null when there is no road guidance for them. */
@@ -282,7 +325,7 @@ public class NavigationService implements Listener {
         if (guide.takeNoRouteMessage()) {
             lang.send(player, "driving.no-route", lang.placeholderRaw("prefix", lang.raw("prefix")));
         }
-        trailRenderer().render(player, guide::trail, tickCounter);
+        driveRenderer.render(player, guide::trail, tickCounter);
         return guide;
     }
 
@@ -333,17 +376,18 @@ public class NavigationService implements Listener {
         if (guide.takeNoRouteMessage()) {
             lang.send(player, "walk.no-route", lang.placeholderRaw("prefix", lang.raw("prefix")));
         }
-        trailRenderer().render(player, guide::trail, tickCounter);
+        walkRenderer.render(player, guide::trail, tickCounter);
         return guide;
     }
 
-    private TrailRenderer trailRenderer() {
-        WalkSettings settings = plugin.getLoadedData().walk();
-        if (trailRendererSettings != settings) {
-            trailRenderer = new TrailRenderer(TrailStyle.from(settings, plugin.getLogger()), settings);
-            trailRendererSettings = settings;
+    /** Makes the renderers again after a reload. */
+    private void refreshRenderers() {
+        ConfigLoader.LoadedData data = plugin.getLoadedData();
+        if (renderedData != data) {
+            walkRenderer = new TrailRenderer(TrailStyle.walking(data.walk(), plugin.getLogger()), data.walk());
+            driveRenderer = new TrailRenderer(TrailStyle.driving(data.drive(), data.walk(), plugin.getLogger()), data.walk());
+            renderedData = data;
         }
-        return trailRenderer;
     }
 
     /** Forgets every guide; used when a reload replaces the search service and the roads. */
@@ -359,22 +403,24 @@ public class NavigationService implements Listener {
         if (toTarget.lengthSquared() < 1.0E-8) {
             return;
         }
-        Vector pointing = session.arrowPointing() == null
+        Vector turned = session.arrowPointing() == null
                 ? toTarget.normalize()
                 : ArrowShape.turnToward(session.arrowPointing(), toTarget);
-        session.setArrowPointing(pointing);
+        session.setArrowPointing(turned);
+        Vector pointing = session.drawnPointing(turned);
+        Vector looking = session.drawnLooking(playerLoc.getDirection());
         // Bedrock clients pose a rider themselves, which pulls the arrow aside, so for Bedrock players
         // the arrow is placed in the world instead: its entities sit at its centre, in front of the
         // player's eyes, and its transformation only holds its shape. Moving the entities is what
         // Bedrock clients follow closely; the shape then only changes as the arrow turns.
         boolean rides = !bedrockPlayers.test(player.getUniqueId());
         List<Transformation> parts = rides
-                ? ArrowShape.parts(pointing, playerLoc.getDirection())
+                ? ArrowShape.parts(pointing, looking)
                 : ArrowShape.partsAroundCentre(pointing);
         List<ItemDisplay> displays = session.arrowBlocks();
         Location anchor = playerLoc.clone();
         if (!rides) {
-            Vector3f centre = ArrowShape.centre(playerLoc.getDirection());
+            Vector3f centre = ArrowShape.centre(looking);
             anchor.add(centre.x, player.getHeight() + centre.y, centre.z);
         }
         // Rotation is cleared: a passenger's own yaw and pitch would turn the whole arrow.
@@ -399,7 +445,7 @@ public class NavigationService implements Listener {
         for (int i = 0; i < parts.size(); i++) {
             place(displays.get(i), anchor, parts.get(i), rides);
         }
-        updateLabel(player, session, anchor, pointing, playerLoc.getDirection(), rides, labelText);
+        updateLabel(player, session, anchor, pointing, looking, rides, labelText);
     }
 
     /** Keeps the distance label under the arrow, placed the same way as the arrow's bars. */
@@ -429,7 +475,7 @@ public class NavigationService implements Listener {
             session.setArrowLabel(label);
         }
         place(label, at, placed, rides);
-        if (!text.equals(label.text())) {
+        if (session.showLabel(text)) {
             label.text(text);
         }
     }
@@ -461,30 +507,17 @@ public class NavigationService implements Listener {
                 || !player.canSee(display);
     }
 
-    private Component arrowLabelText(Session session, Waypoint waypoint, Location from,
-                                     double walkRemaining, boolean approximate) {
-        double remaining = walkRemaining >= 0 ? walkRemaining : switch (waypoint) {
-            case Waypoint.Coordinates coords -> ArrivalPolicy.distanceToCoordinate(from, coords);
-            case Waypoint.Region region -> {
-                RegionManager regionManager = WorldGuard.getInstance().getPlatform().getRegionContainer()
-                        .get(BukkitAdapter.adapt(from.getWorld()));
-                if (regionManager == null) {
-                    yield 0.0;
-                }
-                ProtectedRegion protectedRegion = regionManager.getRegion(region.id());
-                if (protectedRegion == null) {
-                    yield 0.0;
-                }
-                yield ArrivalPolicy.distanceToRegion(from, protectedRegion, false);
-            }
-        };
-        String format = session.gps()
-                ? session.plugin().getLoadedData().gpsArrowLabelFormat()
-                : session.plugin().getLoadedData().arrowLabelFormat();
-        return lang.deserialize(format,
-                lang.waypointLabel("stop", session.plugin().getLoadedData(), waypoint),
-                Placeholder.unparsed("approx", approximate ? "~" : ""),
-                Placeholder.unparsed("remaining", String.valueOf(Math.round(remaining))));
+    /** The destination and the distance to it, as config.yml lays them out. */
+    private Component plainLabel(Session session, Waypoint waypoint, double remaining, boolean approximate, int height) {
+        String blocks = String.valueOf(Math.round(remaining));
+        LabelKey key = new LabelKey(waypoint, null, null, 0, null, blocks, "", height, approximate);
+        return session.label(key, () -> {
+            var data = plugin.getLoadedData();
+            return lang.deserialize(session.gps() ? data.gpsArrowLabelFormat() : data.arrowLabelFormat(),
+                    lang.waypointLabel("stop", data, waypoint),
+                    Placeholder.unparsed("approx", approximate ? "~" : ""),
+                    Placeholder.unparsed("remaining", blocks)).append(driveLabel.height(height));
+        });
     }
 
     private void sendNextStopNotification(Player player, Waypoint currentTarget) {

@@ -1,5 +1,6 @@
 package com.minecraftcitiesnetwork.directions.drive.bukkit;
 
+import com.minecraftcitiesnetwork.directions.drive.DriveCues;
 import com.minecraftcitiesnetwork.directions.drive.DrivePolicy;
 import com.minecraftcitiesnetwork.directions.drive.DriveReadout;
 import com.minecraftcitiesnetwork.directions.drive.DriveSettings;
@@ -58,9 +59,15 @@ public final class DriveGuide {
     }
 
     public TrailRenderer.Trail trail() {
-        List<Vector> points = DriveReadout.trail(policy, settings).stream()
+        DriveReadout.Trail trail = DriveReadout.trail(policy, settings);
+        List<Vector> points = trail.points().stream()
                 .map(p -> new Vector(p.x(), p.y() + TRAIL_HEIGHT, p.z())).toList();
-        return new TrailRenderer.Trail(points, null, true);
+        return new TrailRenderer.Trail(points, trail.turnFrom(), trail.turnTo(), null, true);
+    }
+
+    /** What to say in chat this tick, or null. */
+    public DriveCues.@Nullable Cue cue(DriveCues cues, DriveReadout readout) {
+        return cues.next(System.currentTimeMillis(), policy, readout);
     }
 
     public boolean takeNoRouteMessage() {

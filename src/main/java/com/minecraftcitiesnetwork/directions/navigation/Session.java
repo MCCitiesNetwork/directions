@@ -1,5 +1,9 @@
 package com.minecraftcitiesnetwork.directions.navigation;
 
+import java.util.function.Supplier;
+import com.minecraftcitiesnetwork.directions.walk.Goal;
+import com.minecraftcitiesnetwork.directions.drive.DriveCues;
+import net.kyori.adventure.text.Component;
 import com.minecraftcitiesnetwork.directions.DirectionsPlugin;
 import com.minecraftcitiesnetwork.directions.drive.TravelMode;
 import com.minecraftcitiesnetwork.directions.drive.bukkit.DriveGuide;
@@ -26,6 +30,14 @@ final class Session implements SessionView {
     private TravelMode mode = TravelMode.ON_FOOT;
     private @Nullable Vector arrowPointing;
     private @Nullable TextDisplay arrowLabel;
+    private @Nullable Object labelKey;
+    private @Nullable Component label;
+    private @Nullable Component shownLabel;
+    private @Nullable Vector drawnPointing;
+    private @Nullable Vector drawnLooking;
+    private @Nullable Goal goal;
+    private int goalLeg = -1;
+    private final DriveCues cues = new DriveCues();
 
     Session(DirectionsPlugin plugin, UUID playerId, List<Leg> legs, int index, List<ItemDisplay> arrowBlocks, boolean gps) {
         this.plugin = plugin;
@@ -69,6 +81,51 @@ final class Session implements SessionView {
 
     void setArrowLabel(@Nullable TextDisplay arrowLabel) {
         this.arrowLabel = arrowLabel;
+        this.shownLabel = null;
+    }
+
+    /** The label for what {@code key} describes, written again only when that changes. */
+    Component label(Object key, Supplier<Component> write) {
+        if (label == null || !key.equals(labelKey)) {
+            label = write.get();
+            labelKey = key;
+        }
+        return label;
+    }
+
+    /** Whether the label's entity must be given this text. Compares instances: {@link #label} keeps them. */
+    boolean showLabel(Component text) {
+        boolean changed = text != shownLabel;
+        shownLabel = text;
+        return changed;
+    }
+
+    /**
+     * Where to draw the arrow pointing, given where it should: the same as last time when the difference
+     * could not be seen, which saves sending it.
+     */
+    Vector drawnPointing(Vector pointing) {
+        drawnPointing = ArrowShape.settle(drawnPointing, pointing);
+        return drawnPointing;
+    }
+
+    /** As {@link #drawnPointing(Vector)}, for where the player looks. */
+    Vector drawnLooking(Vector looking) {
+        drawnLooking = ArrowShape.settle(drawnLooking, looking);
+        return drawnLooking;
+    }
+
+    /** The current leg's goal, worked out once for each leg. */
+    @Nullable Goal goal(Supplier<Goal> find) {
+        if (goal == null || goalLeg != index) {
+            goal = find.get();
+            goalLeg = index;
+        }
+        return goal;
+    }
+
+    DriveCues cues() {
+        return cues;
     }
 
     int index() {
@@ -140,6 +197,8 @@ final class Session implements SessionView {
     void clearGuide() {
         this.guide = null;
         this.driveGuide = null;
+        this.goal = null;
+        this.label = null;
         this.guideLeg = -1;
     }
 

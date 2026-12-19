@@ -1,16 +1,35 @@
 package com.minecraftcitiesnetwork.directions.walk.bukkit;
 
+import com.minecraftcitiesnetwork.directions.drive.DriveSettings;
 import com.minecraftcitiesnetwork.directions.walk.WalkSettings;
 
 import java.util.logging.Logger;
 
-/** The three particles of a trail, resolved once per config load. */
-public record TrailStyle(ParticleStyle trail, ParticleStyle pulse, ParticleStyle end) {
-    public static TrailStyle from(WalkSettings settings, Logger log) {
+/**
+ * The particles of a trail, resolved once per config load.
+ *
+ * @param accent draws the part of the trail a guide wants noticed
+ */
+public record TrailStyle(ParticleStyle trail, ParticleStyle pulse, ParticleStyle end, ParticleStyle accent) {
+    private static final String WALKING = "walking-paths.particles.";
+    private static final String DRIVING = "driving.particles.";
+
+    public static TrailStyle walking(WalkSettings settings, Logger log) {
         WalkSettings d = WalkSettings.DEFAULTS;
-        return new TrailStyle(
-                ParticleStyle.parse("trail", settings.trailParticle(), d.trailParticle(), log),
-                ParticleStyle.parse("pulse", settings.pulseParticle(), d.pulseParticle(), log),
-                ParticleStyle.parse("end", settings.endParticle(), d.endParticle(), log));
+        ParticleStyle trail = ParticleStyle.parse(WALKING + "trail", settings.trailParticle(), d.trailParticle(), log);
+        return new TrailStyle(trail, pulse(settings, log),
+                ParticleStyle.parse(WALKING + "end", settings.endParticle(), d.endParticle(), log), trail);
+    }
+
+    /** A road's trail shares the walking trail's pulse; it has no end marker. */
+    public static TrailStyle driving(DriveSettings settings, WalkSettings walk, Logger log) {
+        DriveSettings d = DriveSettings.DEFAULTS;
+        ParticleStyle trail = ParticleStyle.parse(DRIVING + "trail", settings.trailParticle(), d.trailParticle(), log);
+        return new TrailStyle(trail, pulse(walk, log), trail,
+                ParticleStyle.parse(DRIVING + "turn", settings.turnParticle(), d.turnParticle(), log));
+    }
+
+    private static ParticleStyle pulse(WalkSettings settings, Logger log) {
+        return ParticleStyle.parse(WALKING + "pulse", settings.pulseParticle(), WalkSettings.DEFAULTS.pulseParticle(), log);
     }
 }

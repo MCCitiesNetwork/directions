@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -180,5 +181,15 @@ class ArrowShapeTest {
     private static Vector3f farEnd(Transformation bar) {
         Vector3f halfLength = bar.getLeftRotation().transform(new Vector3f(0, 0, bar.getScale().z / 2F));
         return halfLength.add(bar.getTranslation());
+    }
+
+    @Test
+    void turnsTooSmallToSeeAreNotDrawnButAddUp() {
+        Vector north = new Vector(0, 0, -1);
+        Vector drawn = ArrowShape.settle(null, north);
+        assertEquals(north, drawn);
+        assertSame(drawn, ArrowShape.settle(drawn, north.clone().rotateAroundY(Math.toRadians(0.4))));
+        Vector further = north.clone().rotateAroundY(Math.toRadians(0.8));
+        assertEquals(further, ArrowShape.settle(drawn, further));
     }
 }

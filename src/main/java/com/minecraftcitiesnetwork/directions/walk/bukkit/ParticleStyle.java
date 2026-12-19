@@ -25,7 +25,7 @@ public record ParticleStyle(Particle particle, @Nullable Object data) {
         try {
             return of(spec);
         } catch (IllegalArgumentException e) {
-            log.warning("walking-paths.particles." + name + ": " + e.getMessage() + "; using the default");
+            log.warning(name + ": " + e.getMessage() + "; using the default");
             return of(fallback);
         }
     }

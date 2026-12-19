@@ -64,7 +64,7 @@ public final class WalkGuide {
         Route route = visibleRoute();
         List<Vector> points = new ArrayList<>();
         if (route == null) {
-            return new TrailRenderer.Trail(points, null, false);
+            return new TrailRenderer.Trail(points, 0, 0, null, false);
         }
         int to = Math.min(route.size(), policy.cursor() + service.settings().trailLength());
         for (int i = policy.cursor(); i < to; i++) {
@@ -73,7 +73,7 @@ public final class WalkGuide {
         int last = route.size() - 1;
         Vector end = route.complete() && last < to
                 ? new Vector(route.x(last) + 0.5, route.y(last) + 0.5, route.z(last) + 0.5) : null;
-        return new TrailRenderer.Trail(points, end, false);
+        return new TrailRenderer.Trail(points, 0, 0, end, false);
     }
 
     /** Where the arrow should point. Only valid while {@link #visibleRoute()} is non-null. */

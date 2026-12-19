@@ -75,6 +75,7 @@ public class DirectionsCommand {
         if (sender instanceof Player player) {
             lines.add(plugin.getRoadNetworks().describe(player.getWorld().getName()));
         }
+        lines.addAll(plugin.getNavigationService().describe());
         Runtime runtime = Runtime.getRuntime();
         long usedMb = (runtime.totalMemory() - runtime.freeMemory()) / (1024 * 1024);
         lines.add("Heap: used " + usedMb + " MB of " + runtime.maxMemory() / (1024 * 1024) + " MB");
