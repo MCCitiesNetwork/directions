@@ -8,6 +8,7 @@ import com.minecraftcitiesnetwork.directions.command.GpsCommand;
 import com.minecraftcitiesnetwork.directions.command.GpsBrigadierRegistrar;
 import com.minecraftcitiesnetwork.directions.config.ConfigLoader;
 import com.minecraftcitiesnetwork.directions.drive.LandVehicles;
+import com.minecraftcitiesnetwork.directions.drive.bukkit.DriveLabel;
 import com.minecraftcitiesnetwork.directions.drive.bukkit.RoadNetworks;
 import com.minecraftcitiesnetwork.directions.drive.bukkit.VehiclesBridge;
 import com.minecraftcitiesnetwork.directions.graph.TransitGraph;
@@ -16,6 +17,7 @@ import com.minecraftcitiesnetwork.directions.navigation.NavigationService;
 import com.minecraftcitiesnetwork.directions.walk.bukkit.CoarseBuilder;
 import com.minecraftcitiesnetwork.directions.walk.bukkit.CoarseGraphs;
 import com.minecraftcitiesnetwork.directions.walk.bukkit.WalkSearchService;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.Nullable;
@@ -79,7 +81,7 @@ public class DirectionsPlugin extends JavaPlugin {
                 loadedData.walkingTransferPolicy()
         );
         this.roadNetworks = new RoadNetworks(getDataFolder().toPath().resolve("roads"), getLogger()::warning);
-        getServer().getScheduler().runTaskAsynchronously(this, roadNetworks::warmUp);
+        getServer().getScheduler().runTaskAsynchronously(this, this::warmUp);
         restartWalking();
         if (navigationService != null) {
             navigationService.dropGuides();
@@ -87,6 +89,18 @@ public class DirectionsPlugin extends JavaPlugin {
         coarseBuilder.configure(loadedData.walk());
         coarseGraphs.configure(loadedData.walk().coarse().enabled());
         getLogger().info("Loaded " + loadedData.stopsById().size() + " stops and " + loadedData.lines().size() + " lines.");
+    }
+
+    /** Any thread. */
+    private void warmUp() {
+        DriveLabel label = new DriveLabel(lang);
+        TagResolver stop = lang.placeholder("stop", "");
+        roadNetworks.warmUp((readout, cue) -> {
+            label.text(readout, stop);
+            if (cue != null) {
+                label.chat(cue, stop);
+            }
+        });
     }
 
     private void restartWalking() {

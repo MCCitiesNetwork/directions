@@ -9,12 +9,11 @@ import java.util.List;
 public final class DriveCues {
     /** Something to say. */
     public sealed interface Cue {
-        /** @param first the trip's first route, worth listing in full */
+        /** @param first whether it is the trip's first route */
         record Route(RoadRoute route, boolean first) implements Cue {
         }
 
-        /** @param then a turn that follows too closely to be announced on its own, or null */
-        record Coming(Turn turn, double distance, @Nullable Turn then) implements Cue {
+        record Coming(Turn turn, double distance) implements Cue {
         }
 
         record Arriving(Bearing bearing, double distance) implements Cue {
@@ -23,7 +22,6 @@ public final class DriveCues {
 
     /** New routes are not mentioned more often than this: beside a road they can come once a second. */
     private static final long ROUTE_GAP_MILLIS = 5000;
-    private static final double THEN = 40;
     private static final double SAME_PLACE = 5;
     /** A turn is not said again until it has been out of view this long, as when the driver comes round again. */
     private static final long FORGET_MILLIS = 20_000;
@@ -78,9 +76,6 @@ public final class DriveCues {
             }
         }
         said.add(new Said(at, turn.kind(), nowMillis));
-        List<Turn> turns = route.turns();
-        int after = turns.indexOf(turn) + 1;
-        Turn then = after < turns.size() && turns.get(after).at() - turn.until() <= THEN ? turns.get(after) : null;
-        return new Cue.Coming(turn, readout.distance(), then);
+        return new Cue.Coming(turn, readout.distance());
     }
 }

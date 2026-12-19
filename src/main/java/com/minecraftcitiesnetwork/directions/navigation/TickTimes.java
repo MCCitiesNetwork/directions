@@ -21,7 +21,8 @@ final class TickTimes {
         long[] sorted = Arrays.copyOf(nanos, count);
         Arrays.sort(sorted);
         double mean = Arrays.stream(sorted).average().orElse(0) / 1e6;
-        return String.format(Locale.ROOT, "%s: mean %.3f ms, p95 %.3f ms, worst %.3f ms a tick (%d navigating)", what, mean,
+        return String.format(Locale.ROOT, "%s: p50 %.3f ms, mean %.3f ms, p95 %.3f ms, worst %.3f ms a tick (%d navigating)", what,
+                at(sorted, 0.5), mean,
                 at(sorted, 0.95), at(sorted, 1), players);
     }
 

@@ -36,6 +36,8 @@ import java.util.logging.Level;
  * loads a chunk. {@link RecapturePolicy} says how soon a changed chunk is re-captured.
  */
 public final class ChunkColumnCache {
+    /** No more snapshots are started in a tick that has spent this long on them. */
+    private static final long SNAPSHOT_NANOS = 1_000_000;
     static final long STALE_AFTER_MILLIS = 5 * 60 * 1000;
 
     record ChunkKey(UUID world, int x, int z) {
@@ -184,7 +186,9 @@ public final class ChunkColumnCache {
             }
         }
         int taken = 0;
-        while (taken < settings.snapshotsPerTick() && !queue.isEmpty()) {
+        long snapshotsStarted = System.nanoTime();
+        while (taken < settings.snapshotsPerTick() && !queue.isEmpty()
+                && (taken == 0 || System.nanoTime() - snapshotsStarted < SNAPSHOT_NANOS)) {
             ChunkKey key = queue.poll();
             World world = Bukkit.getWorld(key.world());
             if (world == null || !world.isChunkLoaded(key.x(), key.z())) {

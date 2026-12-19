@@ -1,5 +1,11 @@
 package com.minecraftcitiesnetwork.directions.drive.bukkit;
 
+import com.minecraftcitiesnetwork.directions.drive.DriveCues;
+import com.minecraftcitiesnetwork.directions.drive.DrivePolicy;
+import com.minecraftcitiesnetwork.directions.drive.DriveReadout;
+import com.minecraftcitiesnetwork.directions.drive.DriveSettings;
+import com.minecraftcitiesnetwork.directions.drive.Point;
+import com.minecraftcitiesnetwork.directions.walk.Bounds;
 import com.minecraftcitiesnetwork.directions.drive.RoadSearch;
 import com.minecraftcitiesnetwork.directions.drive.RoadPosition;
 import com.minecraftcitiesnetwork.directions.drive.RoadEnd;
@@ -19,6 +25,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 /** The roads of each world, from the files {@code <world>.json} in one folder. One instance per config load. */
@@ -28,6 +35,8 @@ public final class RoadNetworks {
     }
 
     private static final int WARM_UP_SEARCHES = 300;
+    private static final int WARM_UP_DRIVES = 20;
+    private static final int WARM_UP_TICKS = 200;
     private static final String SUFFIX = ".json";
 
     private final Map<String, Roads> byWorld = new HashMap<>();
@@ -59,9 +68,11 @@ public final class RoadNetworks {
 
     /**
      * Any thread. Searches for some routes and throws them away, so that the first player to drive after a
-     * start does not wait for code the JVM has not compiled yet.
+     * start does not wait for code the JVM has not loaded and compiled yet.
+     *
+     * @param say given each thing a driver would have been told
      */
-    public void warmUp() {
+    public void warmUp(BiConsumer<DriveReadout, DriveCues.@Nullable Cue> say) {
         for (Roads roads : byWorld.values()) {
             List<DirectedRoad> all = roads.network().directed();
             for (int i = 0; i < WARM_UP_SEARCHES && !all.isEmpty(); i++) {
@@ -69,7 +80,30 @@ public final class RoadNetworks {
                 Road to = all.get((i * 17 + all.size() / 2) % all.size()).road();
                 RoadSearch.find(roads.network(), List.of(new RoadPosition(from, 0, 0, from.line().at(0))),
                         List.of(new RoadEnd(to, 0, 0)));
+                if (i < WARM_UP_DRIVES) {
+                    drive(roads.network(), from, to, say);
+                }
             }
+        }
+    }
+
+    private static void drive(RoadNetwork network, DirectedRoad from, Road to, BiConsumer<DriveReadout, DriveCues.@Nullable Cue> say) {
+        Point target = to.line().at(0);
+        int x = (int) target.x();
+        int z = (int) target.z();
+        DrivePolicy policy = new DrivePolicy(network, new Bounds(x, 0, z, x, 0, z), nanos -> { });
+        DriveCues cues = new DriveCues();
+        policy.ends(List.of(new RoadEnd(to, 0, 0)));
+        Point at = from.line().at(0);
+        for (int tick = 0; tick < WARM_UP_TICKS; tick++) {
+            policy.tick(tick * 50L, at);
+            DriveReadout readout = DriveReadout.of(policy, DriveSettings.DEFAULTS, at, new Point(1, 0, 0), target, 0);
+            DriveReadout.trail(policy, DriveSettings.DEFAULTS);
+            say.accept(readout, cues.next(tick * 50L, policy, readout));
+            if (policy.route() == null) {
+                return;
+            }
+            at = policy.route().lanePoint(policy.along() + 3);
         }
     }
 

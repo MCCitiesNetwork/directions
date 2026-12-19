@@ -78,7 +78,7 @@ works for the driver and for passengers, who can each have their own destination
 
 - The label under the arrow gives the next turn and the distance left, and the trail shows the lane to
   drive in. If you miss a turn, you get a new route within a couple of seconds.
-- Chat lists the turns when you set off, then says each one as it comes up (`driving.chat`). The trail changes
+- Chat says each turn as it comes up, one at a time (`driving.chat`). The trail changes
   colour through the next turn.
 - The route ends on the street the destination's entrance opens on to. The label then says which side it is
   on, and you are left to find somewhere to stop. Getting out starts the walking trail.

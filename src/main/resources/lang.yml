@@ -88,11 +88,8 @@ driving:
   down: " · <blocks> blocks down"
   no-route: "<prefix><yellow>No way there by road, follow the arrow."
   chat:
-    route: "<prefix><white><distance> by road to <green><stop></green>:"
-    step: "<white>  <step>. <turn> <grey>(after <distance>)</grey>"
-    more: "<grey>  ...and <count> more turns"
+    route: "<prefix><white><distance> by road to <green><stop></green>."
     new-route: "<prefix><white>New route: <distance> to <green><stop></green>."
     coming: "<prefix><white><turn> in <distance>"
     now: "<prefix><white><turn> now"
-    then: " <grey>→ <turn></grey>"
     arriving: "<prefix><green><stop></green><white>: <side>"

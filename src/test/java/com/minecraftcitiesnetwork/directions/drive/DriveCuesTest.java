@@ -9,7 +9,6 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DriveCuesTest {
@@ -48,10 +47,8 @@ class DriveCuesTest {
         assertTrue(assertInstanceOf(DriveCues.Cue.Route.class, said.get(0)).first());
         DriveCues.Cue.Coming right = assertInstanceOf(DriveCues.Cue.Coming.class, said.get(1));
         assertEquals(TurnKind.TURN_RIGHT, right.turn().kind());
-        assertEquals(TurnKind.TURN_LEFT, right.then().kind());
         DriveCues.Cue.Coming left = assertInstanceOf(DriveCues.Cue.Coming.class, said.get(2));
         assertEquals(TurnKind.TURN_LEFT, left.turn().kind());
-        assertNull(left.then());
         assertInstanceOf(DriveCues.Cue.Arriving.class, said.get(3));
     }
 
@@ -68,7 +65,7 @@ class DriveCuesTest {
     }
 
     @Test
-    void laterRoutesAreNotListedInFull() {
+    void laterRoutesAreCalledNew() {
         policy.ends(List.of(new RoadEnd(net.roads().get(2), 295, 10)));
         tick(new Point(50, 65, 0));
         now += 6000;

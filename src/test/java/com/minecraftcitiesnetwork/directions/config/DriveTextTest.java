@@ -19,7 +19,7 @@ class DriveTextTest {
         YamlConfiguration lang = YamlConfiguration.loadConfiguration(Path.of("src/main/resources/lang.yml").toFile());
         List<String> keys = new ArrayList<>(List.of("label", "label-end", "turn-in", "turn-now", "continue",
                 "head-to-road", "up", "down", "no-route",
-                "chat.route", "chat.step", "chat.more", "chat.new-route", "chat.coming", "chat.now", "chat.then", "chat.arriving"));
+                "chat.route", "chat.new-route", "chat.coming", "chat.now", "chat.arriving"));
         for (TurnKind kind : TurnKind.values()) keys.add("turn." + kind.key());
         for (Bearing bearing : Bearing.values()) keys.add("side." + bearing.name().toLowerCase(Locale.ROOT));
         for (String key : keys) assertNotNull(lang.getString("driving." + key), "driving." + key);

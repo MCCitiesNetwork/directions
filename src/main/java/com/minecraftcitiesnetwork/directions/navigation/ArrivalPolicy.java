@@ -42,11 +42,7 @@ final class ArrivalPolicy {
         if (target == null) {
             return false;
         }
-        boolean inside = regionManager.getApplicableRegions(BukkitAdapter.asBlockVector(player.getLocation()))
-                .getRegions()
-                .stream()
-                .anyMatch(r -> r.getId().equalsIgnoreCase(regionId));
-        if (inside) {
+        if (target.contains(BukkitAdapter.asBlockVector(player.getLocation()))) {
             return true;
         }
         if (buffer <= 0.0) {

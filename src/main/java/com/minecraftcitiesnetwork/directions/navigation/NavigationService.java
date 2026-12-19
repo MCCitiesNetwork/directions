@@ -273,7 +273,7 @@ public class NavigationService implements Listener {
         if (plugin.getLoadedData().drive().chat()) {
             DriveCues.Cue cue = guide.cue(session.cues(), readout);
             if (cue != null) {
-                driveLabel.chat(cue, lang.waypointLabel("stop", plugin.getLoadedData(), target)).forEach(player::sendMessage);
+                player.sendMessage(driveLabel.chat(cue, lang.waypointLabel("stop", plugin.getLoadedData(), target)));
             }
         }
         int height = readout.kind() == DriveReadout.Kind.ARRIVING ? height(session, player, regionManager, target) : 0;

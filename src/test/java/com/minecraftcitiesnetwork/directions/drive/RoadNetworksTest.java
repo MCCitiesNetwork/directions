@@ -30,6 +30,14 @@ class RoadNetworksTest {
     }
 
     @Test
+    void warmingUpDrivesRealRoutes() throws Exception {
+        Files.copy(Path.of("road-network/Reveille.json"), folder.resolve("Reveille.json"));
+        List<DriveReadout.Kind> seen = new ArrayList<>();
+        new RoadNetworks(folder, w -> { }).warmUp((readout, cue) -> seen.add(readout.kind()));
+        assertTrue(seen.contains(DriveReadout.Kind.TURN_IN) && seen.contains(DriveReadout.Kind.CONTINUE), seen.toString());
+    }
+
+    @Test
     void aMissingFolderIsFine() {
         List<String> warnings = new ArrayList<>();
         assertNull(new RoadNetworks(folder.resolve("none"), warnings::add).in("Reveille"));
