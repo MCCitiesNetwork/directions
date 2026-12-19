@@ -127,7 +127,7 @@ public class NavigationService implements Listener {
         }
         releaseAutopilots();
         for (Session session : new ArrayList<>(sessions.values())) {
-            destroySession(session);
+            hideArrow(session);
         }
         sessions.clear();
         arrowMount.unregister();
@@ -160,7 +160,7 @@ public class NavigationService implements Listener {
         }
         Session existing = sessions.remove(player.getUniqueId());
         if (existing != null) {
-            destroySession(existing);
+            hideArrow(existing);
             return true;
         }
         return false;
@@ -322,7 +322,7 @@ public class NavigationService implements Listener {
             Player player = Bukkit.getPlayer(session.playerId());
             if (player == null || !player.isOnline()) {
                 sessions.remove(session.playerId());
-                destroySession(session);
+                hideArrow(session);
                 continue;
             }
 
@@ -339,7 +339,7 @@ public class NavigationService implements Listener {
                         arrivedDestination(session));
                 finishAutopilot(session.playerId());
                 sessions.remove(session.playerId());
-                destroySession(session);
+                hideArrow(session);
                 continue;
             }
 
@@ -366,7 +366,7 @@ public class NavigationService implements Listener {
                             arrivedDestination(session));
                     finishAutopilot(session.playerId());
                     sessions.remove(session.playerId());
-                    destroySession(session);
+                    hideArrow(session);
                     continue;
                 }
                 sendNextStopNotification(player, currentTarget);
@@ -379,7 +379,11 @@ public class NavigationService implements Listener {
             maybeSendUpcomingStopHint(player, session, regionManager, currentTarget, targetLoc);
             Guidance guidance = guidance(session, player, regionManager, currentTarget, targetLoc);
             long arrowStarted = System.nanoTime();
-            updateArrow(player, session, guidance.arrowTarget(), guidance.label());
+            if (autopilots.containsKey(player.getUniqueId())) {
+                hideArrow(session);
+            } else {
+                updateArrow(player, session, guidance.arrowTarget(), guidance.label());
+            }
             arrowNanos += System.nanoTime() - arrowStarted;
         }
     }
@@ -476,7 +480,9 @@ public class NavigationService implements Listener {
         if (guide.takeNoRouteMessage()) {
             lang.send(player, "driving.no-route", lang.placeholderRaw("prefix", lang.raw("prefix")));
         }
-        driveRenderer.render(player, guide::trail, tickCounter);
+        if (!autopilots.containsKey(player.getUniqueId())) {
+            driveRenderer.render(player, guide::trail, tickCounter);
+        }
         return guide;
     }
 
@@ -788,7 +794,8 @@ public class NavigationService implements Listener {
         return lang.waypointLabel("destination", plugin.getLoadedData(), destination);
     }
 
-    private void destroySession(Session session) {
+    /** Takes the arrow and its label away. The next {@link #updateArrow} draws them again. */
+    private void hideArrow(Session session) {
         for (ItemDisplay display : session.arrowBlocks()) {
             removeArrowPart(session, display);
         }
