@@ -67,6 +67,9 @@ driving:
   trail-seconds: 4
   # Also say the route and each turn in chat.
   chat: true
+  # Record each autopilot's drive in plugins/Directions/drives/, to look into where one went wrong: its place, speed and
+  # controls at every tick, but not who drove. The newest 20 are kept.
+  record-autopilot: false
   # Dust size goes up to 4. "turn" colours the trail through the next turn.
   particles:
     trail: { type: DUST, color: "#00E5FF", size: 2.5 }

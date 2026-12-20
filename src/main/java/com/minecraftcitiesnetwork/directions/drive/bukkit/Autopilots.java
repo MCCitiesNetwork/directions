@@ -2,6 +2,7 @@ package com.minecraftcitiesnetwork.directions.drive.bukkit;
 
 import com.minecraftcitiesnetwork.directions.drive.DriveAutopilot.Refusal;
 import com.minecraftcitiesnetwork.directions.drive.DriveAutopilot.Stop;
+import com.minecraftcitiesnetwork.directions.drive.DriveRecordings;
 import java.util.concurrent.Executor;
 import java.util.function.Consumer;
 import org.bukkit.entity.Player;
@@ -45,12 +46,13 @@ public interface Autopilots {
     /**
      * For this server, or null when its Vehicles plugin cannot do it. Only call it when that plugin is enabled.
      *
-     * @param searches where to search for ways past what stands on the road
+     * @param searches   where to search for ways past what stands on the road
+     * @param recordings records their drives
      */
-    static @Nullable Autopilots find(@NotNull Executor searches) {
+    static @Nullable Autopilots find(@NotNull Executor searches, @NotNull DriveRecordings recordings) {
         try {
             Class.forName("com.minecraftcitiesnetwork.vehicles.api.Autopilot", false, Autopilots.class.getClassLoader());
-            return new VehicleAutopilots(searches);
+            return new VehicleAutopilots(searches, recordings);
         } catch (ClassNotFoundException | LinkageError tooOld) {
             return null;
         }

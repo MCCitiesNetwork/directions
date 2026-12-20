@@ -21,6 +21,18 @@ public final class DriveAutopilot {
         }
     }
 
+    /** What it is at, for whoever looks into a drive. */
+    public enum Doing {
+        DRIVING,
+        /** Along a way that was searched for. */
+        WAY,
+        /** Standing before something. */
+        WAITING,
+        BACKING,
+        /** Coming to a standstill, to end or to turn round. */
+        STOPPING
+    }
+
     /** Left between the nose and whatever it stops behind. */
     static final double GAP = 3;
     private static final double OFF_ROAD = 2;
@@ -166,6 +178,24 @@ public final class DriveAutopilot {
     /** Whether it is backing up, and needs to know what is behind it. */
     public boolean backing() {
         return backingFrom != null;
+    }
+
+    /** How far ahead on its lane it no longer fits, or infinity. */
+    public double wall() {
+        return path.wall(along) - vehicle.ahead();
+    }
+
+    public @NotNull Doing doing() {
+        if (backing()) {
+            return Doing.BACKING;
+        }
+        if (stop != null || next != null) {
+            return Doing.STOPPING;
+        }
+        if (blocked > 0) {
+            return Doing.WAITING;
+        }
+        return path.isWay(along) ? Doing.WAY : Doing.DRIVING;
     }
 
     /** How far ahead of its nose it must see to stop in time. */

@@ -46,6 +46,16 @@ tasks {
         // Relocations live in directions-shared-relocation.
     }
 
+    // `./gradlew compareDrive` says how far the tests' simulated vehicle is from a drive recorded on a server.
+    register<JavaExec>("compareDrive") {
+        group = "verification"
+        description = "Compares a recorded autopilot drive with the simulated vehicle."
+        classpath = sourceSets.test.get().runtimeClasspath
+        mainClass = "com.minecraftcitiesnetwork.directions.drive.DriveComparison"
+        args(providers.gradleProperty("share").getOrElse("0.7"),
+                file(providers.gradleProperty("drive").getOrElse("run/plugins/Directions/drives")).path)
+    }
+
     // `./gradlew runServer` starts Paper 26.3 in run/ with WorldGuard, WorldEdit and PacketEvents.
     runServer {
         minecraftVersion(libs.versions.minecraft.get())

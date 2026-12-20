@@ -10,6 +10,7 @@ repository is public.
 ./gradlew build        # tests, Checkstyle and the shaded jar in build/libs/directions-<version>.jar
 ./gradlew test         # about a minute; DriveAutopilotTest drives 1,200 simulated trips
 ./gradlew runServer    # a Paper server in run/ with WorldGuard, WorldEdit and PacketEvents
+./gradlew compareDrive # how far SimulatedVehicle is from the newest autopilot drive recorded in run/
 ```
 
 The version is in `gradle.properties`, every other version in `gradle/libs.versions.toml`. Shaded libraries are relocated

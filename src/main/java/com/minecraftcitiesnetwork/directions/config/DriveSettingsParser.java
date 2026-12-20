@@ -19,6 +19,7 @@ public final class DriveSettingsParser {
                 intIn(warn, "turn-warning-seconds", section.turnWarningSeconds(), 2, 15, defaults.turnWarningSeconds()),
                 intIn(warn, "trail-seconds", section.trailSeconds(), 1, 10, defaults.trailSeconds()),
                 section.chat(),
+                section.recordAutopilot(),
                 WalkSettingsParser.particle(particles.trail(), defaults.trailParticle()),
                 WalkSettingsParser.particle(particles.turn(), defaults.turnParticle()));
     }

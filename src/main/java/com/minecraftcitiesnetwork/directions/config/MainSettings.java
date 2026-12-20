@@ -69,9 +69,10 @@ public record MainSettings(
             @Setting("turn-warning-seconds") Integer turnWarningSeconds,
             @Setting("trail-seconds") Integer trailSeconds,
             @Setting("chat") Boolean chat,
+            @Setting("record-autopilot") Boolean recordAutopilot,
             @Setting("particles") DrivingParticles particles
     ) {
-        public static final Driving DEFAULTS = new Driving(null, null, null, null, null);
+        public static final Driving DEFAULTS = new Driving(null, null, null, null, null, null);
 
         public Driving {
             DriveSettings defaults = DriveSettings.DEFAULTS;
@@ -79,6 +80,7 @@ public record MainSettings(
             turnWarningSeconds = or(turnWarningSeconds, defaults.turnWarningSeconds());
             trailSeconds = or(trailSeconds, defaults.trailSeconds());
             chat = or(chat, defaults.chat());
+            recordAutopilot = or(recordAutopilot, defaults.recordAutopilot());
             particles = or(particles, new DrivingParticles(null, null));
         }
     }

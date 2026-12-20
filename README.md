@@ -131,6 +131,11 @@ It needs:
 - For the best choice of street, a finished whole-world graph (see above). Without one, routes end on the
   nearest road on the map.
 
+**Where autopilot goes wrong.** Set `driving.record-autopilot: true` and `/directions reload`. Each drive is then recorded in
+`plugins/Directions/drives/`: the vehicle's place, speed and controls at every tick, but not who drove. The newest 20 are
+kept. `./gradlew compareDrive` compares the newest one in `run/` with the simulator the tests use; add
+`-Pdrive=<file>` for another, and `-Pshare=<speed>` if the Vehicles plugin does not have autopilots at 0.7 of top speed.
+
 Configure it under `driving:` in `config.yml`; `enabled: false` turns it off.
 
 **Correcting a road.** Edit `road-network/reveille-roads.json`, then run:

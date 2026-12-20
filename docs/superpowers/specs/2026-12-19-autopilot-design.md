@@ -201,6 +201,17 @@ Replayed over 900 trips on the world's blocks, 864 of which do not start in a wa
 
 The last line counts those that start in a wall too. Searches took 2 ms mostly, 66 ms for 1 in 20, and 232 ms at most.
 
+### 4.6 Recording drives
+
+The replay, and any driving line proved with it, is only as good as its copy of how Vehicles moves a vehicle. So with
+`driving.record-autopilot` on, off by default, `DriveRecording` writes what the autopilot saw and asked for at every tick to
+a file in `plugins/Directions/drives/`. `DriveComparison` (`./gradlew compareDrive`) gives the simulated vehicle the same
+controls from each tick, and says how far it is out one tick and 20 ticks on, and where most.
+
+- The rows are collected on the main thread, and made into text and written on the files thread every 5 seconds.
+- A file has no name or id of the driver in it, but does show where a vehicle went and when. The newest 20 are kept.
+- The route is recorded as road numbers, so a replay needs the road file of that day.
+
 ## 5. Errors and older versions
 
 - An older Vehicles without these methods: `/gps auto` says this server's Vehicles version has no autopilot.

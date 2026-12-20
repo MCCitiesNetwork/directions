@@ -30,6 +30,14 @@ final class SimulatedVehicle {
         this.speed = 0;
     }
 
+    /** Goes on from the midst of a drive, turning at that many degrees a tick. */
+    void resume(Point at, double yaw, double speed, double rate) {
+        this.at = at;
+        this.yaw = yaw;
+        this.speed = speed;
+        this.rate = rate;
+    }
+
     Point facing() {
         return new Point(-Math.sin(Math.toRadians(yaw)), 0, Math.cos(Math.toRadians(yaw)));
     }

@@ -7,6 +7,7 @@ import com.minecraftcitiesnetwork.directions.command.TripReplies;
 import com.minecraftcitiesnetwork.directions.config.ConfigFiles;
 import com.minecraftcitiesnetwork.directions.config.DirectionsSettings;
 import com.minecraftcitiesnetwork.directions.config.DirectionsSettingsParser;
+import com.minecraftcitiesnetwork.directions.drive.DriveRecordings;
 import com.minecraftcitiesnetwork.directions.drive.LandVehicles;
 import com.minecraftcitiesnetwork.directions.drive.bukkit.Autopilots;
 import com.minecraftcitiesnetwork.directions.drive.bukkit.DriveLabel;
@@ -52,6 +53,7 @@ public final class DirectionsPlugin extends JavaPlugin {
     private final MessageContainer messages = new MessageContainer();
     private @Nullable ExecutorState executors;
     private @Nullable NavigationService navigation;
+    private @Nullable DriveRecordings recordings;
     private @Nullable CoarseGraphs coarseGraphs;
     private @Nullable CoarseBuilder coarseBuilder;
 
@@ -72,10 +74,12 @@ public final class DirectionsPlugin extends JavaPlugin {
         coarseGraphs = new CoarseGraphs(this, executors.graphs(), executors.mainThread());
         coarseBuilder = new CoarseBuilder(this, coarseGraphs, messages, executors.files(), executors.build(),
                 executors.mainThread());
+        recordings = new DriveRecordings(getDataFolder().toPath().resolve("drives"),
+                () -> data.get().settings().drive().recordAutopilot(), executors.files(), getLogger()::warning);
         boolean vehicles = getServer().getPluginManager().isPluginEnabled("Vehicles");
         navigation = new NavigationService(this, data, walkSearch,
                 vehicles ? new LandVehicles<>(new VehiclesBridge(), getLogger()::warning) : null,
-                vehicles ? Autopilots.find(executors.search()) : null, messages);
+                vehicles ? Autopilots.find(executors.search(), recordings) : null, messages);
         apply(files, loaded);
         coarseGraphs.start();
         navigation.start();
@@ -100,6 +104,9 @@ public final class DirectionsPlugin extends JavaPlugin {
     public void onDisable() {
         if (navigation != null) {
             navigation.stop();
+        }
+        if (recordings != null) {
+            recordings.finish();
         }
         stopWalking();
         if (coarseBuilder != null) {
