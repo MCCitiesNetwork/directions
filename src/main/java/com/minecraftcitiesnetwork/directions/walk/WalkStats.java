@@ -1,10 +1,14 @@
 package com.minecraftcitiesnetwork.directions.walk;
 
+import com.minecraftcitiesnetwork.directions.i18n.MessageKeys;
+import com.minecraftcitiesnetwork.directions.i18n.StatLine;
 import org.jetbrains.annotations.NotNull;
 import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.function.LongSupplier;
 
@@ -115,21 +119,28 @@ public final class WalkStats {
         return Math.max(worstPump, previousWorstPump);
     }
 
-    public synchronized @NotNull List<String> describe(int cachedChunks) {
-        StringBuilder counts = new StringBuilder("Results:");
+    public synchronized @NotNull List<StatLine> describe(int cachedChunks) {
+        Map<String, String> counts = new HashMap<>();
         for (SearchResult.Status status : SearchResult.Status.values()) {
-            counts.append(' ').append(status).append(' ').append(results(status));
+            counts.put(status.name().toLowerCase(Locale.ROOT).replace('_', '-'), String.valueOf(results(status)));
         }
         return List.of(
-                String.format(Locale.ROOT, "Searches: %.2f/s over the last minute", searchesPerSecond()),
-                String.format(Locale.ROOT, "Search time: p50 %.1f ms, p95 %.1f ms (last %d)",
-                        percentileNanos(0.50) / 1e6, percentileNanos(0.95) / 1e6, stored),
-                counts.toString(),
-                String.format(Locale.ROOT, "Chunk cache: %d chunks, hit rate %.0f%%", cachedChunks, hitRate() * 100),
-                String.format(Locale.ROOT, "Worst capture tick (last minute): %.2f ms", worstPumpNanos() / 1e6),
-                String.format(Locale.ROOT, "Coarse: %d guided, %d fell back", guided, fallbacks),
-                String.format(Locale.ROOT, "Coarse search: p50 %.1f ms, p95 %.1f ms (last %d)",
-                        coarsePercentileNanos(0.50) / 1e6, coarsePercentileNanos(0.95) / 1e6, coarseStored));
+                new StatLine(MessageKeys.DEBUG_SEARCHES, Map.of("rate", String.format(Locale.ROOT, "%.2f", searchesPerSecond()))),
+                new StatLine(MessageKeys.DEBUG_SEARCH_TIME, Map.of("p50", millis(percentileNanos(0.50)),
+                        "p95", millis(percentileNanos(0.95)), "count", String.valueOf(stored))),
+                new StatLine(MessageKeys.DEBUG_RESULTS, counts),
+                new StatLine(MessageKeys.DEBUG_CHUNK_CACHE, Map.of("chunks", String.valueOf(cachedChunks),
+                        "hits", String.format(Locale.ROOT, "%.0f", hitRate() * 100))),
+                new StatLine(MessageKeys.DEBUG_CAPTURE,
+                        Map.of("worst", String.format(Locale.ROOT, "%.2f", worstPumpNanos() / 1e6))),
+                new StatLine(MessageKeys.DEBUG_COARSE,
+                        Map.of("guided", String.valueOf(guided), "fallbacks", String.valueOf(fallbacks))),
+                new StatLine(MessageKeys.DEBUG_COARSE_TIME, Map.of("p50", millis(coarsePercentileNanos(0.50)),
+                        "p95", millis(coarsePercentileNanos(0.95)), "count", String.valueOf(coarseStored))));
+    }
+
+    private static @NotNull String millis(long nanos) {
+        return String.format(Locale.ROOT, "%.1f", nanos / 1e6);
     }
 
     private void prune(long now) {

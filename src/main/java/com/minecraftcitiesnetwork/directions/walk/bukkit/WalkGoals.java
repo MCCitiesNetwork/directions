@@ -1,6 +1,6 @@
 package com.minecraftcitiesnetwork.directions.walk.bukkit;
 
-import com.minecraftcitiesnetwork.directions.config.ConfigLoader;
+import com.minecraftcitiesnetwork.directions.config.DirectionsSettings;
 import com.minecraftcitiesnetwork.directions.navigation.Waypoint;
 import com.minecraftcitiesnetwork.directions.walk.BoxGoal;
 import com.minecraftcitiesnetwork.directions.walk.Goal;
@@ -28,7 +28,7 @@ public final class WalkGoals {
     }
 
     public static @Nullable Goal forWaypoint(@NotNull Waypoint waypoint, @NotNull RegionManager regions,
-            ConfigLoader.@NotNull LoadedData data) {
+            @NotNull DirectionsSettings data) {
         return switch (waypoint) {
             case Waypoint.Coordinates c -> new PointGoal(c.x(), c.y(), c.z(), data.coordinateArrivalRadius(), c.includeY());
             case Waypoint.Region r -> forRegion(r.id(), regions, data);
@@ -36,7 +36,7 @@ public final class WalkGoals {
     }
 
     private static @Nullable Goal forRegion(@NotNull String id, @NotNull RegionManager regions,
-            ConfigLoader.@NotNull LoadedData data) {
+            @NotNull DirectionsSettings data) {
         ProtectedRegion region = regions.getRegion(id);
         if (region == null) {
             return null;

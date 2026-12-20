@@ -17,10 +17,10 @@ class AutopilotRequestTest {
 
     @Test
     void itWaitsForTheRoadAndThenForTheKeysSayingEachThingOnce() {
-        Assertions.assertEquals(new Step.Say("off-road"), request.next(Refusal.OFF_ROAD, true));
+        Assertions.assertEquals(new Step.Say(AutopilotRequest.Waiting.FOR_ROAD), request.next(Refusal.OFF_ROAD, true));
         Assertions.assertEquals(new Step.Wait(), request.next(Refusal.OFF_ROAD, true));
         Assertions.assertEquals(new Step.Wait(), request.next(Refusal.OFF_ROAD, true));
-        Assertions.assertEquals(new Step.Say("let-go"), request.next(null, true));
+        Assertions.assertEquals(new Step.Say(AutopilotRequest.Waiting.FOR_KEYS), request.next(null, true));
         Assertions.assertEquals(new Step.Wait(), request.next(null, true));
         Assertions.assertEquals(new Step.Start(), request.next(null, false));
     }

@@ -299,7 +299,7 @@ drive/                       pure Java, no Bukkit imports
 └── bukkit/
     ├── RoadNetworks         the networks by world; loads and reloads files
     ├── DriveGuide           one per driving session; the driving counterpart of WalkGuide
-    ├── DriveLabel           turn and distances to the label's text, from lang.yml
+    ├── DriveLabel           turn and distances to the label's text, from messages.yml
     └── VehiclesBridge       the only class that uses vehicles-api
 ```
 
@@ -310,7 +310,7 @@ drive/                       pure Java, no Bukkit imports
 - `Session`: holds a `DriveGuide` beside the `WalkGuide`.
 - `TrailRenderer`: takes a list of points and a length, so both guides can use it.
 - `ParticleStyle`: gains a forced variant of `spawn`.
-- `DirectionsPlugin`, `ConfigLoader`, `config.yml`, `lang.yml`, `paper-plugin.yml`,
+- `DirectionsPlugin`, `ConfigLoader`, `config.yml`, `messages.yml`, `paper-plugin.yml`,
   `build.gradle.kts`, `README.md`.
 
 JSON is read with Gson, which Paper provides, so the jar gains no library.
@@ -332,8 +332,8 @@ A value out of range is reported at load and its default is used, as for `walkin
 numbers in this document are constants in the code: each one depends on the others, and nobody has asked
 to change them.
 
-All text is in `lang.yml` under `driving:`: one key for each kind of turn, plus `continue`, `turn-now`,
-`head-to-road`, the four sides for the end of a route, `up`, `down`, `no-route` and the label's layout. Servers that already have a `lang.yml`
+All text is in `messages.yml` under `driving:`: one key for each kind of turn, plus `continue`, `turn-now`,
+`head-to-road`, the four sides for the end of a route, `up`, `down`, `no-route` and the label's layout. Servers that already have a `messages.yml`
 need no change, because missing keys come from the bundled file.
 
 `/directions debug walk` gains one line: the roads loaded in the player's world, and the slowest route

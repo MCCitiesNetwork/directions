@@ -1,6 +1,7 @@
 package com.minecraftcitiesnetwork.directions.walk.bukkit;
 
-import com.minecraftcitiesnetwork.directions.i18n.LangService;
+import com.minecraftcitiesnetwork.directions.i18n.MessageKeys;
+import com.minecraftcitiesnetwork.directions.i18n.StatLine;
 import com.minecraftcitiesnetwork.directions.walk.ColumnChunk;
 import com.minecraftcitiesnetwork.directions.walk.ColumnDecoder;
 import com.minecraftcitiesnetwork.directions.walk.ColumnStore;
@@ -17,6 +18,7 @@ import com.minecraftcitiesnetwork.directions.walk.coarse.CoarseGraph;
 import com.minecraftcitiesnetwork.directions.walk.coarse.Component;
 import com.minecraftcitiesnetwork.directions.walk.coarse.ComponentCache;
 import com.minecraftcitiesnetwork.directions.walk.coarse.RegionHeaders;
+import com.minecraftcitiesnetwork.pluginInfrastructure.configurate.MessageContainer;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.ChunkSnapshot;
@@ -31,6 +33,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
@@ -43,18 +46,16 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Queue;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentLinkedQueue;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.RejectedExecutionException;
-import java.util.concurrent.TimeUnit;
+import java.util.concurrent.Executor;
 import java.util.logging.Level;
 import java.util.stream.Stream;
 
 /**
  * Builds the coarse graph of a whole world in the background: every chunk that exists in the
  * world's region files is loaded (never generated), snapshotted on the main thread, and decoded
- * and linked on a builder-owned thread. One build at a time. Main thread unless a method says
+ * and linked on the builder thread. One build at a time. Main thread unless a method says
  * otherwise.
  */
 public final class CoarseBuilder {
@@ -62,8 +63,6 @@ public final class CoarseBuilder {
     private static final int BUILD_STORE_CHUNKS = 4096;
     private static final int SAVE_EVERY_CHUNKS = 2000;
     private static final long STOP_WAIT_SECONDS = 10;
-
-    public enum StartResult { STARTED, RESUMED, ALREADY_RUNNING, LOADING, DISABLED, NO_CHUNKS }
 
     /** A region file's chunks still to build, as local indices (row * 32 + column), in row order. */
     private record Region(int x, int z, short @NotNull [] chunks) {
@@ -98,17 +97,30 @@ public final class CoarseBuilder {
 
     private final JavaPlugin plugin;
     private final CoarseGraphs graphs;
-    private final LangService lang;
+    private final MessageContainer messages;
+    private final Executor files;
+    private final Executor builder;
+    private final Executor mainThread;
     private final MaterialKinds kinds = new MaterialKinds();
     private WalkRules rules = new WalkRules(WalkSettings.DEFAULTS.walker());
     private int chunksPerTick = WalkSettings.CoarseSettings.DEFAULTS.buildChunksPerTick();
     private boolean enabled = WalkSettings.CoarseSettings.DEFAULTS.enabled();
     private @Nullable Build build;
+    /** Set while the region files of the next build are being read. Another, or null, means it was stopped. */
+    private @Nullable Object planning;
 
-    public CoarseBuilder(@NotNull JavaPlugin plugin, @NotNull CoarseGraphs graphs, @NotNull LangService lang) {
+    /**
+     * @param files   reads the region files
+     * @param builder one thread, for the chunks of a build
+     */
+    public CoarseBuilder(@NotNull JavaPlugin plugin, @NotNull CoarseGraphs graphs, @NotNull MessageContainer messages,
+            @NotNull Executor files, @NotNull Executor builder, @NotNull Executor mainThread) {
         this.plugin = plugin;
         this.graphs = graphs;
-        this.lang = lang;
+        this.messages = messages;
+        this.files = files;
+        this.builder = builder;
+        this.mainThread = mainThread;
     }
 
     /**
@@ -126,32 +138,47 @@ public final class CoarseBuilder {
     }
 
     /**
-     * Starts building the world, or resumes from its saved progress. Reads every region file header
-     * of the world first, so the chunk count is known when this returns. Nothing changes when they
-     * cannot be listed.
+     * Starts building the world, or resumes from its saved progress. Reads every region file header of the
+     * world first, on another thread, so the chunk count is known when the future completes. Nothing changes
+     * when they cannot be listed. The future never fails.
      */
-    public @NotNull StartResult start(@NotNull World world, @NotNull CommandSender requester) {
+    public @NotNull CompletableFuture<BuildStart> start(@NotNull World world, @NotNull CommandSender requester) {
         if (!enabled) {
-            return StartResult.DISABLED;
+            return CompletableFuture.completedFuture(new BuildStart.Disabled());
         }
-        if (build != null) {
-            return StartResult.ALREADY_RUNNING;
+        if (build != null || planning != null) {
+            return CompletableFuture.completedFuture(new BuildStart.AlreadyRunning());
         }
         UUID id = world.getUID();
         if (graphs.loading(id)) {
-            return StartResult.LOADING;
+            return CompletableFuture.completedFuture(new BuildStart.Loading());
         }
         BuildProgress saved = graphs.progress(id);
         boolean resume = !saved.equals(BuildProgress.NONE) && !saved.done();
         BuildProgress from = resume ? saved : BuildProgress.NONE;
-        Plan plan;
-        try {
-            plan = plan(world, from);
-        } catch (IOException e) {
-            plugin.getLogger().log(Level.WARNING, "Could not list the region files of " + world.getName(), e);
-            return StartResult.NO_CHUNKS;
+        // Every world has a folder of its own, the Nether and the End too.
+        Path folder = world.getWorldFolder().toPath().resolve("region");
+        Object mine = new Object();
+        planning = mine;
+        return CompletableFuture.supplyAsync(() -> plan(folder, from), files)
+                .thenApplyAsync(plan -> begin(world, requester, plan, resume, mine), mainThread)
+                .exceptionallyAsync(error -> {
+                    plugin.getLogger().log(Level.WARNING, "Could not start the coarse graph build of " + world.getName(), error);
+                    if (planning == mine) {
+                        planning = null;
+                    }
+                    return new BuildStart.NoChunks();
+                }, mainThread);
+    }
+
+    private @NotNull BuildStart begin(@NotNull World world, @NotNull CommandSender requester, @NotNull Plan plan,
+            boolean resume, @NotNull Object mine) {
+        if (planning != mine) {
+            return new BuildStart.Stopped();
         }
-        if (!resume && saved.done()) {
+        planning = null;
+        UUID id = world.getUID();
+        if (!resume && graphs.progress(id).done()) {
             // A finished build is started over from the beginning: a full rebuild.
             graphs.setProgress(id, BuildProgress.NONE);
         }
@@ -161,12 +188,7 @@ public final class CoarseBuilder {
         started.timer = Bukkit.getScheduler().runTaskTimer(plugin, started::tick, 1L, 1L);
         plugin.getLogger().info((resume ? "Resuming" : "Starting") + " the coarse graph build of " + world.getName()
                 + ": " + started.total + " chunks in " + started.regions.size() + " region files");
-        return resume ? StartResult.RESUMED : StartResult.STARTED;
-    }
-
-    /** Chunks the running build set out to do (what was left when it started or resumed); 0 when none runs. */
-    public int total() {
-        return build == null ? 0 : build.total;
+        return resume ? new BuildStart.Resumed(started.total) : new BuildStart.Started(started.total);
     }
 
     /**
@@ -174,6 +196,10 @@ public final class CoarseBuilder {
      * progress is saved. False when no build is running.
      */
     public boolean stop() {
+        if (planning != null) {
+            planning = null;
+            return true;
+        }
         Build running = build;
         if (running == null) {
             return false;
@@ -196,21 +222,17 @@ public final class CoarseBuilder {
         return build != null;
     }
 
-    public @NotNull List<String> describe() {
-        Build running = build;
-        if (running == null) {
-            return List.of("Build: none running");
-        }
-        return List.of(running.describe());
+    public @NotNull StatLine describe() {
+        return build == null ? new StatLine(MessageKeys.DEBUG_BUILD_NONE, Map.of()) : build.describe();
     }
 
-    /** The region files of the world with the chunks still to do, in build order. Unreadable files are skipped. */
-    private @NotNull Plan plan(@NotNull World world, @NotNull BuildProgress from) throws IOException {
-        // Every world has a folder of its own, the Nether and the End too.
-        Path folder = world.getWorldFolder().toPath().resolve("region");
+    /** The region files of the world with the chunks still to do, in build order. Unreadable files are skipped. Files thread. */
+    private @NotNull Plan plan(@NotNull Path folder, @NotNull BuildProgress from) {
         List<Path> files;
         try (Stream<Path> listing = Files.list(folder)) {
             files = listing.filter(p -> RegionHeaders.regionOf(String.valueOf(p.getFileName())) != null).toList();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
         }
         List<Region> regions = new ArrayList<>();
         Map<ChunkPos, BitSet> builtBefore = new HashMap<>();
@@ -264,11 +286,6 @@ public final class CoarseBuilder {
         final WalkRules buildRules = rules;
         final long startedNanos = System.nanoTime();
         final BuildRows rows = new BuildRows();
-        final ExecutorService executor = Executors.newSingleThreadExecutor(r -> {
-            Thread t = new Thread(r, "Directions-CoarseBuild");
-            t.setDaemon(true);
-            return t;
-        });
         /** Any thread: chunks the builder thread has finished, for the main thread to count. */
         final Queue<Finished> finished = new ConcurrentLinkedQueue<>();
         /**
@@ -379,7 +396,7 @@ public final class CoarseBuilder {
                     return;
                 }
                 try {
-                    Bukkit.getScheduler().runTask(plugin, () -> arrived(chunk, warm, loaded, error));
+                    mainThread.execute(() -> arrived(chunk, warm, loaded, error));
                 } catch (IllegalPluginAccessException disabled) {
                     // The plugin is disabling; the build has been stopped.
                 }
@@ -413,15 +430,11 @@ public final class CoarseBuilder {
             ChunkSnapshot snapshot = loaded.getChunkSnapshot(false, false, false);
             int minY = world.getMinHeight();
             int maxY = world.getMaxHeight();
-            try {
-                if (warm) {
-                    executor.execute(() -> warmUp(chunk, snapshot, minY, maxY));
-                } else {
-                    CoarseGraph graph = graphs.graphOrCreate(worldId);
-                    executor.execute(() -> link(chunk, snapshot, minY, maxY, graph));
-                }
-            } catch (RejectedExecutionException stopped) {
-                // Only after the build ended; nothing counts any more.
+            if (warm) {
+                builder.execute(() -> warmUp(chunk, snapshot, minY, maxY));
+            } else {
+                CoarseGraph graph = graphs.graphOrCreate(worldId);
+                builder.execute(() -> link(chunk, snapshot, minY, maxY, graph));
             }
             if (warm) {
                 // The builder thread runs tasks in order, so chunks requested from now on decode after this one.
@@ -535,10 +548,9 @@ public final class CoarseBuilder {
             boolean present = requester instanceof ConsoleCommandSender
                     || (requester instanceof Player player && player.isOnline());
             if (present) {
-                lang.send(requester, "walk.build-done",
-                        lang.placeholderRaw("prefix", lang.raw("prefix")),
-                        lang.placeholder("world", worldName),
-                        lang.placeholder("chunks", String.valueOf(done)));
+                requester.sendMessage(messages.messageFor(MessageKeys.WALK_BUILD_DONE,
+                        MessageContainer.value("world", worldName),
+                        MessageContainer.value("chunks", String.valueOf(done))));
             }
         }
 
@@ -548,13 +560,8 @@ public final class CoarseBuilder {
                 timer.cancel();
                 timer = null;
             }
-            executor.shutdown();
-            try {
-                if (!executor.awaitTermination(STOP_WAIT_SECONDS, TimeUnit.SECONDS)) {
-                    plugin.getLogger().warning("Coarse graph build chunks did not finish within " + STOP_WAIT_SECONDS + " seconds");
-                }
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
+            if (!SerialWork.drain(builder, STOP_WAIT_SECONDS)) {
+                plugin.getLogger().warning("Coarse graph build chunks did not finish within " + STOP_WAIT_SECONDS + " seconds");
             }
         }
 
@@ -562,13 +569,12 @@ public final class CoarseBuilder {
             return (System.nanoTime() - startedNanos) / 1_000_000_000L;
         }
 
-        @NotNull String describe() {
-            double seconds = Math.max(1e-3, (System.nanoTime() - startedNanos) / 1e9);
-            double rate = done / seconds;
-            String minutesLeft = rate > 0 ? String.valueOf(Math.round((total - done) / rate / 60)) : "?";
-            return "Build " + worldName + ": " + done + "/" + total + " chunks, "
-                    + String.format(Locale.ROOT, "%.1f", rate) + "/s, about " + minutesLeft + " min left, "
-                    + skipped + " skipped";
+        @NotNull StatLine describe() {
+            double rate = done / Math.max(1e-3, (System.nanoTime() - startedNanos) / 1e9);
+            return new StatLine(MessageKeys.DEBUG_BUILD, Map.of("world", worldName, "done", String.valueOf(done),
+                    "total", String.valueOf(total), "rate", String.format(Locale.ROOT, "%.1f", rate),
+                    "minutes", rate > 0 ? String.valueOf(Math.round((total - done) / rate / 60)) : "?",
+                    "skipped", String.valueOf(skipped)));
         }
     }
 }

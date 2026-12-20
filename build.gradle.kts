@@ -26,6 +26,7 @@ dependencies {
     compileOnly(libs.packetevents) { exclude(group = "net.kyori") }
     compileOnly(libs.floodgate.api)
     implementation(libs.configurate.yaml)
+    implementation(libs.plugin.infrastructure)
     // Tests compile against it too: some read Adventure text.
     testImplementation(libs.paper.api)
 }

@@ -24,21 +24,24 @@ dependencies:
       join-classpath: true
 
 permissions:
-  directions.use:
-    description: Use the /directions command
+  directions.command.directions:
+    description: Find the way by bus and train with /directions.
     default: true
-  directions.reload:
-    description: Reload directions config
+  directions.command.reload:
+    description: Read the config files again with /directions reload.
     default: op
-  directions.debug:
-    description: Use /directions debug walk
+  directions.command.debug:
+    description: See search statistics with /directions debug walk.
     default: op
-  gps.use:
-    description: Use the /gps command
+  directions.command.walk.build:
+    description: Build a world's walking graph with /directions walk build.
+    default: op
+  directions.command.gps:
+    description: Go straight to a region with /gps.
     default: true
-  gps.autopilot:
-    description: Use /gps auto in a vehicle that allows it
+  directions.command.gps.auto:
+    description: Have a vehicle that allows it drive itself with /gps auto.
     default: true
-  compass.use:
-    description: Use the /compass command
+  directions.command.compass:
+    description: Go to coordinates with /compass.
     default: true

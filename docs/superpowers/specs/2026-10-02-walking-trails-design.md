@@ -354,7 +354,7 @@ walking-paths:
 Invalid values are reported at load, and the key falls back to its default. `enabled: false` disables
 guides, the cache, the search pool and the event listeners entirely.
 
-New lang keys: `walk.no-route`. New command: `/directions debug walk` (permission `directions.debug`)
+New messages: `walk.no-route`. New command: `/directions debug walk` (permission `directions.command.debug`)
 prints searches per second, p50/p95 search time, result counts by status, cache size and hit rate, and the
 worst main-thread capture time per tick over the last minute.
 

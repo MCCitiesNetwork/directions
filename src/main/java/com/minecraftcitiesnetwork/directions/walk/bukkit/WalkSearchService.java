@@ -30,25 +30,21 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.logging.Level;
 
 /**
- * The façade navigation uses for walking routes: owns the two search threads, the chunk cache and
- * the stats. One instance per config load.
+ * The façade navigation uses for walking routes: owns the chunk cache and the stats. One instance per config load.
  */
 public final class WalkSearchService {
-    private static final int THREADS = 2;
-
     private final JavaPlugin plugin;
     private final WalkSettings settings;
     private final CoarseGraphs graphs;
-    private final ExecutorService executor;
+    private final Executor executor;
     /** Live graph updates, apart from the search threads and below them in priority. */
-    private final ExecutorService linkExecutor;
+    private final Executor linkExecutor;
+    private final Executor mainThread;
     /** Per world: components of recently linked chunks, so a neighbour is not flooded once per side. */
     private final Map<UUID, ComponentCache> componentCaches = new ConcurrentHashMap<>();
     private final WalkStats stats = new WalkStats(System::currentTimeMillis);
@@ -59,24 +55,20 @@ public final class WalkSearchService {
     private final GuidedSearch search;
     private volatile boolean running;
 
-    public WalkSearchService(@NotNull JavaPlugin plugin, @NotNull WalkSettings settings, @NotNull CoarseGraphs graphs) {
+    /**
+     * @param executor     runs the searches
+     * @param linkExecutor one thread, for the graph updates
+     */
+    public WalkSearchService(@NotNull JavaPlugin plugin, @NotNull WalkSettings settings, @NotNull CoarseGraphs graphs,
+            @NotNull Executor executor, @NotNull Executor linkExecutor, @NotNull Executor mainThread) {
         this.plugin = plugin;
         this.settings = settings;
         this.graphs = graphs;
-        AtomicInteger threadNumber = new AtomicInteger();
-        this.executor = Executors.newFixedThreadPool(THREADS, r -> {
-            Thread t = new Thread(r, "Directions-Walk-" + threadNumber.incrementAndGet());
-            t.setDaemon(true);
-            return t;
-        });
-        this.linkExecutor = Executors.newSingleThreadExecutor(r -> {
-            Thread t = new Thread(r, "Directions-CoarseLink");
-            t.setDaemon(true);
-            t.setPriority(Thread.MIN_PRIORITY);
-            return t;
-        });
+        this.executor = executor;
+        this.linkExecutor = linkExecutor;
+        this.mainThread = mainThread;
         this.store = new ColumnStore(settings.cacheMaxChunks(), System::currentTimeMillis);
-        this.cache = new ChunkColumnCache(plugin, store, new MaterialKinds(), executor, settings, stats,
+        this.cache = new ChunkColumnCache(plugin, store, new MaterialKinds(), executor, mainThread, settings, stats,
                 this::captured);
         this.listener = new ChunkChangeListener(cache);
         this.rules = new WalkRules(settings.walker());
@@ -89,12 +81,11 @@ public final class WalkSearchService {
         Bukkit.getPluginManager().registerEvents(listener, plugin);
     }
 
+    /** What is queued on the shared threads still runs, but finds this stopped and does nothing. */
     public void shutdown() {
         running = false;
         HandlerList.unregisterAll(listener);
         cache.stop();
-        executor.shutdownNow();
-        linkExecutor.shutdownNow();
     }
 
     public @NotNull WalkSettings settings() {
@@ -132,6 +123,10 @@ public final class WalkSearchService {
         Window window = Window.around((int) Math.floor(x), (int) Math.floor(z), radius);
         CoarseGraph graph = settings.coarse().enabled() ? graphs.graphForPlanning(worldId) : null;
         cache.capture(world, window).thenRunAsync(() -> {
+            if (!running) {
+                toMain(() -> result.complete(SearchResult.failed(SearchResult.Status.NO_ROUTE, 0, 0)));
+                return;
+            }
             long budget = settings.timeBudgetMillis() * 1_000_000L;
             // GuidedSearch gives every phase its own deadline of the budget; this one is not read.
             SearchRequest request = new SearchRequest(x, y, z, goal, window, routeEnd, settings.maxExpansions(),
@@ -204,6 +199,9 @@ public final class WalkSearchService {
     /** Link thread. */
     private void link(@NotNull CoarseGraph graph, @NotNull ComponentCache cache, @NotNull UUID world, int chunkX,
             int chunkZ) {
+        if (!running) {
+            return;
+        }
         try {
             Terrain terrain = store.terrain(world);
             ChunkEdges.Linked linked;
@@ -226,7 +224,7 @@ public final class WalkSearchService {
 
     private void toMain(@NotNull Runnable task) {
         if (plugin.isEnabled()) {
-            Bukkit.getScheduler().runTask(plugin, task);
+            mainThread.execute(task);
         }
     }
 }

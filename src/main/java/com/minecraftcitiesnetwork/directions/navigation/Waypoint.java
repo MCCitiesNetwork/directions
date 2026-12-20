@@ -1,30 +1,35 @@
 package com.minecraftcitiesnetwork.directions.navigation;
 
-import com.minecraftcitiesnetwork.directions.config.ConfigLoader;
 import org.bukkit.Location;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.Locale;
+
 public sealed interface Waypoint permits Waypoint.Region, Waypoint.Coordinates {
 
-    @NotNull String displayLabel(@NotNull ConfigLoader.LoadedData loadedData);
+    /** The command that leads straight to it. */
+    @NotNull String command();
 
     record Region(@NotNull String id) implements Waypoint {
         @Override
-        public @NotNull String displayLabel(@NotNull ConfigLoader.LoadedData loadedData) {
-            if (loadedData.stopsById().containsKey(id)) {
-                return loadedData.displayStop(id);
-            }
-            return id;
+        public @NotNull String command() {
+            return "/gps " + id;
         }
     }
 
     record Coordinates(double x, double y, double z, boolean includeY) implements Waypoint {
         @Override
-        public @NotNull String displayLabel(@NotNull ConfigLoader.LoadedData loadedData) {
-            if (includeY) {
-                return format(x) + ", " + format(y) + ", " + format(z);
-            }
-            return format(x) + ", " + format(z);
+        public @NotNull String command() {
+            return "/compass " + joined(" ");
+        }
+
+        /** As a player reads it. */
+        public @NotNull String text() {
+            return joined(", ");
+        }
+
+        private @NotNull String joined(@NotNull String separator) {
+            return format(x) + separator + (includeY ? format(y) + separator : "") + format(z);
         }
 
         public boolean isWithinRadius(@NotNull Location from, double radius) {
@@ -57,7 +62,7 @@ public sealed interface Waypoint permits Waypoint.Region, Waypoint.Coordinates {
             if (Math.rint(value) == value) {
                 return String.valueOf((long) value);
             }
-            return String.format("%.1f", value);
+            return String.format(Locale.ROOT, "%.1f", value);
         }
     }
 }

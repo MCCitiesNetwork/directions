@@ -1,11 +1,17 @@
 package com.minecraftcitiesnetwork.directions.walk;
 
+import com.minecraftcitiesnetwork.directions.i18n.TestMessages;
+import java.util.List;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 import java.util.concurrent.atomic.AtomicLong;
 
 class WalkStatsTest {
+    private static List<String> described(WalkStats stats, int cachedChunks) {
+        return stats.describe(cachedChunks).stream().map(TestMessages::text).toList();
+    }
+
 
     @Test
     void percentilesOverRecordedSearches() {
@@ -51,7 +57,7 @@ class WalkStatsTest {
         stats.cacheHit();
         stats.cacheMiss();
         Assertions.assertEquals(0.75, stats.hitRate(), 1e-9);
-        Assertions.assertTrue(stats.describe(812).stream().anyMatch(line -> line.contains("812 chunks") && line.contains("75%")));
+        Assertions.assertTrue(described(stats, 812).stream().anyMatch(line -> line.contains("812 chunks") && line.contains("75%")));
     }
 
     @Test
@@ -59,7 +65,7 @@ class WalkStatsTest {
         WalkStats stats = new WalkStats(() -> 0L);
         stats.record(new SearchResult(SearchResult.Status.PARTIAL, null, 0.0, 0, 1, true));
         stats.record(SearchResult.failed(SearchResult.Status.NO_ROUTE, 0, 1));
-        Assertions.assertTrue(stats.describe(0).contains("Coarse: 1 guided, 0 fell back"));
+        Assertions.assertTrue(described(stats, 0).contains("Coarse: 1 guided, 0 fell back"));
     }
 
     @Test
@@ -68,8 +74,8 @@ class WalkStatsTest {
         for (int ms = 1; ms <= 20; ms++) {
             stats.recordCoarse(ms * 1_000_000L);
         }
-        Assertions.assertTrue(stats.describe(0).contains("Coarse search: p50 10.0 ms, p95 19.0 ms (last 20)"),
-                stats.describe(0).toString());
+        Assertions.assertTrue(described(stats, 0).contains("Coarse search: p50 10.0 ms, p95 19.0 ms (last 20)"),
+                described(stats, 0).toString());
     }
 
     @Test
@@ -77,6 +83,6 @@ class WalkStatsTest {
         WalkStats stats = new WalkStats(() -> 0L);
         stats.recordFallback();
         stats.recordFallback();
-        Assertions.assertTrue(stats.describe(0).contains("Coarse: 0 guided, 2 fell back"));
+        Assertions.assertTrue(described(stats, 0).contains("Coarse: 0 guided, 2 fell back"));
     }
 }

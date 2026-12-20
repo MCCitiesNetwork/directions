@@ -16,8 +16,8 @@ public final class AutopilotRequest {
         record Wait() implements Step {
         }
 
-        /** Keep waiting, and tell the driver what for: a key under {@code driving.autopilot.waiting}. */
-        record Say(@NotNull String key) implements Step {
+        /** Keep waiting, and tell the driver what for. */
+        record Say(@NotNull Waiting what) implements Step {
         }
 
         /** Waiting would not help. */
@@ -25,9 +25,14 @@ public final class AutopilotRequest {
         }
     }
 
+    /** What it waits for: a route, being on it, or the driver letting go of the keys. */
+    public enum Waiting {
+        FOR_ROUTE, FOR_ROAD, FOR_KEYS
+    }
+
     private static final Set<Refusal> PASSING = Set.of(Refusal.NO_ROUTE, Refusal.OFF_ROAD);
 
-    private final Set<String> said = new HashSet<>();
+    private final Set<Waiting> said = new HashSet<>();
 
     /**
      * @param refusal why it cannot start now, or null when it can
@@ -40,7 +45,8 @@ public final class AutopilotRequest {
         if (refusal != null && !PASSING.contains(refusal)) {
             return new Step.Refuse(refusal);
         }
-        String reason = refusal == null ? "let-go" : DriveAutopilot.key(refusal);
+        Waiting reason = refusal == null ? Waiting.FOR_KEYS
+                : refusal == Refusal.NO_ROUTE ? Waiting.FOR_ROUTE : Waiting.FOR_ROAD;
         return said.add(reason) ? new Step.Say(reason) : new Step.Wait();
     }
 }

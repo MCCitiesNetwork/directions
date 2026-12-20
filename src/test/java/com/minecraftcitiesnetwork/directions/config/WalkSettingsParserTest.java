@@ -3,26 +3,38 @@ package com.minecraftcitiesnetwork.directions.config;
 import com.minecraftcitiesnetwork.directions.walk.WalkSettings;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.spongepowered.configurate.ConfigurateException;
 
+import java.io.BufferedReader;
+import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.List;
 
 class WalkSettingsParserTest {
+    private static MainSettings.WalkingPaths section(String yaml) {
+        try {
+            return ConfigFiles.yaml().source(() -> new BufferedReader(new StringReader(yaml))).build().load()
+                    .get(MainSettings.WalkingPaths.class);
+        } catch (ConfigurateException e) {
+            throw new IllegalStateException(e);
+        }
+    }
 
     @Test
     void defaultSectionParsesToTheDefaultsWithoutWarnings() {
         List<String> warnings = new ArrayList<>();
-        WalkSettings settings = WalkSettingsParser.parse(new ConfigLoader.WalkingPathsSection(), warnings::add);
+        WalkSettings settings = WalkSettingsParser.parse(MainSettings.WalkingPaths.DEFAULTS, warnings::add);
         Assertions.assertEquals(WalkSettings.DEFAULTS, settings);
         Assertions.assertTrue(warnings.isEmpty(), warnings.toString());
     }
 
     @Test
     void outOfRangeValuesFallBackWithAWarningEach() {
-        ConfigLoader.WalkingPathsSection section = new ConfigLoader.WalkingPathsSection();
-        section.windowRadius = 5000;
-        section.waterCost = 0.5;
-        section.maxDrop = 9;
+        MainSettings.WalkingPaths section = section("""
+                window-radius: 5000
+                water-cost: 0.5
+                max-drop: 9
+                """);
         List<String> warnings = new ArrayList<>();
         WalkSettings settings = WalkSettingsParser.parse(section, warnings::add);
         Assertions.assertEquals(80, settings.windowRadius());
@@ -34,16 +46,18 @@ class WalkSettingsParserTest {
 
     @Test
     void disabledIsKept() {
-        ConfigLoader.WalkingPathsSection section = new ConfigLoader.WalkingPathsSection();
-        section.enabled = false;
+        MainSettings.WalkingPaths section = section("""
+                enabled: false
+                """);
         Assertions.assertFalse(WalkSettingsParser.parse(section, w -> { }).enabled());
     }
 
     @Test
     void missingParticleFallsBackToTheDefault() {
-        ConfigLoader.WalkingPathsSection section = new ConfigLoader.WalkingPathsSection();
-        section.particles.trail = null;
-        section.particles.pulse.type = " ";
+        MainSettings.WalkingPaths section = section("""
+                particles:
+                  pulse: { type: " " }
+                """);
         WalkSettings settings = WalkSettingsParser.parse(section, w -> { });
         Assertions.assertEquals(WalkSettings.DEFAULTS.trailParticle(), settings.trailParticle());
         Assertions.assertEquals(WalkSettings.DEFAULTS.pulseParticle(), settings.pulseParticle());
@@ -60,15 +74,17 @@ class WalkSettingsParserTest {
     @Test
     void coarseDefaultsApply() {
         List<String> warnings = new ArrayList<>();
-        WalkSettings settings = WalkSettingsParser.parse(new ConfigLoader.WalkingPathsSection(), warnings::add);
+        WalkSettings settings = WalkSettingsParser.parse(MainSettings.WalkingPaths.DEFAULTS, warnings::add);
         Assertions.assertEquals(WalkSettings.CoarseSettings.DEFAULTS, settings.coarse());
         Assertions.assertTrue(warnings.isEmpty(), warnings.toString());
     }
 
     @Test
     void coarseBuildRateOutOfRangeFallsBack() {
-        ConfigLoader.WalkingPathsSection section = new ConfigLoader.WalkingPathsSection();
-        section.coarse.buildChunksPerTick = 0;
+        MainSettings.WalkingPaths section = section("""
+                coarse:
+                  build-chunks-per-tick: 0
+                """);
         List<String> warnings = new ArrayList<>();
         WalkSettings settings = WalkSettingsParser.parse(section, warnings::add);
         Assertions.assertEquals(4, settings.coarse().buildChunksPerTick());
@@ -78,8 +94,10 @@ class WalkSettingsParserTest {
 
     @Test
     void coarseExpansionsOutOfRangeFallsBack() {
-        ConfigLoader.WalkingPathsSection section = new ConfigLoader.WalkingPathsSection();
-        section.coarse.maxExpansions = 10;
+        MainSettings.WalkingPaths section = section("""
+                coarse:
+                  max-expansions: 10
+                """);
         List<String> warnings = new ArrayList<>();
         WalkSettings settings = WalkSettingsParser.parse(section, warnings::add);
         Assertions.assertEquals(50_000, settings.coarse().maxExpansions());

@@ -10,18 +10,17 @@ public final class DriveSettingsParser {
     private DriveSettingsParser() {
     }
 
-    public static @NotNull DriveSettings parse(ConfigLoader.@NotNull DrivingSection section,
+    public static @NotNull DriveSettings parse(MainSettings.@NotNull Driving section,
             @NotNull Consumer<String> warn) {
         DriveSettings defaults = DriveSettings.DEFAULTS;
-        ConfigLoader.DriveParticlesSection particles =
-                section.particles == null ? new ConfigLoader.DriveParticlesSection() : section.particles;
+        MainSettings.DrivingParticles particles = section.particles();
         return new DriveSettings(
-                section.enabled,
-                intIn(warn, "turn-warning-seconds", section.turnWarningSeconds, 2, 15, defaults.turnWarningSeconds()),
-                intIn(warn, "trail-seconds", section.trailSeconds, 1, 10, defaults.trailSeconds()),
-                section.chat,
-                WalkSettingsParser.particle(particles.trail, defaults.trailParticle()),
-                WalkSettingsParser.particle(particles.turn, defaults.turnParticle()));
+                section.enabled(),
+                intIn(warn, "turn-warning-seconds", section.turnWarningSeconds(), 2, 15, defaults.turnWarningSeconds()),
+                intIn(warn, "trail-seconds", section.trailSeconds(), 1, 10, defaults.trailSeconds()),
+                section.chat(),
+                WalkSettingsParser.particle(particles.trail(), defaults.trailParticle()),
+                WalkSettingsParser.particle(particles.turn(), defaults.turnParticle()));
     }
 
     private static int intIn(@NotNull Consumer<String> warn, @NotNull String key, int value, int min, int max,

@@ -5,7 +5,6 @@ import com.minecraftcitiesnetwork.directions.walk.Goal;
 import com.minecraftcitiesnetwork.directions.drive.AutopilotRequest;
 import com.minecraftcitiesnetwork.directions.drive.DriveCues;
 import net.kyori.adventure.text.Component;
-import com.minecraftcitiesnetwork.directions.DirectionsPlugin;
 import com.minecraftcitiesnetwork.directions.drive.TravelMode;
 import com.minecraftcitiesnetwork.directions.drive.bukkit.DriveGuide;
 import com.minecraftcitiesnetwork.directions.walk.bukkit.WalkGuide;
@@ -19,7 +18,6 @@ import java.util.List;
 import java.util.UUID;
 
 final class Session implements SessionView {
-    private final DirectionsPlugin plugin;
     private final UUID playerId;
     private final List<Leg> legs;
     private int index;
@@ -42,9 +40,8 @@ final class Session implements SessionView {
     private final DriveCues cues = new DriveCues();
     private @Nullable AutopilotRequest autopilotRequest;
 
-    Session(@NotNull DirectionsPlugin plugin, @NotNull UUID playerId, @NotNull List<Leg> legs, int index,
+    Session(@NotNull UUID playerId, @NotNull List<Leg> legs, int index,
             @NotNull List<ItemDisplay> arrowBlocks, boolean gps) {
-        this.plugin = plugin;
         this.playerId = playerId;
         this.legs = List.copyOf(legs);
         this.index = index;
@@ -59,10 +56,6 @@ final class Session implements SessionView {
 
     @NotNull UUID playerId() {
         return playerId;
-    }
-
-    @NotNull DirectionsPlugin plugin() {
-        return plugin;
     }
 
     @NotNull List<ItemDisplay> arrowBlocks() {

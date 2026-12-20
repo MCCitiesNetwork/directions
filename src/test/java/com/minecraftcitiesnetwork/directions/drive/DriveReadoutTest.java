@@ -9,7 +9,10 @@ import org.junit.jupiter.params.provider.CsvSource;
 class DriveReadoutTest {
     @ParameterizedTest
     @CsvSource({"3.4, 3m", "9.4, 9m", "14, 10m", "116, 120m", "994, 990m", "996, 1.0km", "1449, 1.4km", "12340, 12.3km"})
-    void distancesAreRoundedForReading(double blocks, String text) { Assertions.assertEquals(text, Distances.text(blocks)); }
+    void distancesAreRoundedForReading(double blocks, String text) { 
+        Distances.Rounded rounded = Distances.round(blocks);
+        Assertions.assertEquals(text, rounded.amount() + (rounded.kilometres() ? "km" : "m"));
+    }
 
     @Test
     void theSideIsTheOneThePlayerSees() {

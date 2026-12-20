@@ -47,7 +47,7 @@ autopilot:
 The master switch wins even over `enabled: false`, because it is meant to turn autopilot on for all
 vehicles. A kind that does not travel on land never has autopilot; `enabled: true` on one logs a warning.
 
-A player also needs `gps.autopilot`, a Directions permission that everyone has by default.
+A player also needs `directions.command.gps.auto`, a Directions permission that everyone has by default.
 
 ## 3. What the driver sees
 

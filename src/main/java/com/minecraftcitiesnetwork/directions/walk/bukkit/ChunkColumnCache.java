@@ -53,6 +53,7 @@ public final class ChunkColumnCache {
     private final ColumnStore store;
     private final MaterialKinds kinds;
     private final Executor decoder;
+    private final Executor mainThread;
     private final WalkSettings settings;
     private final WalkStats stats;
     private final CapturedListener onCaptured;
@@ -65,12 +66,13 @@ public final class ChunkColumnCache {
     private BukkitTask task;
 
     ChunkColumnCache(@NotNull JavaPlugin plugin, @NotNull ColumnStore store, @NotNull MaterialKinds kinds,
-            @NotNull Executor decoder,
+            @NotNull Executor decoder, @NotNull Executor mainThread,
                      @NotNull WalkSettings settings, @NotNull WalkStats stats, @NotNull CapturedListener onCaptured) {
         this.plugin = plugin;
         this.store = store;
         this.kinds = kinds;
         this.decoder = decoder;
+        this.mainThread = mainThread;
         this.settings = settings;
         this.stats = stats;
         this.onCaptured = onCaptured;
@@ -222,7 +224,7 @@ public final class ChunkColumnCache {
             finish(key);
             return;
         }
-        Bukkit.getScheduler().runTask(plugin, () -> {
+        mainThread.execute(() -> {
             try {
                 World world = Bukkit.getWorld(key.world());
                 if (result != null && world != null && world.isChunkLoaded(key.x(), key.z())) {

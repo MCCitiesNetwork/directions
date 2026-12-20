@@ -1,6 +1,5 @@
 package com.minecraftcitiesnetwork.directions.drive;
 
-import java.util.Locale;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -62,11 +61,6 @@ public final class DriveAutopilot {
     public DriveAutopilot(@NotNull AutopilotVehicle vehicle, @NotNull RoadBlocks blocks) {
         this.vehicle = vehicle;
         this.blocks = blocks;
-    }
-
-    /** The name of a {@link Refusal} or a {@link Stop} in lang.yml. */
-    public static @NotNull String key(@NotNull Enum<?> reason) {
-        return reason.name().toLowerCase(Locale.ROOT).replace('_', '-');
     }
 
     /** Why it cannot drive this route from here, or null when it can. */

@@ -1,7 +1,14 @@
+# Every line players and staff read, as MiniMessage. Run /directions reload after changing one.
+# <green> something happened   <red> something did not   <yellow> a state you are in
+# <gold> the thing acted on    <white> a live value, or a command to type
+# <gray> a hint                <dark_gray> structure only
+# <prefix> is on lines that stand alone, not on rows inside a list, labels or parts of a line.
+# A message left out of this file uses the one in defaults/messages.yml.
 prefix: "<#00aaff><bold>DIRECTIONS</bold> <dark_grey>»</dark_grey> "
 
 command:
   reloaded: "<prefix><green>Directions config reloaded."
+  reload-failed: "<prefix><red>Reload failed, so nothing has changed. The console says why."
   stopped: "<prefix><green>Directions navigation stopped."
   started-header: "<prefix><white>Here is how to get to <green><destination></green>!"
   started-navigation: "<prefix><white>Navigation started to <green><destination></green>."
@@ -27,16 +34,31 @@ errors:
 
 directions:
   direct-walk: "<white>  <step>. Walk directly to <green><destination></green> <grey>(<distance> blocks <direction>)</grey>."
+  # <hint> is the line below
   walk-to-stop: "<white>  <step>. Walk to <to> <grey>(<hint>)</grey>."
+  walk-hint: "<distance> blocks <direction>"
   take-line: "<white>  <step>. Take <line> from <from> to <to>."
   walk-between-stops: "<white>  <step>. Walk from <from> to <to>."
   walk-to-destination: "<white>  <step>. Walk to <destination> from <from>."
   warn-start-fallback: "<yellow>  ⚠ No nearby starting stop found; using nearest stop."
   warn-destination-fallback: "<yellow>  ⚠ Destination has no nearby stop; using nearest stop."
   gps-fallback: "<prefix><yellow>No transit route available to <destination>. Follow the direct arrow instead."
-  switch-to-direct: "<gray>  Prefer a direct arrow? <click:run_command:'<command>'><aqua>Switch to GPS</aqua></click> <dark_gray>(<command>)</dark_gray>"
+  # Clicking it runs the command.
+  direct-arrow: "<gray>  Prefer a direct arrow? <aqua>Switch to GPS</aqua> <dark_gray>(<command>)"
+  heading:
+    north: "N"
+    north-east: "NE"
+    east: "E"
+    south-east: "SE"
+    south: "S"
+    south-west: "SW"
+    west: "W"
+    north-west: "NW"
 
 navigation:
+  # Under the arrow. <approx> is a ~ while a walking route is only partly known.
+  arrow-label: "Next: <stop><newline><approx><remaining>m"
+  gps-arrow-label: "Destination: <stop><newline><approx><remaining>m"
   next-stop: "<prefix><white>Next stop: <stop>"
   next-stop-with-line: "<prefix><white>Next stop: <stop> <gray>(<line>)</gray>"
   upcoming-next-stop: "<prefix><white>Get ready. Next stop to catch: <stop>"
@@ -46,7 +68,6 @@ navigation:
   arrived: "<prefix><green>You have arrived at <destination>."
 
 walk:
-  debug-disabled: "<prefix><yellow>Walking paths are disabled (walking-paths.enabled: false)."
   no-route: "<prefix><yellow>No walking route found nearby, follow the arrow."
   build-started: "<prefix><green>Building the walking graph of <world> (<chunks> chunks). Progress: /directions debug walk"
   build-resumed: "<prefix><green>Resuming the walking graph of <world> (<chunks> chunks left)."
@@ -59,7 +80,31 @@ walk:
   build-none: "<prefix><yellow>No walking graph build is running."
   build-loading: "<prefix><yellow>The walking graph of <world> is still loading; try again in a moment."
 
+# /directions debug walk
+debug:
+  paths-disabled: "<prefix><yellow>Walking paths are disabled (walking-paths.enabled: false)."
+  searches: "Searches: <rate>/s over the last minute"
+  search-time: "Search time: p50 <p50> ms, p95 <p95> ms (last <count>)"
+  results: "Results: complete <complete>, partial <partial>, no route <no-route>, out of time <budget>, no start <invalid-start>, not captured <uncaptured-start>"
+  chunk-cache: "Chunk cache: <chunks> chunks, hit rate <hits>%"
+  capture: "Worst capture tick (last minute): <worst> ms"
+  coarse: "Coarse: <guided> guided, <fallbacks> fell back"
+  coarse-time: "Coarse search: p50 <p50> ms, p95 <p95> ms (last <count>)"
+  graph-none: "Coarse graph <world>: no graph"
+  graph-done: "Coarse graph <world>: <nodes> nodes in <chunks> chunks, build done"
+  graph-not-started: "Coarse graph <world>: <nodes> nodes in <chunks> chunks, build not started"
+  graph-building: "Coarse graph <world>: <nodes> nodes in <chunks> chunks, build at row <row> of region <region>"
+  build-none: "Build: none running"
+  build: "Build <world>: <done>/<total> chunks, <rate>/s, about <minutes> min left, <skipped> skipped"
+  roads: "Roads in <world>: <roads>, slowest route search <slowest> ms"
+  tick-guiding: "Guiding: p50 <p50> ms, mean <mean> ms, p95 <p95> ms, worst <worst> ms a tick (<players> navigating)"
+  tick-arrow: "Arrow and label: p50 <p50> ms, mean <mean> ms, p95 <p95> ms, worst <worst> ms a tick (<players> navigating)"
+  tick-autopilot: "Autopilot: p50 <p50> ms, mean <mean> ms, p95 <p95> ms, worst <worst> ms a tick (<players> driven)"
+  heap: "Heap: used <used> MB of <max> MB"
+
 driving:
+  metres: "<amount>m"
+  kilometres: "<amount>km"
   label: "<line><newline><stop> · <left> left"
   label-end: "<line><newline><stop>"
   turn-in: "<turn> in <distance>"

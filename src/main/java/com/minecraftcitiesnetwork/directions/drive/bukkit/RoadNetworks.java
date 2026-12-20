@@ -14,6 +14,8 @@ import com.minecraftcitiesnetwork.directions.drive.DirectedRoad;
 import com.minecraftcitiesnetwork.directions.drive.RoadEnds;
 import com.minecraftcitiesnetwork.directions.drive.RoadNetwork;
 import com.minecraftcitiesnetwork.directions.drive.RoadNetworkReader;
+import com.minecraftcitiesnetwork.directions.i18n.MessageKeys;
+import com.minecraftcitiesnetwork.directions.i18n.StatLine;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -120,9 +122,10 @@ public final class RoadNetworks {
     }
 
     /** A line for {@code /directions debug walk}. */
-    public @NotNull String describe(@NotNull String world) {
+    public @NotNull StatLine describe(@NotNull String world) {
         Roads roads = in(world);
-        return String.format(Locale.ROOT, "Roads in %s: %d, slowest route search %.1f ms", world,
-                roads == null ? 0 : roads.network().roads().size(), slowest / 1e6);
+        return new StatLine(MessageKeys.DEBUG_ROADS, Map.of("world", world,
+                "roads", String.valueOf(roads == null ? 0 : roads.network().roads().size()),
+                "slowest", String.format(Locale.ROOT, "%.1f", slowest / 1e6)));
     }
 }

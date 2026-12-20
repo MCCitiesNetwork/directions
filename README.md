@@ -3,21 +3,53 @@
 Transit directions for Paper Minecraft servers, using WorldGuard regions as stops and destinations.
 
 ## Commands
-- `/directions start <region>` - start directions to a WorldGuard region
-- `/directions start at <x> <z>` - start directions to map coordinates (uses your current Y for navigation)
-- `/directions start at <x> <y> <z>` - start directions to exact coordinates
-- `/directions stop` - stops active navigation
-- `/directions reload` - reload configuration files (requires `directions.reload`)
-- `/directions debug walk` - walking and road search statistics (requires directions.debug)
+- `/directions <region>` - the way to a WorldGuard region by bus and train
+- `/directions stop` - ends the trip
+- `/directions reload` - reads the config files again. If one has a mistake, nothing changes and the console says why
+- `/directions debug walk` - walking and road search statistics
+- `/directions walk build <world>`, `/directions walk build stop` - see Whole-world routing
+- `/gps <region>` - straight to a region; `/gps auto` - autopilot; `/gps stop`
+- `/compass <x> [<y>] <z>` - straight to coordinates; `/compass transit <x> [<y>] <z>` - by bus and train; `/compass stop`
+
+## Permissions
+| Permission | Lets a player use | Default |
+|---|---|---|
+| `directions.command.directions` | `/directions <region>` | everyone |
+| `directions.command.gps` | `/gps <region>` | everyone |
+| `directions.command.gps.auto` | autopilot, with `/gps` or `/compass` | everyone |
+| `directions.command.compass` | `/compass` | everyone |
+| `directions.command.reload` | `/directions reload` | op |
+| `directions.command.debug` | `/directions debug walk` | op |
+| `directions.command.walk.build` | `/directions walk build` | op |
+
+## Upgrading from 2.2 or older
+**The permissions have new names, and the old ones do nothing.** Change both what you grant and what you deny: a group
+that was denied `gps.autopilot` can use autopilot until it is denied `directions.command.gps.auto`.
+
+| Old | New |
+|---|---|
+| `directions.use` | `directions.command.directions` |
+| `directions.reload` | `directions.command.reload` |
+| `directions.debug` | `directions.command.debug` and `directions.command.walk.build` |
+| `gps.use` | `directions.command.gps` |
+| `gps.autopilot` | `directions.command.gps.auto` |
+| `compass.use` | `directions.command.compass` |
+
+`lang.yml` is now `messages.yml`. Your messages are copied to it on the first start. `arrow-label-format` and
+`gps-arrow-label-format` moved from `config.yml` to `navigation.arrow-label` and `navigation.gps-arrow-label` there; the
+old ones still work until `messages.yml` has the new ones.
 
 ## Configuration
+Your files are never changed once they exist. `defaults/` holds the current version's own copies, so
+`diff defaults/config.yml config.yml` shows what is new. The console lists the settings your files lack, and their
+defaults are used. Every message is in `messages.yml`.
+
 - `transfer-penalty`: extra cost for transit hops
 - `max-walking-distance`: max static walking edge distance
 - `stop-arrival-buffer`: 2D buffer for configured stops only
 - `next-stop-notify-distance`: when to emit "get ready" messages
 - `departure-clearance-radius`: distance required from previous stop before advancing
 - `coordinate-arrival-radius`: distance to a coordinate destination before navigation completes
-- `arrow-label-format` / `gps-arrow-label-format`: text under the navigation arrow (`<stop>`, `<approx>`, `<remaining>`)
 - `walking-transfer-policy`:
   - `shared-mode-only` (recommended)
   - `strict`: allows walking edges regardless of stop mode
@@ -35,7 +67,7 @@ destination, and the whole way for `/gps` and `/compass`. Rides between stops ge
 - The walker steps up one block, drops up to three, swims, climbs ladders and vines, and opens
   doors and gates. It never crosses fences, walls, panes, lava, fire, cactus or magma.
 - While a route is only partly known, the label under the arrow shows `~` before the distance (add
-  `<approx>` to a custom `arrow-label-format` to get this).
+  `<approx>` to a custom `navigation.arrow-label` to get this).
 - When the route is extended or re-planned, the new route keeps you going the way you were headed
   unless turning back saves a lot. The search only sees about 80 blocks in each direction, so along a river or
   wall it may follow the bank for a while before finding the crossing.
@@ -49,7 +81,7 @@ The search window only sees about 80 blocks in each direction, so it cannot know
 where a wall ends. The optional whole-world graph records how the walkable parts of each chunk
 connect. With it, routes head for bridges and gaps the window cannot see.
 
-- Build it with `/directions walk build <world>` (permission `directions.debug`). It runs in the
+- Build it with `/directions walk build <world>` (permission `directions.command.walk.build`). It runs in the
   background. Check progress with `/directions debug walk`. A city the size of Reveille takes about
   55 minutes at the default rate and holds about one and a half million graph nodes, roughly 160 MB
   of memory and a 21 MB file. `/directions walk build stop` stops it and saves progress. Running
@@ -66,11 +98,6 @@ Settings under `walking-paths.coarse:`
 - `enabled` (default `true`): use the graph when a world has one.
 - `build-chunks-per-tick` (default 4, 1 to 32): how many chunks the build reads each tick.
 - `max-expansions` (default 50,000, 1,000 to 1,000,000): how much work one graph search may do.
-
-Existing installations need new lang keys, `walk.no-route`, `walk.debug-disabled` and the nine
-`walk.build-*` keys (`build-started`, `build-resumed`, `build-stopped`, `build-done`,
-`build-running`, `build-no-world`, `build-disabled`, `build-none`, `build-loading`); delete `lang.yml` to
-regenerate it, or copy them from the bundled file.
 
 ## Driving
 In a land vehicle from the Vehicles plugin, `/gps` and `/compass` guide you along the roads instead. This
@@ -93,7 +120,7 @@ posts, stops where the route ends, and uses fuel as you would. The trail and arr
 - One vehicle: `autopilot: { enabled: true }` in its file in `plugins/Vehicles/vehicles/`. A variant can have its own.
 - Every land vehicle: `autopilot.all-vehicles: true` in `plugins/Vehicles/general.yml`.
 
-`speed` beside either is the share of its top speed it drives at, 0.7 unless set. Players need `gps.autopilot`, which
+`speed` beside either is the share of its top speed it drives at, 0.7 unless set. Players need `directions.command.gps.auto`, which
 everyone has by default. It turns round by itself at a dead end, or if it starts facing
 the wrong way. It does not give way at junctions, obey signals or overtake.
 

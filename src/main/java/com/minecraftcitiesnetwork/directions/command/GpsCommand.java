@@ -1,99 +1,48 @@
 package com.minecraftcitiesnetwork.directions.command;
 
-import com.sk89q.worldedit.bukkit.BukkitAdapter;
-import com.sk89q.worldguard.WorldGuard;
-import com.sk89q.worldguard.protection.managers.RegionManager;
-import com.sk89q.worldguard.protection.regions.ProtectedRegion;
-import com.minecraftcitiesnetwork.directions.DirectionsPlugin;
-import com.minecraftcitiesnetwork.directions.i18n.LangService;
-import com.minecraftcitiesnetwork.directions.navigation.Waypoint;
-import com.minecraftcitiesnetwork.directions.resolver.DestinationResolver;
-import org.bukkit.command.CommandSender;
-import org.bukkit.entity.Player;
+import com.minecraftcitiesnetwork.directions.i18n.MessageKeys;
+import com.minecraftcitiesnetwork.directions.navigation.NavigationService;
+import com.minecraftcitiesnetwork.directions.navigation.TripService;
+import com.minecraftcitiesnetwork.pluginInfrastructure.configurate.MessageContainer;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.tree.LiteralCommandNode;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
+import io.papermc.paper.command.brigadier.Commands;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.Locale;
-
+/** {@code /gps}: straight to a region, on foot, by road or on autopilot. */
+@SuppressWarnings("UnstableApiUsage")
 public final class GpsCommand {
-    private final DirectionsPlugin plugin;
-    private final LangService lang;
-    private final RegionSuggestionService suggestionService = new RegionSuggestionService();
-    private final DestinationResolver destinationResolver = new DestinationResolver();
+    public static final String DESCRIPTION = "Direct arrow navigation to a WorldGuard region";
+    public static final String PERMISSION = "directions.command.gps";
+    /** Checked again by {@link NavigationService} when autopilot is asked for, so that it can say why not. */
+    public static final String AUTOPILOT_PERMISSION = NavigationService.AUTOPILOT_PERMISSION;
 
-    public GpsCommand(@NotNull DirectionsPlugin plugin) {
-        this.plugin = plugin;
-        this.lang = plugin.lang();
+    private static final String REGION_ARGUMENT = "region";
+
+    private GpsCommand() {
     }
 
-    public void sendUsage(@NotNull CommandSender sender) {
-        lang.send(sender, "gps.usage", lang.placeholderRaw("prefix", lang.raw("prefix")));
-    }
-
-    public void sendOnlyPlayer(@NotNull CommandSender sender) {
-        lang.send(sender, "command.only-player", lang.placeholderRaw("prefix", lang.raw("prefix")));
-    }
-
-    public void stop(@NotNull Player player) {
-        if (plugin.navigationService().stopNavigation(player)) {
-            lang.send(player, "gps.stopped", lang.placeholderRaw("prefix", lang.raw("prefix")));
-        }
-    }
-
-    public void toggleAutopilot(@NotNull Player player) {
-        plugin.navigationService().toggleAutopilot(player);
-    }
-
-    public void startAutopilot(@NotNull Player player) {
-        plugin.navigationService().requestAutopilot(player);
-    }
-
-    public void start(@NotNull Player player, @NotNull String targetIdRaw) {
-        String targetId = targetIdRaw.toLowerCase(Locale.ROOT);
-        RegionManager regionManager = regionManager(player);
-        if (regionManager == null) {
-            return;
-        }
-
-        ProtectedRegion target = regionManager.getRegion(targetId);
-        if (target == null) {
-            lang.send(player, "errors.region-not-found",
-                    lang.placeholderRaw("prefix", lang.raw("prefix")),
-                    lang.placeholder("region", targetId));
-            return;
-        }
-
-        if (regionManager.getApplicableRegions(BukkitAdapter.asBlockVector(player.getLocation()))
-                .getRegions()
-                .stream()
-                .anyMatch(r -> r.getId().equalsIgnoreCase(targetId))) {
-            lang.send(player, "errors.already-in-region",
-                    lang.placeholderRaw("prefix", lang.raw("prefix")),
-                    lang.stopName("region", plugin.loadedData(), targetId));
-            return;
-        }
-
-        DestinationResolver.Destination destination = destinationResolver.resolve(target);
-        Waypoint finalWaypoint = new Waypoint.Region(destination.requestedRegionId());
-        startDirectNavigation(player, finalWaypoint);
-    }
-
-    public @NotNull RegionSuggestionService suggestions() {
-        return suggestionService;
-    }
-
-    private void startDirectNavigation(@NotNull Player player, @NotNull Waypoint destination) {
-        plugin.navigationService().startGpsNavigation(player, destination);
-        lang.send(player, "gps.started",
-                lang.placeholderRaw("prefix", lang.raw("prefix")),
-                lang.waypointLabel("destination", plugin.loadedData(), destination));
-    }
-
-    private @NotNull RegionManager regionManager(@NotNull Player player) {
-        RegionManager regionManager = WorldGuard.getInstance().getPlatform().getRegionContainer()
-                .get(BukkitAdapter.adapt(player.getWorld()));
-        if (regionManager == null) {
-            lang.send(player, "errors.region-manager-unavailable", lang.placeholderRaw("prefix", lang.raw("prefix")));
-        }
-        return regionManager;
+    public static @NotNull LiteralCommandNode<CommandSourceStack> create(@NotNull TripService trips,
+            @NotNull NavigationService navigation, @NotNull TripReplies replies, @NotNull MessageContainer messages) {
+        return Commands.literal("gps")
+                .executes(context -> CommandSupport.reply(context, messages, MessageKeys.GPS_USAGE))
+                .then(Commands.literal("stop")
+                        .requires(CommandSupport.permitted(PERMISSION))
+                        .executes(context -> CommandSupport.stop(context, navigation, messages, MessageKeys.GPS_STOPPED)))
+                // For /compass too, so not only with the permission for /gps. Without the one for autopilot,
+                // the service says why not.
+                .then(Commands.literal("auto")
+                        .requires(CommandSupport.permitted(AUTOPILOT_PERMISSION).or(CommandSupport.permitted(PERMISSION)))
+                        .executes(context -> CommandSupport.asPlayer(context, messages, navigation::toggleAutopilot))
+                        // What the buttons in chat run.
+                        .then(Commands.literal("on").executes(context ->
+                                CommandSupport.asPlayer(context, messages, navigation::requestAutopilot))))
+                .then(Commands.argument(REGION_ARGUMENT, StringArgumentType.word())
+                        .requires(CommandSupport.permitted(PERMISSION))
+                        .suggests(CommandSupport::suggestRegions)
+                        .executes(context -> CommandSupport.asPlayer(context, messages, player -> replies.direct(player,
+                                trips.direct(player, StringArgumentType.getString(context, REGION_ARGUMENT))))))
+                .build();
     }
 }

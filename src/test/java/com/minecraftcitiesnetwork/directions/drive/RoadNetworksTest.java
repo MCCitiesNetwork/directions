@@ -1,6 +1,7 @@
 package com.minecraftcitiesnetwork.directions.drive;
 
 import com.minecraftcitiesnetwork.directions.drive.bukkit.RoadNetworks;
+import com.minecraftcitiesnetwork.directions.i18n.TestMessages;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -46,6 +47,6 @@ class RoadNetworksTest {
         RoadNetworks networks = new RoadNetworks(folder, w -> { });
         networks.searched(1_200_000);
         networks.searched(300_000);
-        Assertions.assertEquals("Roads in world: 0, slowest route search 1.2 ms", networks.describe("world"));
+        Assertions.assertEquals("Roads in world: 0, slowest route search 1.2 ms", TestMessages.text(networks.describe("world")));
     }
 }

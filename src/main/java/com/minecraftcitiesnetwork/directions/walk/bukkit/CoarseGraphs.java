@@ -1,5 +1,7 @@
 package com.minecraftcitiesnetwork.directions.walk.bukkit;
 
+import com.minecraftcitiesnetwork.directions.i18n.MessageKeys;
+import com.minecraftcitiesnetwork.directions.i18n.StatLine;
 import com.minecraftcitiesnetwork.directions.walk.coarse.BuildProgress;
 import com.minecraftcitiesnetwork.directions.walk.coarse.CoarseGraph;
 import com.minecraftcitiesnetwork.directions.walk.coarse.CoarseGraphCodec;
@@ -31,9 +33,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
+import java.util.concurrent.Executor;
 import java.util.logging.Level;
 
 /**
@@ -61,19 +61,19 @@ public final class CoarseGraphs implements Listener {
     private final JavaPlugin plugin;
     private final File directory;
     private final Map<UUID, WorldGraph> worlds = new ConcurrentHashMap<>();
-    private final ExecutorService io = Executors.newSingleThreadExecutor(r -> {
-        Thread t = new Thread(r, "Directions-Coarse-IO");
-        t.setDaemon(true);
-        return t;
-    });
+    /** One thread, so that saves of a world are in order and {@link #stop()} can wait for the last. */
+    private final Executor io;
+    private final Executor mainThread;
     private BukkitTask timer;
     private volatile boolean stopped;
     private boolean started;
     /** {@code walking-paths.coarse.enabled}: while false no graph is loaded or kept in memory. */
     private volatile boolean enabled = true;
 
-    public CoarseGraphs(@NotNull JavaPlugin plugin) {
+    public CoarseGraphs(@NotNull JavaPlugin plugin, @NotNull Executor io, @NotNull Executor mainThread) {
         this.plugin = plugin;
+        this.io = io;
+        this.mainThread = mainThread;
         this.directory = new File(plugin.getDataFolder(), "walk");
     }
 
@@ -114,7 +114,7 @@ public final class CoarseGraphs implements Listener {
         timer = Bukkit.getScheduler().runTaskTimer(plugin, this::saveDirtyAsync, SAVE_PERIOD_TICKS, SAVE_PERIOD_TICKS);
     }
 
-    /** Saves every changed world before returning, then stops the save thread. */
+    /** Saves every changed world before returning, and waits for the saves already asked for. */
     public void stop() {
         stopped = true;
         if (timer != null) {
@@ -122,19 +122,14 @@ public final class CoarseGraphs implements Listener {
             timer = null;
         }
         HandlerList.unregisterAll(this);
-        io.shutdown();
         worlds.forEach((id, state) -> {
             if (state.dirty && !state.loading && state.graph != null) {
                 state.dirty = false;
                 write(id, state, state.graph);
             }
         });
-        try {
-            if (!io.awaitTermination(STOP_WAIT_SECONDS, TimeUnit.SECONDS)) {
-                plugin.getLogger().warning("Coarse graph saving did not finish within " + STOP_WAIT_SECONDS + " seconds");
-            }
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
+        if (!SerialWork.drain(io, STOP_WAIT_SECONDS)) {
+            plugin.getLogger().warning("Coarse graph saving did not finish within " + STOP_WAIT_SECONDS + " seconds");
         }
     }
 
@@ -207,29 +202,23 @@ public final class CoarseGraphs implements Listener {
     }
 
     /** One line per loaded world. */
-    public @NotNull List<String> describe() {
-        List<String> lines = new ArrayList<>();
+    public @NotNull List<StatLine> describe() {
+        List<StatLine> lines = new ArrayList<>();
         for (World world : Bukkit.getWorlds()) {
             WorldGraph state = worlds.get(world.getUID());
             CoarseGraph graph = state == null ? null : state.graph;
             if (graph == null) {
-                lines.add("Coarse graph " + world.getName() + ": no graph");
+                lines.add(new StatLine(MessageKeys.DEBUG_GRAPH_NONE, Map.of("world", world.getName())));
                 continue;
             }
-            lines.add("Coarse graph " + world.getName() + ": " + graph.size() + " nodes in " + graph.chunkCount()
-                    + " chunks, build " + describe(state.progress));
+            BuildProgress progress = state.progress;
+            String key = progress.done() ? MessageKeys.DEBUG_GRAPH_DONE
+                    : progress.row() < 0 ? MessageKeys.DEBUG_GRAPH_NOT_STARTED : MessageKeys.DEBUG_GRAPH_BUILDING;
+            lines.add(new StatLine(key, Map.of("world", world.getName(), "nodes", String.valueOf(graph.size()),
+                    "chunks", String.valueOf(graph.chunkCount()), "row", String.valueOf(progress.row()),
+                    "region", progress.regionX() + "," + progress.regionZ())));
         }
         return lines;
-    }
-
-    private static @NotNull String describe(@NotNull BuildProgress progress) {
-        if (progress.done()) {
-            return "done";
-        }
-        if (progress.row() < 0) {
-            return "not started";
-        }
-        return "row " + progress.row() + " of region " + progress.regionX() + "," + progress.regionZ();
     }
 
     private @NotNull WorldGraph state(@NotNull UUID world) {
@@ -258,7 +247,7 @@ public final class CoarseGraphs implements Listener {
                 return;
             }
             try {
-                Bukkit.getScheduler().runTask(plugin, () -> {
+                mainThread.execute(() -> {
                     state.loading = false;
                     // Disabled meanwhile: configure(false) dropped this state, and the graph with it.
                     if (loaded != null && worlds.get(id) == state) {

@@ -145,7 +145,7 @@ nor the goal reached directly.
 
 ## 5. Building a world
 
-`/directions walk build <world>` (permission `directions.debug`) starts the build of one world, or
+`/directions walk build <world>` (permission `directions.command.walk.build`) starts the build of one world, or
 resumes it if progress was saved. `/directions walk build stop` stops the running build after the
 chunks in flight finish. Only one build runs at a time.
 
@@ -167,7 +167,7 @@ chunks in flight finish. Only one build runs at a time.
    the saved row.
 6. Status (`/directions debug walk`): world, chunks done of total, chunks per second, estimated time
    left, and the graph's node count. Start, resume, stop, done and "no such world" are reported to
-   the command sender through lang keys.
+   the command sender through `messages.yml`.
 
 A reload keeps the build running; it only re-reads `build-chunks-per-tick`. A reload that disables
 coarse routing (`coarse.enabled: false`) also stops a running build, saving its progress. Disabling
