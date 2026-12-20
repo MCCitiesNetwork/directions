@@ -1,0 +1,32 @@
+[versions]
+java = "25"
+minecraft = "26.3"
+paper-api = "26.3.build.222-stable"
+annotations = "26.0.2"
+worldguard = "7.0.12"
+worldedit = "7.3.0"
+packetevents = "2.14.0"
+floodgate = "2.2.5-SNAPSHOT"
+configurate = "4.2.0"
+junit = "5.11.3"
+checkstyle = "14.3.0"
+shadow = "9.6.1"
+run-paper = "3.1.0"
+
+[libraries]
+shadow-gradle-plugin = { module = "com.gradleup.shadow:shadow-gradle-plugin", version.ref = "shadow" }
+paper-api = { module = "io.papermc.paper:paper-api", version.ref = "paper-api" }
+annotations = { module = "org.jetbrains:annotations", version.ref = "annotations" }
+worldguard-bukkit = { module = "com.sk89q.worldguard:worldguard-bukkit", version.ref = "worldguard" }
+worldguard-core = { module = "com.sk89q.worldguard:worldguard-core", version.ref = "worldguard" }
+worldedit-bukkit = { module = "com.sk89q.worldedit:worldedit-bukkit", version.ref = "worldedit" }
+worldedit-core = { module = "com.sk89q.worldedit:worldedit-core", version.ref = "worldedit" }
+packetevents = { module = "com.github.retrooper:packetevents-spigot", version.ref = "packetevents" }
+floodgate-api = { module = "org.geysermc.floodgate:api", version.ref = "floodgate" }
+configurate-yaml = { module = "org.spongepowered:configurate-yaml", version.ref = "configurate" }
+junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
+junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+
+[plugins]
+run-paper = { id = "xyz.jpenilla.run-paper", version.ref = "run-paper" }

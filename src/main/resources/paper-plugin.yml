@@ -1,5 +1,5 @@
 name: Directions
-version: ${version}
+version: "${version}"
 main: com.minecraftcitiesnetwork.directions.DirectionsPlugin
 api-version: "26.3"
 description: Transit directions between WorldGuard regions
