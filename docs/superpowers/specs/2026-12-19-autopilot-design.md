@@ -186,10 +186,13 @@ vehicle swings its ends out in a bend, or that it cannot follow two moves close 
   then none. It runs on the search threads on a copy of the blocks (`BlockPatch`), and the vehicle drives on meanwhile,
   braking for the wall. The way starts up to 24 blocks before it, and is driven at no more than 7 blocks a second.
 - **Standing before a wall**, it looks again every second and searches from where it is.
-- **Backing up.** When it has pushed for a second without moving, or has stood before a wall for two, it backs up as far as
+- **Backing up.** When it has pushed for a second without moving, or has not moved for a second at what the vehicle says is speed, or has stood before a wall for two, it backs up as far as
   6 blocks and searches from there: before a wall once, and when stuck up to 3 times within 12 blocks. It does not back into
   blocks, vehicles or anyone on foot, and so not with a trailer.
 - **Giving up.** After 10 seconds before a wall, when backing up has not helped, or after 20 seconds within a block.
+
+**These figures are out of date.** The replay took most bottom slabs for full blocks, because the world save gives a block in
+its default state by name only (found 2026-12-20). They are to be measured again.
 
 Replayed over 900 trips on the world's blocks, 864 of which do not start in a wall:
 
@@ -209,6 +212,9 @@ a file in `plugins/Directions/drives/`. `DriveComparison` (`./gradlew compareDri
 controls from each tick, and says how far it is out one tick and 20 ticks on, and where most.
 
 - The rows are collected on the main thread, and made into text and written on the files thread every 5 seconds.
+- The first drives, on 2026-12-20, had the simulated vehicle right to within 0.02 of a block after 20 ticks in the open
+  for 95% of the one that arrived. At steps it is not: the Vehicles plugin can leave a vehicle between a slab and the block
+  after it, where the server holds it while it still says it has its speed.
 - A file has no name or id of the driver in it, but does show where a vehicle went and when. The newest 20 are kept.
 - The route is recorded as road numbers, so a replay needs the road file of that day.
 

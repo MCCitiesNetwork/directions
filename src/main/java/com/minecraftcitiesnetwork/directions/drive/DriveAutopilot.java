@@ -75,6 +75,8 @@ public final class DriveAutopilot {
     /** Vehicles coast this much less than they brake. */
     private static final double COASTING = 3.5;
     private static final double STUCK_DISTANCE = 0.25;
+    /** At this speed it is well past {@link #STUCK_DISTANCE} in {@link #STUCK_TICKS}, unless it is held. */
+    private static final double GETS_ON = 2 * STUCK_DISTANCE / STUCK_TICKS;
     /** However it comes about, it gives up after this many ticks within {@link #GETTING_ON} of one place. */
     private static final int IDLE_TICKS = 400;
     private static final double GETTING_ON = 1;
@@ -265,7 +267,7 @@ public final class DriveAutopilot {
         double target = stop != null || next != null ? 0 : Math.min(turning(at, facing, further),
                 Math.min(path.speedAt(along + speed), LanePath.braked(0, open - speed, vehicle)));
         double throttle = throttle(speed, target);
-        if (stuck(at, throttle)) {
+        if (stuck(at, throttle > 0 || speed > GETS_ON)) {
             if (!backUp(at, facing, behind)) {
                 finish(turning ? Stop.TURN_ROUND : Stop.STUCK);
             }
@@ -301,7 +303,7 @@ public final class DriveAutopilot {
 
     /** Whether it has backed up as far as it will, and stands. Then it looks for a way from there. */
     private boolean backedUp(@NotNull Point at, @NotNull Point facing, double speed, double behind, boolean standing) {
-        boolean held = stuck(at, 1);
+        boolean held = stuck(at, speed <= 0);
         if (!standing || (!held && backwards(at, facing, speed, behind) < 0)) {
             return false;
         }
@@ -339,8 +341,9 @@ public final class DriveAutopilot {
         return Math.toRadians(vehicle.turnRate()) * TURNING_LOCK * distance / (2 * Math.max(1e-6, sine));
     }
 
-    private boolean stuck(@NotNull Point at, double throttle) {
-        if (throttle <= 0 || pushedFrom == null || pushedFrom.distanceTo(at.x(), at.z()) > STUCK_DISTANCE) {
+    /** @param moving whether it should be getting on: held in place, a vehicle may still say it has its speed */
+    private boolean stuck(@NotNull Point at, boolean moving) {
+        if (!moving || pushedFrom == null || pushedFrom.distanceTo(at.x(), at.z()) > STUCK_DISTANCE) {
             pushedFrom = at;
             pushing = 0;
             return false;

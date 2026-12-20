@@ -383,6 +383,26 @@ class DriveAutopilotTest {
         Assertions.assertTrue(drive.backed);
     }
 
+    /** As one was, halfway up from a slab to a block: the Vehicles plugin saw nothing, and the server held it. */
+    @Test
+    void heldInPlaceAtFullSpeedItSoonBacksUp() {
+        RoadRoute route = corner();
+        SimulatedVehicle car = car(route);
+        DriveAutopilot pilot = new DriveAutopilot(car.figures(0.7), RoadBlocks.UNKNOWN, Runnable::run);
+        pilot.follow(route, 0);
+        while (car.at.x() < 250) tick(pilot, car, FREE);
+        Point held = car.at;
+        int ticks = 0;
+        for (; car.speed >= 0; ticks++) {
+            Assertions.assertTrue(ticks < 250, "still held at a speed of " + car.speed);
+            tick(pilot, car, FREE);
+            car.at = held;
+        }
+        // It comes loose as it goes backwards.
+        while (!pilot.done()) tick(pilot, car, FREE);
+        Assertions.assertEquals(Stop.ARRIVED, pilot.stop());
+    }
+
     @Test
     void itDoesNotBackIntoWhatIsBehindIt() {
         LaneFitterTest.Yard yard = new LaneFitterTest.Yard();
