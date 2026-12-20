@@ -191,18 +191,23 @@ vehicle swings its ends out in a bend, or that it cannot follow two moves close 
   blocks, vehicles or anyone on foot, and so not with a trailer.
 - **Giving up.** After 10 seconds before a wall, when backing up has not helped, or after 20 seconds within a block.
 
-**These figures are out of date.** The replay took most bottom slabs for full blocks, because the world save gives a block in
-its default state by name only (found 2026-12-20). They are to be measured again.
+Replayed over 900 trips on the world's blocks, leaving out those that start in a wall (2026-12-20). The test car is 4.6
+blocks long and 2.24 wide; the recorded one is the car of the drives in 4.6, 4.9 long and 2.32 wide. Both drive at 1.015
+blocks a tick.
 
-Replayed over 900 trips on the world's blocks, 864 of which do not start in a wall:
+| | Test car, before | Test car, now | Recorded car, before | Recorded car, now |
+|---|---|---|---|---|
+| Trips | 864 | 864 | 862 | 862 |
+| Arrive | 691 | 839 | 698 | 823 |
+| Give up before a wall or stuck | 172 | 25 | 162 | 39 |
+| Places where it touches something | 198 | 108 | 209 | 131 |
 
-| | Before | Now |
-|---|---|---|
-| Arrive | 698 | 827 |
-| Give up before a wall or stuck | 165 | 36 |
-| Places where it touches something | 194 | 104 |
+The last line counts those that start in a wall too. "Before" ended 1 or 2 more trips in other ways. For the test car,
+searches took 2 to 3 ms mostly, up to 63 ms for 19 in 20, and 271 ms at most.
 
-The last line counts those that start in a wall too. Searches took 2 ms mostly, 66 ms for 1 in 20, and 232 ms at most.
+The world save gives a block in its default state by name only, and a slab's default is the bottom one. Replays before
+this one took those slabs for full blocks, and trapdoors for nothing. With both put right, the blocks agree with the
+heights recorded in the drives. It changed little: 827 arrived before, and 839 now.
 
 ### 4.6 Recording drives
 
@@ -252,11 +257,13 @@ One vehicle on autopilot should take under 0.05 ms a tick in Directions, obstacl
 - **Edges, the same way:** three sets of 300 trips on 2026-12-20. Driving within half a block of a raised edge fell from
   about 4.0% of the time to 1.1%, and driving on one that flat road beside it would have avoided from 0.75% to 0.5%.
   Finished trips stayed about the same.
+- The three results above are from before the replay read slabs and trapdoors properly (4.5).
 
 ## 8. Known limitations
 
-- It still touches a post or a wall now and then, and gives up in about 1 trip in 24 (36 of 864).
-- A vehicle 8 blocks long does worse: about 1 trip in 5 does not arrive.
+- It still touches a post or a wall now and then, and gives up in about 1 trip in 35 (25 of 864), or 1 in 22 for a
+  slightly larger car (39 of 862).
+- A vehicle 8 blocks long does worse: about 1 trip in 8 does not arrive (112 of 841).
 - The replay moves vehicles by a copy of the rules in Vehicles, not by that plugin's own code.
 - The trail shown to other drivers follows the map's lane, not the one moved round walls.
 - It does not give way at junctions or obey signals. It only brakes for what is already in its lane.
