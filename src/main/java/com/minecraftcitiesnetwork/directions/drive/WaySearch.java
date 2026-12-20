@@ -40,6 +40,14 @@ final class WaySearch {
     private static final double[] MARGINS = {0.25, 0.1, 0};
     private static final double ROOM = 0.4;
 
+    /** @param spare kept free all round the vehicle, all along the way */
+    record Way(@NotNull List<Point> points, double spare) {
+        /** Whether it has all the room looked for. */
+        boolean isRoomy() {
+            return spare >= MARGINS[0];
+        }
+    }
+
     private record Node(double guess, double cost, long key, double x, double z, int heading, double floor, int beside,
             @Nullable Node from) implements Comparable<Node> {
         @Override
@@ -63,11 +71,11 @@ final class WaySearch {
      * @param facing the way it faces
      * @param line   the line it was to drive, a point about every block, at the height of the road
      */
-    @Nullable List<Point> find(@NotNull Point start, @NotNull Point facing, @NotNull List<Point> line) {
+    @Nullable Way find(@NotNull Point start, @NotNull Point facing, @NotNull List<Point> line) {
         for (double margin : MARGINS) {
             List<Point> way = find(start, facing, line, margin);
             if (way != null) {
-                return way;
+                return new Way(way, margin);
             }
         }
         return null;

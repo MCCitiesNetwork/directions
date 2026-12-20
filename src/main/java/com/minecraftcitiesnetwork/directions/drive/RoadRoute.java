@@ -16,6 +16,9 @@ public final class RoadRoute {
     private static final double LOOK_BEHIND = 16;
     private static final double LOOK_AHEAD = 96;
     private static final double MAX_LANE_OFFSET = 4;
+    /** Kept free between a vehicle and the edge of the road, as long as it stays this far on its own side of the middle. */
+    private static final double EDGE_ROOM = 2;
+    private static final double MIDDLE_ROOM = 0.3;
     /** How much of a move must be along a road to count as driving that way: not a swing across it. */
     private static final double ALONG_ROAD = 0.5;
     /** How much further off than the other leg of a dead end one may be, and still be where the player is. */
@@ -123,6 +126,16 @@ public final class RoadRoute {
 
     /** The middle of the lane to drive in: the right-hand side of a two-way road. */
     public @NotNull Point lanePoint(double along) {
+        return lanePoint(along, Double.POSITIVE_INFINITY);
+    }
+
+    /**
+     * Where to drive in the lane: its middle, or nearer the middle of the road where that leaves a vehicle too little
+     * room at the edge.
+     *
+     * @param halfWidth of the vehicle, or infinity for the middle of the lane
+     */
+    @NotNull Point lanePoint(double along, double halfWidth) {
         Point centre = line.at(along);
         Road road = roadAt(along);
         Point heading = line.heading(along - 1, along + 1);
@@ -130,7 +143,8 @@ public final class RoadRoute {
         if (road.oneway() || length == 0) {
             return centre;
         }
-        double offset = Math.min(MAX_LANE_OFFSET, road.width() / 4) / length;
+        double clear = Math.max(road.width() / 2 - halfWidth - EDGE_ROOM, halfWidth + MIDDLE_ROOM);
+        double offset = Math.min(Math.min(MAX_LANE_OFFSET, road.width() / 4), clear) / length;
         return new Point(centre.x() - heading.z() * offset, centre.y(), centre.z() + heading.x() * offset);
     }
 

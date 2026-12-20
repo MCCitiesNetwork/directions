@@ -18,7 +18,8 @@ class WaySearchTest {
 
     private static List<Point> find(RoadBlocks blocks, double end) {
         List<Point> line = line(end);
-        return new WaySearch(new BlockPatch(blocks, line, 11), CAR).find(line.getFirst(), EAST, line);
+        WaySearch.Way way = new WaySearch(new BlockPatch(blocks, line, 11), CAR).find(line.getFirst(), EAST, line);
+        return way == null ? null : way.points();
     }
 
     private static void assertFits(RoadBlocks blocks, List<Point> way) {
@@ -46,6 +47,22 @@ class WaySearchTest {
         for (int z = -1; z < 20; z++) yard.put(12, 64, z, 1.5);
         for (int z = -20; z < 1; z++) yard.put(23, 64, z, 1.5);
         assertFits(yard, find(yard, 64));
+    }
+
+    @Test
+    void itSaysWhetherThereIsRoomToSpare() {
+        AutopilotVehicle wide = new AutopilotVehicle(1, 8, 0.04, 2.3, 2.3, 1.4);
+        for (int north : new int[] {-2, -3}) {
+            // 3 or 4 blocks between the walls, for a vehicle 2.8 wide.
+            LaneFitterTest.Yard yard = new LaneFitterTest.Yard();
+            for (int x = 8; x < 30; x++) {
+                for (int out = 0; out < 10; out++) yard.put(x, 64, north - out, 1.5).put(x, 64, 2 + out, 1.5);
+            }
+            List<Point> line = line(64);
+            WaySearch.Way way = new WaySearch(new BlockPatch(yard, line, 11), wide).find(line.getFirst(), EAST, line);
+            Assertions.assertNotNull(way);
+            Assertions.assertEquals(north == -3, way.isRoomy());
+        }
     }
 
     @Test

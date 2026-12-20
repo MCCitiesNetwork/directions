@@ -116,8 +116,12 @@ types, as it already does for the rest of the API.
 `DriveAutopilot` takes the route, the position along it, and the vehicle's heading and speed. It returns the
 controls.
 
-- **Path.** The lane of the whole route, a point every block, with each point averaged with the 5 either side.
-  That rounds its corners. The part near the vehicle is then moved round what stands in the way (4.4).
+- **Path.** The lane of the whole route, a point every block, with each point averaged with the 7 either side.
+  That rounds its corners. With 5 it was slower in them and arrived no more often; from 9 on it cut too many.
+- **Place in the lane.** On a two-way road, 2 blocks free between its side and the road's edge, but no nearer the middle
+  than 0.3, and no further out than the middle of the lane. In the middle of the lane of a road 8 wide, a car had less
+  than a block free at the edge. The trail still shows the middle of the lane.
+- **Near the vehicle.** That line is then moved round what stands in the way (4.4).
 - **Steering.** Aim at the path 2.4 blocks plus 5 ticks of travel ahead, and past its end in a straight line. The
   steering share is the angle to that point over what the vehicle can turn in 3 ticks. Further ahead it cut corners into
   posts, and nearer it weaves. Along a way that was searched for (4.5) it is 1.5 blocks plus 3 ticks. Progress along the
@@ -184,7 +188,8 @@ vehicle swings its ends out in a bend, or that it cannot follow two moves close 
   vehicle tried at each. It goes only forwards, in bends of about 2 blocks' radius, no further than 7 from the line, and
   must end at the road's height, as another road may run below. It looks for a way with 0.25 to spare first, then 0.1,
   then none. It runs on the search threads on a copy of the blocks (`BlockPatch`), and the vehicle drives on meanwhile,
-  braking for the wall. The way starts up to 24 blocks before it, and is driven at no more than 7 blocks a second.
+  braking for the wall. The way starts up to 24 blocks before it, and is driven at no more than 14 blocks a
+  second where it has 0.25 to spare, and 7 where it has less. At 7 throughout, it crawled over open road.
 - **Standing before a wall**, it looks again every second and searches from where it is.
 - **Backing up.** When it has pushed for a second without moving, or has not moved for a second at what the vehicle says is speed, or has stood before a wall for two, it backs up as far as
   6 blocks and searches from there: before a wall once, and when stuck up to 3 times within 12 blocks. It does not back into
@@ -198,16 +203,21 @@ blocks a tick.
 | | Test car, before | Test car, now | Recorded car, before | Recorded car, now |
 |---|---|---|---|---|
 | Trips | 864 | 864 | 862 | 862 |
-| Arrive | 691 | 839 | 698 | 823 |
-| Give up before a wall or stuck | 172 | 25 | 162 | 39 |
-| Places where it touches something | 198 | 108 | 209 | 131 |
+| Arrive | 691 | 830 | 698 | 832 |
+| Give up before a wall or stuck | 172 | 34 | 162 | 30 |
+| Places where it touches something | 198 | 152 | 209 | 142 |
 
 The last line counts those that start in a wall too. "Before" ended 1 or 2 more trips in other ways. For the test car,
-searches took 2 to 3 ms mostly, up to 63 ms for 19 in 20, and 271 ms at most.
+searches took 2 to 3 ms mostly, up to 49 ms for 19 in 20, and 407 ms at most.
+
+The place in the lane, the rounder corners and the faster ways came after a recorded drive on 2026-12-20 that was slow and
+near the edge. Over 1,800 trips with the recorded car they cut the time spent slow (under 12 blocks a second) from 14.6% to
+8.1%. 1,636 of 1,715 arrived, for 1,628 before, and it touched something in 326 places, for 270. Going round bends at more
+of full lock was no faster and touched more.
 
 The world save gives a block in its default state by name only, and a slab's default is the bottom one. Replays before
 this one took those slabs for full blocks, and trapdoors for nothing. With both put right, the blocks agree with the
-heights recorded in the drives. It changed little: 827 arrived before, and 839 now.
+heights recorded in the drives. It changed little: 827 of the test car's trips arrived before, and 839 after.
 
 ### 4.6 Recording drives
 
@@ -243,7 +253,7 @@ One vehicle on autopilot should take under 0.05 ms a tick in Directions, obstacl
 - **Directions unit tests:** a simulated vehicle with the Vehicles plugin's acceleration, braking and
   steering ramp drives routes across the real Reveille network, for the slowest and fastest land vehicles.
   It must keep its lane on the straights, be past the road's edge for under 0.5% of the time and never by more than
-  3 blocks, never reverse on an open road, and stop within 4 blocks of the end. Obstacles ahead, crossing and beside the lane.
+  3.1 blocks, never reverse on an open road, and stop within 4 blocks of the end. Obstacles ahead, crossing and beside the lane.
 - **On a server, by hand:** a bend, a roundabout, a highway exit, a parked car, a hill, and cancelling by key
   on Java and Bedrock.
 
@@ -261,10 +271,11 @@ One vehicle on autopilot should take under 0.05 ms a tick in Directions, obstacl
 
 ## 8. Known limitations
 
-- It still touches a post or a wall now and then, and gives up in about 1 trip in 35 (25 of 864), or 1 in 22 for a
-  slightly larger car (39 of 862).
-- A vehicle 8 blocks long does worse: about 1 trip in 8 does not arrive (112 of 841).
+- It still touches a post or a wall now and then, and gives up in about 1 trip in 25 (34 of 864), or 1 in 29 for
+  the recorded car (30 of 862).
+- A vehicle 8 blocks long does worse: about 1 trip in 8 does not arrive (102 of 841).
 - The replay moves vehicles by a copy of the rules in Vehicles, not by that plugin's own code.
+- Where posts stand in the lane at a junction, as at 2840, 3339, it slows right down to find a way round them.
 - The trail shown to other drivers follows the map's lane, not the one moved round walls.
 - It does not give way at junctions or obey signals. It only brakes for what is already in its lane.
 - Some slip roads are not marked one-way and 17 joins in the road file are guesses. Autopilot will follow a

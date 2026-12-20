@@ -52,6 +52,15 @@ class RoadRouteTest {
     }
 
     @Test
+    void aVehicleKeepsFromTheEdgeButOnItsOwnSide() {
+        // The road is 10 wide, so its edge is 5 from the middle.
+        Assertions.assertEquals(1.84, route.lanePoint(10, 1.16).z(), 1e-9);
+        Assertions.assertEquals(2.1, route.lanePoint(10, 1.8).z(), 1e-9);
+        Assertions.assertEquals(2.5, route.lanePoint(10, 0.4).z(), 1e-9);
+        Assertions.assertEquals(20, route.lanePoint(400, 1.16).z(), 1e-9);
+    }
+
+    @Test
     void oneWayRoadsUseTheCentre() { Assertions.assertEquals(20, route.lanePoint(400).z(), 1e-9); }
 
     @Test

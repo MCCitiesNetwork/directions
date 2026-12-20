@@ -15,7 +15,7 @@ import org.jetbrains.annotations.Nullable;
 final class LanePath {
     private static final double STEP = 1;
     /** Points either side that each point is averaged with. */
-    private static final int ROUNDING = 5;
+    private static final int ROUNDING = 7;
     /** Either side of a point, to measure the bend there. */
     private static final int BEND = 6;
     /** The share of full lock a bend may need, which leaves some to correct with. */
@@ -52,11 +52,12 @@ final class LanePath {
     /** Points in a row that the vehicle fits at before it is past, and the most points looked over for them. */
     private static final int PAST = 8;
     private static final int LONGEST = 40;
-    /** The fastest along a way that was searched for. */
+    /** The fastest along a way that was searched for, with room to spare all along it and without. */
+    private static final double ROOMY_WAY_SPEED = 0.7;
     private static final double WAY_SPEED = 0.35;
 
     /** A way being searched for, from that point of the lane, or from where the vehicle stands, to another. */
-    private record Search(boolean standing, int from, int to, @NotNull CompletableFuture<@Nullable List<Point>> way) {
+    private record Search(boolean standing, int from, int to, @NotNull CompletableFuture<WaySearch.@Nullable Way> way) {
     }
 
     private final AutopilotVehicle vehicle;
@@ -85,6 +86,7 @@ final class LanePath {
     /** The points from {@link #found} to before this are a way that was searched for, and stay as they are. */
     private int settled;
     private int found;
+    private double waySpeed = WAY_SPEED;
     private @Nullable Search search;
     /** The wall no way was found past. */
     private int noWay = -1;
@@ -103,9 +105,9 @@ final class LanePath {
         double to = turnBack == null ? route.length() : Math.max(from, turnBack - vehicle.ahead() - SWING);
         List<Point> points = new ArrayList<>();
         for (double along = from; along < to; along += STEP) {
-            points.add(route.lanePoint(along));
+            points.add(route.lanePoint(along, vehicle.halfWidth()));
         }
-        points.add(route.lanePoint(to));
+        points.add(route.lanePoint(to, vehicle.halfWidth()));
         this.lane = rounded(points);
         this.rights = LaneFitter.rights(lane);
         this.offsets = new double[lane.size()];
@@ -128,7 +130,7 @@ final class LanePath {
         if (search != null && search.way().isDone()) {
             Search done = search;
             search = null;
-            List<Point> way = done.way().join();
+            WaySearch.Way way = done.way().join();
             if (way == null) {
                 noWay = wall;
             } else if (done.standing()) {
@@ -159,7 +161,7 @@ final class LanePath {
         System.arraycopy(fit.floors(), 0, floors, from, to - from);
         System.arraycopy(fit.tight(), 0, tight, from, to - from);
         lay(here);
-        int tried = Math.max(settled, here + (turning ? STRAIGHTENING : 1));
+        int tried = Math.min(lane.size(), Math.max(settled, here + (turning ? STRAIGHTENING : 1)));
         wall = tryLine(tried, here < settled ? floors[tried - 1] : at.y());
         if (again) {
             noWay = -1;
@@ -230,7 +232,9 @@ final class LanePath {
     }
 
     /** Puts a way in the place of the points from {@code from} to {@code to}. With 0 it is all there is behind. */
-    private void take(@NotNull List<Point> way, int from, int to) {
+    private void take(@NotNull WaySearch.Way past, int from, int to) {
+        List<Point> way = past.points();
+        waySpeed = past.isRoomy() ? ROOMY_WAY_SPEED : WAY_SPEED;
         List<Point> joined = new ArrayList<>();
         for (int i = 0; i < from; i++) {
             joined.add(i < first ? lane.get(i) : line.points().get(i - first));
@@ -375,7 +379,7 @@ final class LanePath {
             double cornering = bend == 0 ? vehicle.speed() : turn / bend;
             double most = isTight(first + i) ? Math.min(vehicle.speed(), TIGHT_SPEED) : vehicle.speed();
             if (isWay(first + i)) {
-                most = Math.min(most, WAY_SPEED);
+                most = Math.min(most, waySpeed);
             }
             speeds[i] = Math.min(Math.min(most, cornering), braked(speeds[i + 1], step, vehicle));
         }
