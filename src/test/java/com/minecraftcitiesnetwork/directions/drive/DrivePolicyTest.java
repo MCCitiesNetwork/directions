@@ -78,6 +78,21 @@ class DrivePolicyTest {
     }
 
     @Test
+    void searchesAgainOnTheRoadAboveTheRoute() {
+        // Road 1 crosses 12 blocks above road 0, and the ramp up to it was taken by mistake.
+        RoadNetwork decks = new Roads().node(1, 0, 0).node(2, 600, 0).node(3, 600, 600)
+                .node(4, 0, 76, 4).node(5, 600, 76, 4).road(1, 2).road(2, 3).road(4, 5).build();
+        DrivePolicy above = new DrivePolicy(decks, new Bounds(610, 60, 290, 620, 70, 310), n -> searches.add(now));
+        above.ends(List.of(new RoadEnd(decks.roads().get(1), 300, 10)));
+        for (int i = 0; i < 60; i++) above.tick(now += 50, new Point(50 + i, 65, 0));
+        assertEquals(1, searches.size());
+        for (int i = 0; i < 19; i++) above.tick(now += 50, new Point(110 + i, 77, 2));
+        assertEquals(1, searches.size());
+        for (int i = 0; i < 3; i++) above.tick(now += 50, new Point(130 + i, 77, 2));
+        assertEquals(2, searches.size());
+    }
+
+    @Test
     void searchesAreAtLeastASecondApart() {
         ends();
         move(50, 0, 100, 0);

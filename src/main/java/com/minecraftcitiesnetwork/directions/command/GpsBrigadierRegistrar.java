@@ -29,8 +29,10 @@ public final class GpsBrigadierRegistrar {
                     .then(Commands.literal("stop")
                             .requires(source -> source.getSender().hasPermission("gps.use"))
                             .executes(this::stop))
+                    // For /compass too, so not only with gps.use. Without gps.autopilot, the service says why not.
                     .then(Commands.literal("auto")
-                            .requires(source -> source.getSender().hasPermission("gps.use"))
+                            .requires(source -> source.getSender().hasPermission("gps.autopilot")
+                                    || source.getSender().hasPermission("gps.use"))
                             .executes(context -> asPlayer(context, command::toggleAutopilot))
                             // What the buttons in chat run.
                             .then(Commands.literal("on").executes(context -> asPlayer(context, command::startAutopilot))))

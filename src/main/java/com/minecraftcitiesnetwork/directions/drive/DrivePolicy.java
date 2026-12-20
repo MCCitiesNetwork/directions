@@ -108,7 +108,8 @@ public final class DrivePolicy {
         Line.Near near = route.nearest(along, player.x(), player.z());
         along = near.along();
         furthest = Math.max(furthest, along);
-        boolean off = !RoadSearch.isOn(route.widthAt(along), near.distance()) || furthest - along >= BACKWARDS;
+        boolean off = !RoadSearch.isOn(route.widthAt(along), near.distance())
+                || !RoadSearch.isLevel(near.point(), player) || furthest - along >= BACKWARDS;
         if (!off) {
             offSince = -1;
             if (route.remaining(along) <= END) {

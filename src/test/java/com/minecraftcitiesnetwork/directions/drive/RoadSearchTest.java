@@ -56,6 +56,14 @@ class RoadSearchTest {
     }
 
     @Test
+    void itTurnsBackWhereEveryOtherRoadIsClosed() {
+        // Heading east with the destination behind; past node 2 there are only bollards.
+        RoadNetwork net = new Roads().node(1, 0, 0).node(2, 100, 0).node(3, 200, 0).node(4, 100, 100)
+                .road(1, 2).road(2, 3, "closed").road(2, 4, "closed").road(3, 4).build();
+        assertEquals(List.of(0, 0), ids(from(net, new Point(60, 65, 0), new Point(1, 0, 0), end(net, 0, 20))));
+    }
+
+    @Test
     void aClosedRoadIsOnlyTheLastResort() {
         Roads roads = new Roads().node(1, 0, 0).node(2, 100, 0).node(3, 200, 0).road(1, 2).road(2, 3, "closed");
         RoadNetwork only = roads.build();
@@ -134,7 +142,7 @@ class RoadSearchTest {
         assertEquals(5, RoadSearch.find(net, start, List.of(near, far)).route().walk());
     }
 
-    /** Compares the cost with trying every way there, in the same terms: directed roads, no turning back. */
+    /** Compares the cost with trying every way there, in the same terms: directed roads, and turning back only where nothing else is open. */
     @Test
     void matchesTryingEveryWay() {
         Random random = new Random(42);
@@ -145,7 +153,8 @@ class RoadSearchTest {
             for (int r = 0; r < 7; r++) {
                 int a = random.nextInt(5);
                 int b = (a + 1 + random.nextInt(4)) % 5;
-                roads.road(a, b, random.nextInt(3) == 0 ? "oneway" : random.nextInt(3) == 0 ? "guessed" : "plain");
+                roads.road(a, b, random.nextInt(3) == 0 ? "oneway" : random.nextInt(3) == 0 ? "guessed"
+                        : random.nextInt(3) == 0 ? "closed" : "plain");
             }
             RoadNetwork net = roads.build();
             DirectedRoad first = net.directed().get(random.nextInt(net.directed().size()));
@@ -184,7 +193,7 @@ class RoadSearchTest {
             List<DirectedRoad> ways = net.leaving(at.end());
             for (DirectedRoad next : ways) {
                 boolean back = next == net.reverse(at);
-                if (back && ways.size() > 1) continue;
+                if (back && ways.stream().anyMatch(w -> w != next && !w.road().closed())) continue;
                 Point in = at.line().heading(at.length() - 12, at.length());
                 Point out = next.line().heading(0, 12);
                 boolean sharp = Math.abs(Angles.between(in.x(), in.z(), out.x(), out.z())) >= 60;
@@ -203,7 +212,7 @@ class RoadSearchTest {
             return r.road() != end.road() ? -1 : r.forward() ? end.along() : r.length() - end.along();
         }
 
-        private static double rate(DirectedRoad r) { return r.road().guessed() ? 1.5 : 1; }
+        private static double rate(DirectedRoad r) { return r.road().closed() ? 20 : r.road().guessed() ? 1.5 : 1; }
     }
 
     private static Set<Integer> roads(List<RoadPosition> positions) {

@@ -47,7 +47,7 @@ public final class RoadSearch {
      */
     public static List<RoadPosition> starts(RoadNetwork network, Point player, @Nullable Point heading) {
         List<RoadPosition> near = network.near(player.x(), player.z(), START_RADIUS).stream()
-                .filter(p -> Math.abs(p.point().y() - player.y()) <= START_HEIGHT).toList();
+                .filter(p -> isLevel(p.point(), player)).toList();
         // On a road, the others nearby are not a way to start: the player would have to leave it to reach them.
         List<RoadPosition> on = near.stream().filter(p -> isOn(p.road().road().width(), p.offset())).toList();
         if (!on.isEmpty()) {
@@ -66,6 +66,11 @@ public final class RoadSearch {
     /** Whether a player that far from the middle of a road is still on it, or beside it. */
     static boolean isOn(double width, double offset) {
         return offset <= width / 2 + ON_MARGIN;
+    }
+
+    /** Whether a player at that height can be on the road there, and not on one above or below it. */
+    static boolean isLevel(Point road, Point player) {
+        return Math.abs(road.y() - player.y()) <= START_HEIGHT;
     }
 
     /** The cheapest route from any start to any end, or null when there is none. */
@@ -109,7 +114,7 @@ public final class RoadSearch {
             List<DirectedRoad> ways = network.leaving(at.end());
             for (DirectedRoad next : ways) {
                 boolean back = next == network.reverse(at);
-                if (back && ways.size() > 1) {
+                if (back && otherOpen(ways, next)) {
                     continue;
                 }
                 double c = entry.cost() + (back ? BACK_COST : sharp(at, next) ? TURN_COST : 0);
@@ -127,6 +132,16 @@ public final class RoadSearch {
             }
         }
         return best == null ? null : found(network, best, parent, startOf);
+    }
+
+    /** Whether there is any way on but turning back or driving into what closes a road. */
+    private static boolean otherOpen(List<DirectedRoad> ways, DirectedRoad back) {
+        for (DirectedRoad way : ways) {
+            if (way != back && !way.road().closed()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static Best better(@Nullable Best best, Best other) {
