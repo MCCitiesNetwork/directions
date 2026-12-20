@@ -2,7 +2,8 @@
 
 The drawn map shows one height for a bridge that rises and falls, so a road over one ran under its deck. Each road
 follows the surface that is continuous from end to end, has room to drive and looks like road; roads that meet
-agree on the height of their junction. A road that no car gets through, for bollards or a wall, is marked closed.
+agree on the height of their junction. A road that no car gets through, for bollards or a wall, is marked closed. If any block it needs is missing from
+the region folder, it says which files to look at and writes nothing.
 
 usage: python3 -I heights.py <reveille-roads.json> <region folder> <out.json>
 """
@@ -47,7 +48,8 @@ def read(job):
         return found
     for i, chunk in chunks(path):
         at = (rx * 32 + i % 32, rz * 32 + i // 32)
-        if at not in wanted or isinstance(chunk, tuple):
+        # One that cannot be read, or was never finished, is left out: need() says so.
+        if at not in wanted or isinstance(chunk, tuple) or not chunk.get('sections'):
             continue
         levels = np.zeros((LEVELS, 16, 16), np.uint8)
         for section in chunk.get('sections', []):
@@ -63,18 +65,40 @@ def read(job):
     return found
 
 
-def world(folder, places):
+def reach(e):
+    """How far from the middle of a road its blocks are looked at."""
+    return max(3, (e.get('width') or 6) / 2) + 2
+
+
+def under(e, line):
+    """The chunks with blocks that are looked at for a road."""
+    side = int(np.ceil(reach(e)))
+    # No further apart than a chunk is wide, so that none between two is missed.
+    steps = sorted({*range(-side, side, 15), side})
+    return {(int(np.floor(x + dx)) >> 4, int(np.floor(z + dz)) >> 4)
+            for x, z in zip(line[2], line[4]) for dx in steps for dz in steps}
+
+
+def world(folder, wanted):
     regions = collections.defaultdict(set)
-    for x, z in places:
-        for dx in (-14, 0, 14):
-            for dz in (-14, 0, 14):
-                c = (int(x + dx) >> 4, int(z + dz) >> 4)
-                regions[(c[0] >> 5, c[1] >> 5)].add(c)
+    for x, z in wanted:
+        regions[x >> 5, z >> 5].add((x, z))
     found = {}
     with Pool() as pool:
         for part in pool.imap_unordered(read, [(f'{folder}/r.{x}.{z}.mca', x, z, c) for (x, z), c in regions.items()]):
             found.update(part)
     return found
+
+
+def need(found, under_roads, folder):
+    """Stops when blocks of a road were not read: they would count as empty, and the road as closed."""
+    missing = set().union(*under_roads.values()) - set(found)
+    if missing:
+        files = sorted({f'r.{x >> 5}.{z >> 5}.mca' for x, z in missing})
+        roads = sum(not missing.isdisjoint(chunks) for chunks in under_roads.values())
+        sys.exit(f'{len(missing)} chunks under {roads} of {len(under_roads)} roads are not in {folder}, or cannot be '
+                 f'read. Nothing was written. Look at: {", ".join(files[:10])}'
+                 + (f' and {len(files) - 10} more' if len(files) > 10 else ''))
 
 
 def sample(points):
@@ -159,7 +183,7 @@ def is_open(chunk, e):
         return all(c[f] != TALL and not c[f + 1] for c in (column(x + i, z + j) for i in (-1, 0, 1) for j in (-1, 0, 1)))
 
     _, _, x, y, z, *_ = sample(e['points'])
-    side = max(3, (e.get('width') or 6) / 2) + 2
+    side = reach(e)
     near = set()
     for px, pz in zip(x, z):
         for i in range(int(np.floor(px - side)), int(np.ceil(px + side)) + 1):
@@ -167,17 +191,17 @@ def is_open(chunk, e):
                 if np.hypot(i + .5 - px, j + .5 - pz) <= side:
                     near.add((i, j))
     ends = [(x[0], z[0], y[0]), (x[-1], z[-1], y[-1])]
-    reach = min(side, len(x) / 3)
+    close = min(side, len(x) / 3)
     queue = collections.deque()
     for i, j in near:
-        if np.hypot(i + .5 - ends[0][0], j + .5 - ends[0][1]) <= reach:
+        if np.hypot(i + .5 - ends[0][0], j + .5 - ends[0][1]) <= close:
             for f in range(int(ends[0][2]) - LOW - 1, int(ends[0][2]) - LOW + 4):
                 if stands(i, j, f):
                     queue.append((i, j, f))
     seen = set(queue)
     while queue:
         i, j, f = queue.popleft()
-        if np.hypot(i + .5 - ends[1][0], j + .5 - ends[1][1]) <= reach and abs(f + LOW - 1 - ends[1][2]) <= 3:
+        if np.hypot(i + .5 - ends[1][0], j + .5 - ends[1][1]) <= close and abs(f + LOW - 1 - ends[1][2]) <= 3:
             return True
         for a, b in ((i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)):
             if (a, b) in near:
@@ -194,7 +218,9 @@ def main(source, folder, target):
         data = json.load(f)
     roads = [e for e in data['edges'] if e['kind'] in ('road', 'highway')]
     lines = {e['id']: sample(e['points']) for e in roads}
-    chunk = world(folder, [(x, z) for l in lines.values() for x, z in zip(l[2], l[4])])
+    under_roads = {e['id']: under(e, lines[e['id']]) for e in roads}
+    chunk = world(folder, set().union(*under_roads.values()))
+    need(chunk, under_roads, folder)
     cost = {i: costs(chunk, *l[2:]) for i, l in lines.items()}
     at = {n['id']: n for n in data['nodes']}
     meets = collections.defaultdict(list)

@@ -36,3 +36,6 @@ run-smoke/
 # Live server data (Reveille world, regions, configs) - never commit
 sample-data/
 *.grid.gz
+
+# Python
+__pycache__/
