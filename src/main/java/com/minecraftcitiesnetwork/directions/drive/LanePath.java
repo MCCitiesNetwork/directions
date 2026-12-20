@@ -32,10 +32,13 @@ final class LanePath {
     private static final double TIGHT_SPEED = 0.5;
     private static final int TIGHT_ROUND = 4;
     private static final double LOST_FLOOR = 1.5;
+    /** Ahead of the nose when it stops to turn round. */
+    private static final double SWING = 3;
 
     private final AutopilotVehicle vehicle;
     private final LaneFitter fitter;
-    private final boolean endsInUTurn;
+    /** Where on the route it ends to turn round, or null when it goes to the route's end. */
+    private final @Nullable Double turnBack;
     /** The whole lane as the road map has it. */
     private final List<Point> lane;
     private final Point[] rights;
@@ -54,10 +57,9 @@ final class LanePath {
     LanePath(RoadRoute route, double from, AutopilotVehicle vehicle, RoadBlocks blocks) {
         this.vehicle = vehicle;
         this.fitter = new LaneFitter(blocks, vehicle.halfWidth());
-        Double uTurn = uTurn(route, from);
-        this.endsInUTurn = uTurn != null;
-        // Short of a U-turn: at the turn itself the lane is already the one going back.
-        double to = uTurn == null ? route.length() : Math.max(from, uTurn - 2);
+        this.turnBack = route.turnBackFrom(from);
+        // Short of the end of the road, with room to swing round.
+        double to = turnBack == null ? route.length() : Math.max(from, turnBack - vehicle.ahead() - SWING);
         List<Point> points = new ArrayList<>();
         for (double along = from; along < to; along += STEP) {
             points.add(route.lanePoint(along));
@@ -74,9 +76,11 @@ final class LanePath {
     /**
      * Looks over the blocks ahead when it is time to, and moves the line round what stands there.
      *
+     * @param turning whether the vehicle has yet to turn to the way the line goes: then the line starts in the lane,
+     *                and not where the vehicle is, which is mostly the lane for the other way
      * @return how far along the line the vehicle is now
      */
-    double look(double along, Point at, boolean again) {
+    double look(double along, Point at, boolean again, boolean turning) {
         int here = first + line.pointAt(along);
         if (looked >= 0 && !again && here < looked + LOOK_EVERY) {
             return along;
@@ -86,7 +90,7 @@ final class LanePath {
         int from = fresh ? here : Math.min(here + SETTLED, lane.size() - 1);
         if (fresh) {
             Point p = lane.get(here);
-            offsets[here] = (at.x() - p.x()) * rights[here].x() + (at.z() - p.z()) * rights[here].z();
+            offsets[here] = turning ? 0 : (at.x() - p.x()) * rights[here].x() + (at.z() - p.z()) * rights[here].z();
             floors[here] = at.y();
         }
         double past = along - line.alongOf(here - first);
@@ -140,15 +144,6 @@ final class LanePath {
     /** What is left of the way, or infinity while its end is out of sight. */
     double left(double along) {
         return end < lane.size() ? Double.POSITIVE_INFINITY : line.length() - along;
-    }
-
-    private static @Nullable Double uTurn(RoadRoute route, double from) {
-        for (Turn turn : route.turns()) {
-            if (turn.kind() == TurnKind.U_TURN && turn.at() >= from) {
-                return turn.at();
-            }
-        }
-        return null;
     }
 
     private static List<Point> rounded(List<Point> lane) {
@@ -225,7 +220,7 @@ final class LanePath {
         return i < 0 ? 0 : speeds[i] + (speeds[i + 1] - speeds[i]) * (at - i);
     }
 
-    boolean endsInUTurn() {
-        return endsInUTurn;
+    @Nullable Double turnBack() {
+        return turnBack;
     }
 }

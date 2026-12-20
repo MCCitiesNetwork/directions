@@ -3,6 +3,7 @@ package com.minecraftcitiesnetwork.directions.drive;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 /** The way by road to a destination, from part-way along its first road to part-way along its last. */
@@ -14,11 +15,17 @@ public final class RoadRoute {
     private static final double LOOK_BEHIND = 16;
     private static final double LOOK_AHEAD = 96;
     private static final double MAX_LANE_OFFSET = 4;
+    /** How much of a move must be along a road to count as driving that way: not a swing across it. */
+    private static final double ALONG_ROAD = 0.5;
+    /** How much further off than the other leg of a dead end one may be, and still be where the player is. */
+    private static final double SAME_ROAD = 0.5;
 
     private final List<Stretch> stretches;
     private final Line line;
     private final double walk;
     private final List<Turn> turns;
+    /** Where it goes back the way it came. */
+    private final List<Double> turnsBack;
 
     /** @param walk the distance on foot from the end of the route */
     public RoadRoute(RoadNetwork network, List<DirectedRoad> roads, double startAlong, double endAlong, double walk) {
@@ -36,6 +43,13 @@ public final class RoadRoute {
         this.line = Line.join(lines);
         this.walk = walk;
         this.turns = TurnPlanner.plan(network, stretches, line);
+        List<Double> back = new ArrayList<>();
+        for (int i = 1; i < roads.size(); i++) {
+            if (roads.get(i) == network.reverse(roads.get(i - 1))) {
+                back.add(stretches.get(i).from());
+            }
+        }
+        this.turnsBack = List.copyOf(back);
     }
 
     public List<Stretch> stretches() {
@@ -59,9 +73,46 @@ public final class RoadRoute {
         return length() - along;
     }
 
-    /** The nearest point of the route to a player last seen at {@code along}, without jumping to a later part nearby. */
-    public Line.Near nearest(double along, double x, double z) {
-        return line.nearest(x, z, along - LOOK_BEHIND, along + LOOK_AHEAD);
+    /**
+     * The nearest point of the route to a player last seen at {@code along}, without jumping to a later part nearby.
+     * Where the route goes back along the same road, only the way they drive tells which of the two they are on.
+     *
+     * @param heading which way they are moving, or null when they are not, which leaves them on the part they were on
+     */
+    public Line.Near nearest(double along, double x, double z, @Nullable Point heading) {
+        Double back = turnBackBy(along);
+        if (back == null) {
+            return line.nearest(x, z, along - LOOK_BEHIND, along + LOOK_AHEAD);
+        }
+        double mirrored = 2 * back - along;
+        Line.Near out = line.nearest(x, z, Math.min(along, mirrored) - LOOK_BEHIND, back);
+        Line.Near home = line.nearest(x, z, back, Math.max(along, mirrored) + LOOK_AHEAD);
+        boolean isOut = along <= back;
+        Line.Near same = isOut ? out : home;
+        Line.Near other = isOut ? home : out;
+        return heading != null && other.distance() <= same.distance() + SAME_ROAD
+                && goes(heading, isOut ? line.heading(home.along(), home.along() + 2) : line.heading(out.along() - 2, out.along()))
+                ? other : same;
+    }
+
+    /** Whether the route goes back the way it came between these two places on it. */
+    boolean turnsBackBetween(double a, double b) {
+        return turnsBack.stream().anyMatch(back -> Math.min(a, b) <= back && back < Math.max(a, b));
+    }
+
+    /** The first place from there on where it goes back the way it came, or null. */
+    @Nullable Double turnBackFrom(double along) {
+        return turnsBack.stream().filter(back -> back >= along).findFirst().orElse(null);
+    }
+
+    private @Nullable Double turnBackBy(double along) {
+        return turnsBack.stream().filter(back -> Math.abs(back - along) <= LOOK_AHEAD)
+                .min(Comparator.comparingDouble(back -> Math.abs(back - along))).orElse(null);
+    }
+
+    private static boolean goes(Point heading, Point way) {
+        return heading.x() * way.x() + heading.z() * way.z()
+                > ALONG_ROAD * Math.hypot(heading.x(), heading.z()) * Math.hypot(way.x(), way.z());
     }
 
     public double widthAt(double along) {
@@ -88,7 +139,8 @@ public final class RoadRoute {
     /** The turn ahead, or the one being made. */
     public @Nullable Turn nextTurn(double along) {
         for (Turn turn : turns) {
-            if (turn.until() > along) {
+            // At the tip of a dead end, the turn is still to be made.
+            if (turn.until() > along || (turn.until() == along && turnsBack.contains(along))) {
                 return turn;
             }
         }

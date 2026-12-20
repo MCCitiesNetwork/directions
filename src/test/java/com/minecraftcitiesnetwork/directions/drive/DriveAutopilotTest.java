@@ -102,19 +102,105 @@ class DriveAutopilotTest {
                 ticks++;
             }
             assertTrue(pilot.done(), "never finished a route of " + route.length() + ", at " + along);
-            Stop expected = route.turns().stream().anyMatch(t -> t.kind() == TurnKind.U_TURN) ? Stop.TURN_ROUND : Stop.ARRIVED;
-            assertEquals(expected, pilot.stop());
+            assertEquals(Stop.ARRIVED, pilot.stop());
             assertEquals(0, car.speed);
-            if (expected == Stop.ARRIVED) {
-                assertTrue(car.at.distanceTo(route.lanePoint(route.length()).x(), route.lanePoint(route.length()).z()) <= 4,
-                        "stopped " + car.at + " short of " + route.lanePoint(route.length()));
-            }
+            assertTrue(car.at.distanceTo(route.lanePoint(route.length()).x(), route.lanePoint(route.length()).z()) <= 4,
+                    "stopped " + car.at + " short of " + route.lanePoint(route.length()));
         }
         System.out.printf("max %.1f acc %.3f share %.1f: furthest over the edge %.2f, over it %.3f%% of ticks%n",
                 maxSpeed, acceleration, share, worst, 100.0 * wide / ticks);
         // At a few hairpins, and where the map has a short link narrower than the roads it joins.
         assertTrue(worst <= 3, "left the road by " + worst + ": " + where);
-        assertTrue(wide / ticks < 0.005, "over the edge for " + wide / ticks);
+        // Hairpins from one road into another are in this too: about a quarter of it.
+        assertTrue(wide / ticks < 0.006, "over the edge for " + wide / ticks);
+    }
+
+    /** East along a dead end 200 long, and back to 20 from its start. */
+    private static RoadRoute deadEnd() {
+        RoadNetwork street = new Roads().node(0, 0, 0).node(1, 200, 0).road(0, 1).build();
+        return new RoadRoute(street, street.directions(street.roads().getFirst()), 50, 180, 0);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"0.3, 0.004", "1.4, 0.006", "1.8, 0.02"})
+    void itTurnsRoundAtADeadEnd(double maxSpeed, double acceleration) {
+        RoadRoute route = deadEnd();
+        SimulatedVehicle car = new SimulatedVehicle(maxSpeed, acceleration, 2.3);
+        car.put(route.lanePoint(0), headingAt(route));
+        DriveAutopilot pilot = new DriveAutopilot(car.figures(0.7), RoadBlocks.UNKNOWN);
+        pilot.follow(route, 0);
+        double furthest = 0;
+        for (int i = 0; i < 6000 && !pilot.done(); i++) {
+            tick(pilot, car, FREE);
+            assertTrue(car.speed >= 0, "reversed");
+            furthest = Math.max(furthest, car.at.x() + car.ahead);
+            assertTrue(Math.abs(car.at.z()) < 5, "left the road at " + car.at);
+            // In the right-hand lane for the way back soon after the turn.
+            if (car.facing().x() < -0.9 && car.at.x() < 170) assertEquals(-2.5, car.at.z(), 0.5);
+        }
+        assertEquals(Stop.ARRIVED, pilot.stop());
+        assertEquals(20, car.at.x(), 4);
+        assertTrue(furthest <= 200, "past the end of the road, to " + furthest);
+    }
+
+    @Test
+    void itTurnsRoundBeforeAWallNearADeadEnd() {
+        LaneFitterTest.Yard yard = new LaneFitterTest.Yard();
+        for (int z = -20; z < 20; z++) yard.put(185, 64, z, 1.5);
+        RoadRoute route = deadEnd();
+        SimulatedVehicle car = car(route);
+        car.at = new Point(car.at.x(), 64, car.at.z());
+        DriveAutopilot pilot = new DriveAutopilot(car.figures(0.7), yard);
+        pilot.follow(route, 0);
+        for (int i = 0; i < 6000 && !pilot.done(); i++) {
+            tick(pilot, car, FREE);
+            assertTrue(car.at.x() + car.ahead < 185, "hit the wall");
+        }
+        assertEquals(Stop.ARRIVED, pilot.stop());
+    }
+
+    @Test
+    void facingTheWrongWayItTurnsRoundToStart() {
+        RoadRoute route = corner();
+        for (double[] facing : new double[][] {{-1, 0}, {0, 1}, {0, -1}}) {
+            SimulatedVehicle car = car(route);
+            car.put(route.lanePoint(50), new Point(facing[0], 0, facing[1]));
+            DriveAutopilot pilot = new DriveAutopilot(car.figures(0.7), RoadBlocks.UNKNOWN);
+            pilot.follow(route, 50);
+            for (int i = 0; i < 6000 && !pilot.done(); i++) {
+                tick(pilot, car, FREE);
+                assertTrue(car.at.x() > 40 && Math.abs(car.at.z() - 2.5) < 8 || car.at.x() > 390, "went off to " + car.at);
+            }
+            assertEquals(Stop.ARRIVED, pilot.stop());
+        }
+    }
+
+    @Test
+    void standingPastTheEndItHasArrivedWhicheverWayItFaces() {
+        for (double[] way : new double[][] {{1, 1}, {1, -1}, {-1, 1}, {-1, -1}}) {
+            RoadNetwork street = new Roads().node(0, 0, 0).node(1, 100 * way[0], 100 * way[1]).road(0, 1).build();
+            DirectedRoad road = street.directed().getFirst();
+            RoadRoute route = new RoadRoute(street, List.of(road), 0, road.length(), 0);
+            SimulatedVehicle car = car(route);
+            car.put(new Point(101 * way[0], 64, 101 * way[1]), new Point(way[0], 0, way[1]));
+            DriveAutopilot pilot = new DriveAutopilot(car.figures(0.7), RoadBlocks.UNKNOWN);
+            pilot.follow(route, route.length() - 1);
+            for (int i = 0; i < 10; i++) tick(pilot, car, FREE);
+            assertEquals(Stop.ARRIVED, pilot.stop());
+        }
+    }
+
+    @Test
+    void itSaysSoWhereThereIsNoRoomToTurnRound() {
+        RoadRoute route = deadEnd();
+        SimulatedVehicle car = car(route);
+        DriveAutopilot pilot = new DriveAutopilot(car.figures(0.7), RoadBlocks.UNKNOWN);
+        pilot.follow(route, 0);
+        for (int i = 0; i < 6000 && !pilot.done(); i++) {
+            tick(pilot, car, FREE);
+            car.boxedIn = car.speed == 0 && car.at.x() > 150;
+        }
+        assertEquals(Stop.TURN_ROUND, pilot.stop());
     }
 
     @Test
@@ -257,29 +343,34 @@ class DriveAutopilotTest {
     }
 
     @Test
-    void aNewRouteTheSameWayIsFollowedAndOneBehindIsNot() {
+    void aNewRouteTheSameWayIsFollowedAndForOneBehindItTurnsRound() {
         RoadRoute route = corner();
         SimulatedVehicle car = car(route);
         DriveAutopilot pilot = new DriveAutopilot(car.figures(0.7), RoadBlocks.UNKNOWN);
         pilot.follow(route, 0);
         for (int i = 0; i < 200; i++) tick(pilot, car, FREE);
         pilot.reroute(corner(), car.at.x(), car.facing());
+        assertTrue(tick(pilot, car, FREE).throttle() >= 0);
         assertNull(pilot.stop());
 
         RoadNetwork city = new Roads().node(0, 0, 0).node(1, 400, 0).road(0, 1).build();
         DirectedRoad west = city.directions(city.roads().getFirst()).get(1);
         pilot.reroute(route(city, west, 400 - car.at.x(), west.road(), 0), 0, car.facing());
-        assertEquals(Stop.LOST, pilot.stop());
+        while (car.speed > 0) {
+            assertTrue(tick(pilot, car, FREE).throttle() <= 0);
+            assertEquals(2.5, car.at.z(), 0.3);
+        }
+        for (int i = 0; i < 6000 && !pilot.done(); i++) tick(pilot, car, FREE);
+        assertEquals(Stop.ARRIVED, pilot.stop());
+        assertEquals(0, car.at.x(), 4);
     }
 
     @Test
-    void itStartsOnlyOnTheRoadAndFacingTheRightWay() {
+    void itStartsOnlyOnTheRoad() {
         RoadRoute route = corner();
         Point lane = route.lanePoint(50);
-        assertNull(DriveAutopilot.refusal(route, 50, lane, new Point(1, 0, 1)));
-        assertEquals(Refusal.WRONG_WAY, DriveAutopilot.refusal(route, 50, lane, new Point(-1, 0, 0)));
-        assertEquals(Refusal.WRONG_WAY, DriveAutopilot.refusal(route, 50, lane, new Point(0.4, 0, 1)));
-        assertEquals(Refusal.OFF_ROAD, DriveAutopilot.refusal(route, 50, new Point(50, 64, 9), new Point(1, 0, 0)));
-        assertEquals(Refusal.NO_ROUTE, DriveAutopilot.refusal(null, 0, lane, new Point(1, 0, 0)));
+        assertNull(DriveAutopilot.refusal(route, 50, lane));
+        assertEquals(Refusal.OFF_ROAD, DriveAutopilot.refusal(route, 50, new Point(50, 64, 9)));
+        assertEquals(Refusal.NO_ROUTE, DriveAutopilot.refusal(null, 0, lane));
     }
 }

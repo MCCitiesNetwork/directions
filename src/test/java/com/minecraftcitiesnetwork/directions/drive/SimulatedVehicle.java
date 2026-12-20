@@ -14,6 +14,8 @@ final class SimulatedVehicle {
     double yaw;
     double speed;
     boolean wall;
+    /** Walled in so closely that it cannot turn either. */
+    boolean boxedIn;
     private double rate;
 
     SimulatedVehicle(double maxSpeed, double acceleration, double ahead) {
@@ -47,7 +49,7 @@ final class SimulatedVehicle {
         if (Math.abs(rate) >= 0.9 * TURN_RATE && speed > 0.6 * maxSpeed) {
             speed = Math.max(0.6 * maxSpeed, speed * 0.985);
         }
-        if (wall) {
+        if (wall || boxedIn) {
             speed = 0;
         }
         Point facing = facing();
@@ -58,7 +60,7 @@ final class SimulatedVehicle {
 
     private void turn(double steer) {
         double side = Math.signum(steer);
-        if (side == 0) {
+        if (side == 0 || boxedIn) {
             rate = 0;
             return;
         }

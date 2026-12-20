@@ -27,7 +27,24 @@ class RoadRouteTest {
     @Test
     void doesNotJumpToALaterPartOfTheRouteNearby() {
         // Nearer to the way back (z=20), but the player is on the way out.
-        assertEquals(50, route.nearest(48, 100, 12).along(), 1e-9);
+        assertEquals(50, route.nearest(48, 100, 12, new Point(1, 0, 0)).along(), 1e-9);
+    }
+
+    @Test
+    void theDirectionDrivenTellsTheWayOutFromTheWayBack() {
+        // Out along a dead end 100 long and back again, so that each place on it is on the route twice.
+        RoadNetwork end = new Roads().node(1, 0, 0).node(2, 100, 0).road(1, 2).build();
+        List<DirectedRoad> both = end.directions(end.roads().getFirst());
+        RoadRoute back = new RoadRoute(end, both, 0, 100, 0);
+        Point east = new Point(1, 0, 0);
+        Point west = new Point(-1, 0, 0);
+        assertEquals(80, back.nearest(79, 80, 2, east).along(), 1e-9);
+        assertEquals(80, back.nearest(79, 80, 2, null).along(), 1e-9);
+        assertEquals(80, back.nearest(79, 80, 2, new Point(0, 0, 1)).along(), 1e-9);
+        assertEquals(100, back.nearest(99, 104, 0, east).along(), 1e-9);
+        assertEquals(120, back.nearest(79, 80, 2, west).along(), 1e-9);
+        assertEquals(121, back.nearest(120, 79, 2, null).along(), 1e-9);
+        assertEquals(79, back.nearest(120, 79, 2, east).along(), 1e-9);
     }
 
     @Test

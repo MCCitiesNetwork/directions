@@ -105,9 +105,10 @@ public final class DrivePolicy {
             search(now, player);
             return;
         }
-        Line.Near near = route.nearest(along, player.x(), player.z());
+        Line.Near near = route.nearest(along, player.x(), player.z(), heading());
+        // Turned round on a dead end, they are on the other leg of it: not further back on this one.
+        furthest = route.turnsBackBetween(along, near.along()) ? near.along() : Math.max(furthest, near.along());
         along = near.along();
-        furthest = Math.max(furthest, along);
         boolean off = !RoadSearch.isOn(route.widthAt(along), near.distance())
                 || !RoadSearch.isLevel(near.point(), player) || furthest - along >= BACKWARDS;
         if (!off) {

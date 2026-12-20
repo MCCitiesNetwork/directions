@@ -178,7 +178,7 @@ arrive by. Costs are in blocks:
 | Driving a road marked `guessed` | 1.5 × its length |
 | Driving a road marked `closed` | 20 × its length |
 | Turning 60° or more at a junction | 15 |
-| Turning straight back where you arrived | Not allowed, except at a dead end: 60 |
+| Turning straight back where you arrived | Not allowed, except at a dead end or where every other road is closed: 60 |
 
 Vehicles go equally fast on every road type, so the quickest route is the shortest one with few turns.
 `guessed` roads cost more so that a confirmed way round is preferred, without ruling them out. `closed` ones are the last resort, because one of them is the only way into a district.

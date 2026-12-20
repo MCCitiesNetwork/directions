@@ -120,7 +120,7 @@ class DriveSimulationTest {
         int ticksOff = 0;
         while (car.policy.route() == missed && ticksOff < 200) {
             car.straightOn();
-            if (missed.nearest(car.policy.along(), car.at.x(), car.at.z()).distance() > 13) ticksOff++;
+            if (missed.nearest(car.policy.along(), car.at.x(), car.at.z(), null).distance() > 13) ticksOff++;
         }
         assertTrue(ticksOff <= 40, "took " + ticksOff + " ticks");
         assertNotNull(car.policy.route());

@@ -4,6 +4,8 @@ import com.minecraftcitiesnetwork.directions.walk.Bounds;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -75,6 +77,48 @@ class DrivePolicyTest {
         assertEquals(1, searches.size());
         move(180, 0, 150, 0);
         assertEquals(2, searches.size());
+    }
+
+    /** Out along a dead end 600 long and back to near its start. */
+    private DrivePolicy deadEnd() {
+        RoadNetwork street = new Roads().node(1, 0, 0).node(2, 600, 0).road(1, 2).build();
+        DrivePolicy there = new DrivePolicy(street, new Bounds(90, 60, 50, 110, 70, 70), n -> searches.add(now));
+        there.ends(List.of(new RoadEnd(street.roads().getFirst(), 100, 10)));
+        for (int i = 0; i < 20; i++) there.tick(now += 50, new Point(380 + i, 65, 2));
+        return there;
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {600, 594, 560})
+    void theWayBackStartsWhereTheDriverTurnsRound(int turnsAt) {
+        // Standing still, the first search may go either way: from 400 it is told to drive on first.
+        DrivePolicy there = deadEnd();
+        if (there.route().stretches().size() == 1) {
+            // Already heading back: send it east so that it has to turn.
+            for (int i = 0; i < 60; i++) there.tick(now += 50, new Point(400 + i, 65, 2));
+        }
+        RoadRoute route = there.route();
+        assertEquals(2, route.stretches().size());
+        int searched = searches.size();
+        double turn = route.turns().getFirst().at();
+        double before = there.along();
+        int from = (int) Math.round(600 - (turn - before));
+        for (int x = from; x <= turnsAt; x++) {
+            there.tick(now += 50, new Point(x, 65, 2));
+            assertTrue(there.along() >= before && there.along() <= turn, "jumped to " + there.along() + " at " + x);
+            assertEquals(TurnKind.U_TURN, route.nextTurn(there.along()).kind());
+            before = there.along();
+        }
+        for (int i = 0; i < 40; i++) there.tick(now += 50, new Point(turnsAt, 65, 2 - i * 0.1));
+        for (int x = turnsAt; x >= 120; x--) {
+            there.tick(now += 50, new Point(x, 65, -2));
+            if (x < turnsAt - 10) {
+                assertEquals(turn + 600 - x, there.along(), 1e-6);
+                assertNull(route.nextTurn(there.along()));
+            }
+        }
+        assertEquals(searched, searches.size());
+        assertEquals(DrivePolicy.State.FOLLOWING, there.state());
     }
 
     @Test

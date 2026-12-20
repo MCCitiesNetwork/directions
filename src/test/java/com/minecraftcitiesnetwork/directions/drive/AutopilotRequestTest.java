@@ -20,7 +20,6 @@ class AutopilotRequestTest {
     void itWaitsForTheRoadAndThenForTheKeysSayingEachThingOnce() {
         assertEquals(new Step.Say("off-road"), request.next(Refusal.OFF_ROAD, true));
         assertEquals(new Step.Wait(), request.next(Refusal.OFF_ROAD, true));
-        assertEquals(new Step.Say("wrong-way"), request.next(Refusal.WRONG_WAY, true));
         assertEquals(new Step.Wait(), request.next(Refusal.OFF_ROAD, true));
         assertEquals(new Step.Say("let-go"), request.next(null, true));
         assertEquals(new Step.Wait(), request.next(null, true));
@@ -28,7 +27,7 @@ class AutopilotRequestTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = Refusal.class, names = {"NO_ROUTE", "OFF_ROAD", "WRONG_WAY"}, mode = EnumSource.Mode.EXCLUDE)
+    @EnumSource(value = Refusal.class, names = {"NO_ROUTE", "OFF_ROAD"}, mode = EnumSource.Mode.EXCLUDE)
     void whatDrivingOnCannotChangeEndsIt(Refusal refusal) {
         assertEquals(new Step.Refuse(refusal), request.next(refusal, false));
     }

@@ -58,7 +58,7 @@ final class VehicleAutopilots implements Autopilots {
         if (guide.state() == DrivePolicy.State.CLOSE || guide.state() == DrivePolicy.State.FINISHED) {
             return Refusal.CLOSE_BY;
         }
-        return DriveAutopilot.refusal(guide.route(), guide.along(), point(vehicle.location()), facing(vehicle));
+        return DriveAutopilot.refusal(guide.route(), guide.along(), point(vehicle.location()));
     }
 
     @Override

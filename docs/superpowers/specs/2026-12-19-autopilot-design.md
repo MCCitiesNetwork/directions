@@ -14,8 +14,7 @@ chooses which vehicles can do this, or switches it on for all of them.
 - It does not drive into a vehicle or player standing in its lane that it could have stopped for.
 - With nothing configured, no vehicle has autopilot.
 
-**Non-goals.** Driving with nobody at the wheel, parking, overtaking, reversing, turning round, traffic
-lights, giving way at junctions, and anything but land vehicles.
+**Non-goals.** Driving with nobody at the wheel, parking, overtaking, reversing, traffic lights, giving way at junctions, and anything but land vehicles.
 
 ## 2. Settings
 
@@ -59,8 +58,7 @@ a `/compass` destination too. `auto` therefore cannot be typed as a destination,
 
 It starts once all of these hold. Until then it waits, and chat says once what for:
 
-- There is a road route, the vehicle is on it, and it faces within 60 degrees of the way the route goes.
-  Autopilot cannot turn round.
+- There is a road route, and the vehicle is on it. It may face the wrong way: autopilot turns round first.
 - The driver holds no movement key. Otherwise it would end as it started, since they are driving to the route.
 
 It refuses at once, and says why, if the player is not at the wheel, has no permission or no destination, if the vehicle
@@ -71,8 +69,9 @@ It gives control back, and chat says why, when:
 | Event | Vehicle |
 |---|---|
 | The driver presses W, A, S or D | Does what the key says |
-| The route ends, or needs a U-turn | Has already braked to a stop |
-| The route is lost, or a new one starts behind the vehicle | Brakes to a stop |
+| The route ends | Has already braked to a stop |
+| The route is lost | Brakes to a stop |
+| It has no room to turn round | Is already stopped |
 | Something has blocked the lane for 10 seconds | Is already stopped |
 | It has been trying to move for 3 seconds and has not | Is already stopped |
 | `/gps auto`, `/gps stop`, or a new destination | Coasts |
@@ -130,7 +129,12 @@ controls.
 - **Braking distance** is planned with 0.8 of the brakes: `speed² / (2 × 0.8 × braking)`. For a car at 25 blocks a
   second, about 50 blocks.
 - It never asks for reverse.
-- **U-turns.** A route can turn round at a dead end. Autopilot cannot, so it stops 2 blocks short and says so.
+- **Turning round.** It does this at a dead end, when it starts facing the wrong way, and when a new route goes back the
+  way it came. It brakes to a stop in its lane, at a dead end with 3 blocks left ahead of its nose, then steers for the
+  lane going back, to the left across the road. Vehicles turns a vehicle at any speed, so it needs no reverse: it swings
+  round within about 2 blocks of where it stands. A wall across the last 48 blocks of a dead end is taken as the end. If
+  it is held for as long as anything else that blocks it (section 3), it gives the controls back and says there is no
+  room. A hairpin from one road into another is an ordinary bend, whatever the turn message calls it.
 
 ### 4.3 Obstacles
 
@@ -193,6 +197,9 @@ One vehicle on autopilot should take under 0.05 ms a tick in Directions, obstacl
   The world is not in the repository, so this is not part of the test suite. On 2026-12-19, of trips
   that need no closed road, 261 finished, 24 stopped because they saw no way on, and 15 got stuck. By the map alone, 68
   finished. With closed roads allowed, 227 finished.
+- **Turning round, the same way:** 900 trips on 2026-12-20. Before, 111 ended where they had to turn round or at a
+  hairpin; now 1 does, and 708 finish in place of 648. 80 stop because they see no way on (42 before) and 75 get stuck
+  (63 before), leaving out those that start in a wall: more trips get far enough to.
 - **Edges, the same way:** three sets of 300 trips on 2026-12-20. Driving within half a block of a raised edge fell from
   about 4.0% of the time to 1.1%, and driving on one that flat road beside it would have avoided from 0.75% to 0.5%.
   Finished trips stayed about the same.
@@ -201,6 +208,8 @@ One vehicle on autopilot should take under 0.05 ms a tick in Directions, obstacl
 
 - It can still touch a post in a tight corner, and gets stuck there in about 1 trip in 14 (63 of 900, without those that
   start in a wall).
+- From a hairpin onto road 1133, near 4092, 1098, it often stops before an arch it would fit through (about 25 trips in
+  900). Backing up to line up would need reverse.
 - The trail shown to other drivers follows the map's lane, not the one moved round walls.
 - It does not give way at junctions or obey signals. It only brakes for what is already in its lane.
 - Some slip roads are not marked one-way and 17 joins in the road file are guesses. Autopilot will follow a

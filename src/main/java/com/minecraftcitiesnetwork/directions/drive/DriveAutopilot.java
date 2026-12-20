@@ -7,7 +7,7 @@ import org.jetbrains.annotations.Nullable;
 public final class DriveAutopilot {
     /** Why it would not start. */
     public enum Refusal {
-        UNAVAILABLE, NO_PERMISSION, NO_DESTINATION, NOT_DRIVING, NOT_ALLOWED, CLOSE_BY, NO_ROUTE, OFF_ROAD, WRONG_WAY
+        UNAVAILABLE, NO_PERMISSION, NO_DESTINATION, NOT_DRIVING, NOT_ALLOWED, CLOSE_BY, NO_ROUTE, OFF_ROAD
     }
 
     /** Why it stopped. */
@@ -23,7 +23,12 @@ public final class DriveAutopilot {
     /** Left between the nose and whatever it stops behind. */
     static final double GAP = 3;
     private static final double OFF_ROAD = 2;
+    /** Further than this off the way to go, it turns round before anything else. */
     private static final double MOST_TURN = 60;
+    /** Further than this off the point aimed at, it turns left, across the road, and not over the kerb. */
+    private static final double BEHIND = 150;
+    /** This near a dead end, a wall across the road is as good a place to turn round as the end. */
+    private static final double NEAR_END = 48;
     private static final double AIM = 4;
     private static final double AIM_TICKS = 6;
     /** Ticks to turn to face the point aimed at. */
@@ -41,6 +46,10 @@ public final class DriveAutopilot {
     private final AutopilotVehicle vehicle;
     private final RoadBlocks blocks;
     private @Nullable LanePath path;
+    private @Nullable RoadRoute route;
+    /** The route to take once it stands, for one that goes back the way it came. */
+    private @Nullable RoadRoute next;
+    private double nextFrom;
     private double along;
     private double speed;
     private @Nullable Stop stop;
@@ -60,35 +69,38 @@ public final class DriveAutopilot {
     }
 
     /** Why it cannot drive this route from here, or null when it can. */
-    public static @Nullable Refusal refusal(@Nullable RoadRoute route, double along, Point at, Point facing) {
+    public static @Nullable Refusal refusal(@Nullable RoadRoute route, double along, Point at) {
         if (route == null) {
             return Refusal.NO_ROUTE;
         }
-        if (route.nearest(along, at.x(), at.z()).distance() > route.widthAt(along) / 2 + OFF_ROAD) {
-            return Refusal.OFF_ROAD;
-        }
-        return faces(route, along, facing) ? null : Refusal.WRONG_WAY;
+        boolean off = route.nearest(along, at.x(), at.z(), null).distance() > route.widthAt(along) / 2 + OFF_ROAD;
+        return off ? Refusal.OFF_ROAD : null;
     }
 
-    private static boolean faces(RoadRoute route, double along, Point facing) {
-        return Math.abs(Angles.between(facing, route.line().heading(along, along + AIM))) <= MOST_TURN;
+    private static boolean faces(Line line, double along, Point facing) {
+        // The last of the line at its end, past which it has no direction.
+        double from = Math.min(along, line.length() - AIM);
+        return Math.abs(Angles.between(facing, line.heading(from, from + AIM))) <= MOST_TURN;
     }
 
-    /** Takes this route, from where the vehicle is on it. */
+    /** Takes this route, from where the vehicle is on it. It turns round first if the route goes the other way. */
     public void follow(RoadRoute route, double from) {
+        this.route = route;
+        next = null;
         path = new LanePath(route, from, vehicle, blocks);
         along = 0;
     }
 
-    /** Takes a new route if it goes the way the vehicle faces, and stops if it does not. */
+    /** Takes a new route: at once if it goes the way the vehicle faces, and once it stands if it has to turn round. */
     public void reroute(RoadRoute route, double from, Point facing) {
         if (stop != null) {
             return;
         }
-        if (faces(route, from, facing)) {
+        if (faces(route.line(), from, facing)) {
             follow(route, from);
         } else {
-            finish(Stop.LOST);
+            next = route;
+            nextFrom = from;
         }
     }
 
@@ -131,28 +143,43 @@ public final class DriveAutopilot {
      */
     public AutopilotControls tick(Point at, Point facing, double speed, double clear) {
         this.speed = speed;
+        boolean standing = Math.abs(speed) < STANDING;
+        if (standing && next != null && stop == null) {
+            follow(next, next.line().nearest(at.x(), at.z(), nextFrom, nextFrom + 2 * NEAR_END).along());
+        }
         Line line = path.line();
         // Never back: in a hairpin the lane just driven is as near as the one to take.
         along = line.nearest(at.x(), at.z(), along, along + AIM + 2 * speed).along();
-        boolean standing = Math.abs(speed) < STANDING;
-        along = path.look(along, at, blocked > 0 && blocked % LOOK_AGAIN == 0);
+        boolean turning = !faces(line, along, facing);
+        along = path.look(along, at, blocked > 0 && blocked % LOOK_AGAIN == 0, turning);
 
-        if (standing && path.left(along) <= AT_END) {
-            finish(path.endsInUTurn() ? Stop.TURN_ROUND : Stop.ARRIVED);
+        double wall = path.wall(along) - vehicle.ahead() - GAP;
+        double left = path.left(along);
+        if (standing && !turning && stop == null) {
+            if (path.turnBack() != null && (left <= AT_END || (left <= NEAR_END && wall <= AIM))) {
+                // Next tick. Both ways are the same road, so the way back is as far past the turn as this is before it.
+                next = route;
+                nextFrom = path.turnBack();
+            } else if (left <= AT_END) {
+                finish(Stop.ARRIVED);
+            }
         }
-        double open = Math.min(clear, path.wall(along) - vehicle.ahead()) - GAP;
+        double open = Math.min(clear - GAP, wall);
         blocked = standing && open <= AIM ? blocked + 1 : 0;
         if (blocked >= BLOCKED_TICKS) {
-            finish(Stop.BLOCKED);
+            finish(turning ? Stop.TURN_ROUND : Stop.BLOCKED);
         }
         Point aim = path.aim(along + AIM + AIM_TICKS * speed);
         double distance = aim.distanceTo(at.x(), at.z());
         double off = distance < 1 ? 0 : Angles.between(facing, new Point(aim.x() - at.x(), 0, aim.z() - at.z()));
-        double target = stop != null ? 0 : Math.min(turning(distance, off),
+        if (off > BEHIND) {
+            off -= 360;
+        }
+        double target = stop != null || next != null ? 0 : Math.min(turning(distance, off),
                 Math.min(path.speedAt(along + speed), LanePath.braked(0, open - speed, vehicle)));
         double throttle = throttle(speed, target);
         if (stuck(at, throttle)) {
-            finish(Stop.STUCK);
+            finish(turning ? Stop.TURN_ROUND : Stop.STUCK);
             throttle = throttle(speed, 0);
         }
         done = stop != null && standing;

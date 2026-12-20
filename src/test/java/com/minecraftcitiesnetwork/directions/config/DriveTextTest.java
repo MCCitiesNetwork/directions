@@ -22,9 +22,9 @@ class DriveTextTest {
                 "head-to-road", "up", "down", "no-route",
                 "chat.route", "chat.new-route", "chat.coming", "chat.now", "chat.arriving", "autopilot.started", "autopilot.ended", "autopilot.cancelled",
                 "autopilot.button.start", "autopilot.button.resume", "autopilot.button.hover",
-                "autopilot.waiting.no-route", "autopilot.waiting.off-road", "autopilot.waiting.wrong-way", "autopilot.waiting.let-go"));
+                "autopilot.waiting.no-route", "autopilot.waiting.off-road", "autopilot.waiting.let-go"));
         for (var refusal : DriveAutopilot.Refusal.values())
-            if (refusal != DriveAutopilot.Refusal.OFF_ROAD && refusal != DriveAutopilot.Refusal.WRONG_WAY) keys.add("autopilot.refused." + DriveAutopilot.key(refusal));
+            if (refusal != DriveAutopilot.Refusal.OFF_ROAD) keys.add("autopilot.refused." + DriveAutopilot.key(refusal));
         for (var stop : DriveAutopilot.Stop.values()) keys.add("autopilot.stopped." + DriveAutopilot.key(stop));
         for (TurnKind kind : TurnKind.values()) keys.add("turn." + kind.key());
         for (Bearing bearing : Bearing.values()) keys.add("side." + bearing.name().toLowerCase(Locale.ROOT));

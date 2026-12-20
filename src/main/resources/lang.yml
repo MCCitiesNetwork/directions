@@ -99,7 +99,6 @@ driving:
     waiting:
       no-route: "<prefix><white>Autopilot will start when there's a road route from where you are."
       off-road: "<prefix><white>Autopilot will start when you're on the route."
-      wrong-way: "<prefix><white>Turn round, and autopilot will start."
       let-go: "<prefix><white>You're on the route. Let go of the keys and autopilot takes over."
     refused:
       unavailable: "<prefix><red>This server's Vehicles plugin has no autopilot."
@@ -111,7 +110,7 @@ driving:
       no-route: "<prefix><red>There's no road route to follow from here."
     stopped:
       arrived: "<prefix><white>Autopilot off. This is as far as it goes."
-      turn-round: "<prefix><yellow>Autopilot off. Turn round here to carry on."
+      turn-round: "<prefix><yellow>Autopilot off. There's no room for it to turn round here."
       lost: "<prefix><yellow>Autopilot off. It lost the route."
       blocked: "<prefix><yellow>Autopilot off. Something is blocking the road."
       stuck: "<prefix><yellow>Autopilot off. The vehicle can't move forward."

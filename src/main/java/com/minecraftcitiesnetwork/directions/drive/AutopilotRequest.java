@@ -24,7 +24,7 @@ public final class AutopilotRequest {
         }
     }
 
-    private static final Set<Refusal> PASSING = Set.of(Refusal.NO_ROUTE, Refusal.OFF_ROAD, Refusal.WRONG_WAY);
+    private static final Set<Refusal> PASSING = Set.of(Refusal.NO_ROUTE, Refusal.OFF_ROAD);
 
     private final Set<String> said = new HashSet<>();
 

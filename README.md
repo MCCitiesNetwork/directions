@@ -94,7 +94,8 @@ posts, stops where the route ends, and uses fuel as you would. The trail and arr
 - Every land vehicle: `autopilot.all-vehicles: true` in `plugins/Vehicles/general.yml`.
 
 `speed` beside either is the share of its top speed it drives at, 0.7 unless set. Players need `gps.autopilot`, which
-everyone has by default. It does not give way at junctions, obey signals, overtake or turn round.
+everyone has by default. It turns round by itself at a dead end, or if it starts facing
+the wrong way. It does not give way at junctions, obey signals or overtake.
 
 It needs:
 - Vehicles 1.1.0 or newer. Without Vehicles, nothing changes.
@@ -118,6 +119,8 @@ To take heights, and which roads are closed to cars, from the blocks of a world 
 ```
 python3 road-network/scripts/heights.py road-network/reveille-roads.json <world>/dimensions/minecraft/overworld/region road-network/reveille-roads.json
 ```
+
+It writes nothing if any block it needs is missing from that folder.
 
 **Known limits.** Most highway slip roads are not marked one-way yet, so a route, and
 autopilot with it, could use one backwards.
