@@ -1,11 +1,9 @@
 package com.minecraftcitiesnetwork.directions.walk;
 
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 import java.util.concurrent.atomic.AtomicLong;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class WalkStatsTest {
 
@@ -15,9 +13,9 @@ class WalkStatsTest {
         for (int ms = 1; ms <= 100; ms++) {
             stats.record(SearchResult.failed(SearchResult.Status.NO_ROUTE, 0, ms * 1_000_000L));
         }
-        assertEquals(50_000_000L, stats.percentileNanos(0.50));
-        assertEquals(95_000_000L, stats.percentileNanos(0.95));
-        assertEquals(100, stats.results(SearchResult.Status.NO_ROUTE));
+        Assertions.assertEquals(50_000_000L, stats.percentileNanos(0.50));
+        Assertions.assertEquals(95_000_000L, stats.percentileNanos(0.95));
+        Assertions.assertEquals(100, stats.results(SearchResult.Status.NO_ROUTE));
     }
 
     @Test
@@ -27,9 +25,9 @@ class WalkStatsTest {
         for (int i = 0; i < 30; i++) {
             stats.record(SearchResult.failed(SearchResult.Status.BUDGET, 0, 1));
         }
-        assertEquals(0.5, stats.searchesPerSecond(), 1e-9);
+        Assertions.assertEquals(0.5, stats.searchesPerSecond(), 1e-9);
         clock.set(61_000);
-        assertEquals(0.0, stats.searchesPerSecond(), 1e-9);
+        Assertions.assertEquals(0.0, stats.searchesPerSecond(), 1e-9);
     }
 
     @Test
@@ -39,10 +37,10 @@ class WalkStatsTest {
         stats.recordPumpTick(400_000);
         clock.set(61_000);
         stats.recordPumpTick(100_000);
-        assertEquals(400_000, stats.worstPumpNanos());
+        Assertions.assertEquals(400_000, stats.worstPumpNanos());
         clock.set(122_000);
         stats.recordPumpTick(50_000);
-        assertEquals(100_000, stats.worstPumpNanos());
+        Assertions.assertEquals(100_000, stats.worstPumpNanos());
     }
 
     @Test
@@ -52,8 +50,8 @@ class WalkStatsTest {
         stats.cacheHit();
         stats.cacheHit();
         stats.cacheMiss();
-        assertEquals(0.75, stats.hitRate(), 1e-9);
-        assertTrue(stats.describe(812).stream().anyMatch(line -> line.contains("812 chunks") && line.contains("75%")));
+        Assertions.assertEquals(0.75, stats.hitRate(), 1e-9);
+        Assertions.assertTrue(stats.describe(812).stream().anyMatch(line -> line.contains("812 chunks") && line.contains("75%")));
     }
 
     @Test
@@ -61,7 +59,7 @@ class WalkStatsTest {
         WalkStats stats = new WalkStats(() -> 0L);
         stats.record(new SearchResult(SearchResult.Status.PARTIAL, null, 0.0, 0, 1, true));
         stats.record(SearchResult.failed(SearchResult.Status.NO_ROUTE, 0, 1));
-        assertTrue(stats.describe(0).contains("Coarse: 1 guided, 0 fell back"));
+        Assertions.assertTrue(stats.describe(0).contains("Coarse: 1 guided, 0 fell back"));
     }
 
     @Test
@@ -70,7 +68,7 @@ class WalkStatsTest {
         for (int ms = 1; ms <= 20; ms++) {
             stats.recordCoarse(ms * 1_000_000L);
         }
-        assertTrue(stats.describe(0).contains("Coarse search: p50 10.0 ms, p95 19.0 ms (last 20)"),
+        Assertions.assertTrue(stats.describe(0).contains("Coarse search: p50 10.0 ms, p95 19.0 ms (last 20)"),
                 stats.describe(0).toString());
     }
 
@@ -79,6 +77,6 @@ class WalkStatsTest {
         WalkStats stats = new WalkStats(() -> 0L);
         stats.recordFallback();
         stats.recordFallback();
-        assertTrue(stats.describe(0).contains("Coarse: 0 guided, 2 fell back"));
+        Assertions.assertTrue(stats.describe(0).contains("Coarse: 0 guided, 2 fell back"));
     }
 }

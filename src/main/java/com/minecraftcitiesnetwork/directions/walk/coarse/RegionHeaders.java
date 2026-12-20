@@ -1,5 +1,7 @@
 package com.minecraftcitiesnetwork.directions.walk.coarse;
 
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import java.io.DataInputStream;
 import java.io.EOFException;
 import java.io.IOException;
@@ -22,7 +24,7 @@ public final class RegionHeaders {
     }
 
     /** The region position named by a file such as {@code r.-3.7.mca}, or null for any other name. */
-    public static ChunkPos regionOf(String fileName) {
+    public static @Nullable ChunkPos regionOf(@NotNull String fileName) {
         Matcher matcher = REGION_FILE.matcher(fileName);
         if (!matcher.matches()) {
             return null;
@@ -35,7 +37,7 @@ public final class RegionHeaders {
     }
 
     /** Absolute positions of the chunks present in the region file, in row order (z, then x). */
-    public static List<ChunkPos> chunksIn(Path regionFile) throws IOException {
+    public static @NotNull List<ChunkPos> chunksIn(@NotNull Path regionFile) throws IOException {
         String name = String.valueOf(regionFile.getFileName());
         ChunkPos region = regionOf(name);
         if (region == null) {

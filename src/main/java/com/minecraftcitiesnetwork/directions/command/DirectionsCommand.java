@@ -24,6 +24,8 @@ import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -33,7 +35,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-public class DirectionsCommand {
+public final class DirectionsCommand {
     private static final String START_NODE = "__start__";
     private static final String DEST_NODE = "__dest__";
 
@@ -43,26 +45,26 @@ public class DirectionsCommand {
     private final DestinationResolver destinationResolver = new DestinationResolver();
     private final PlayerPositionResolver playerPositionResolver = new PlayerPositionResolver();
 
-    public DirectionsCommand(DirectionsPlugin plugin) {
+    public DirectionsCommand(@NotNull DirectionsPlugin plugin) {
         this.plugin = plugin;
-        this.lang = plugin.getLang();
+        this.lang = plugin.lang();
     }
 
-    public void sendUsage(CommandSender sender) {
+    public void sendUsage(@NotNull CommandSender sender) {
         lang.send(sender, "command.usage", lang.placeholderRaw("prefix", lang.raw("prefix")));
     }
 
-    public void sendOnlyPlayer(CommandSender sender) {
+    public void sendOnlyPlayer(@NotNull CommandSender sender) {
         lang.send(sender, "command.only-player", lang.placeholderRaw("prefix", lang.raw("prefix")));
     }
 
-    public void reload(CommandSender sender) {
+    public void reload(@NotNull CommandSender sender) {
         plugin.reloadDirectionsData();
         lang.send(sender, "command.reloaded", lang.placeholderRaw("prefix", lang.raw("prefix")));
     }
 
-    public void debugWalk(CommandSender sender) {
-        WalkSearchService service = plugin.getWalkService();
+    public void debugWalk(@NotNull CommandSender sender) {
+        WalkSearchService service = plugin.walkService();
         if (service == null) {
             lang.send(sender, "walk.debug-disabled", lang.placeholderRaw("prefix", lang.raw("prefix")));
         } else {
@@ -70,12 +72,12 @@ public class DirectionsCommand {
                 sender.sendMessage(Component.text(line));
             }
         }
-        List<String> lines = new ArrayList<>(plugin.getCoarseGraphs().describe());
-        lines.addAll(plugin.getCoarseBuilder().describe());
+        List<String> lines = new ArrayList<>(plugin.coarseGraphs().describe());
+        lines.addAll(plugin.coarseBuilder().describe());
         if (sender instanceof Player player) {
-            lines.add(plugin.getRoadNetworks().describe(player.getWorld().getName()));
+            lines.add(plugin.roadNetworks().describe(player.getWorld().getName()));
         }
-        lines.addAll(plugin.getNavigationService().describe());
+        lines.addAll(plugin.navigationService().describe());
         Runtime runtime = Runtime.getRuntime();
         long usedMb = (runtime.totalMemory() - runtime.freeMemory()) / (1024 * 1024);
         lines.add("Heap: used " + usedMb + " MB of " + runtime.maxMemory() / (1024 * 1024) + " MB");
@@ -84,14 +86,14 @@ public class DirectionsCommand {
         }
     }
 
-    public void walkBuild(CommandSender sender, String worldName) {
+    public void walkBuild(@NotNull CommandSender sender, @NotNull String worldName) {
         TagResolver prefix = lang.placeholderRaw("prefix", lang.raw("prefix"));
         World world = Bukkit.getWorld(worldName);
         if (world == null) {
             lang.send(sender, "walk.build-no-world", prefix, lang.placeholder("world", worldName));
             return;
         }
-        CoarseBuilder builder = plugin.getCoarseBuilder();
+        CoarseBuilder builder = plugin.coarseBuilder();
         switch (builder.start(world, sender)) {
             case STARTED -> lang.send(sender, "walk.build-started", prefix,
                     lang.placeholder("world", world.getName()),
@@ -106,22 +108,22 @@ public class DirectionsCommand {
         }
     }
 
-    public void walkBuildStop(CommandSender sender) {
+    public void walkBuildStop(@NotNull CommandSender sender) {
         TagResolver prefix = lang.placeholderRaw("prefix", lang.raw("prefix"));
-        if (plugin.getCoarseBuilder().stop()) {
+        if (plugin.coarseBuilder().stop()) {
             lang.send(sender, "walk.build-stopped", prefix);
         } else {
             lang.send(sender, "walk.build-none", prefix);
         }
     }
 
-    public void stop(Player player) {
-        if (plugin.getNavigationService().stopNavigation(player)) {
+    public void stop(@NotNull Player player) {
+        if (plugin.navigationService().stopNavigation(player)) {
             lang.send(player, "command.stopped", lang.placeholderRaw("prefix", lang.raw("prefix")));
         }
     }
 
-    public void start(Player player, String targetIdRaw) {
+    public void start(@NotNull Player player, @NotNull String targetIdRaw) {
         String targetId = targetIdRaw.toLowerCase(Locale.ROOT);
         RegionManager regionManager = regionManager(player);
         if (regionManager == null) {
@@ -138,7 +140,7 @@ public class DirectionsCommand {
 
         lang.send(player, "command.started-header",
                 lang.placeholderRaw("prefix", lang.raw("prefix")),
-                lang.regionDestination("destination", plugin.getLoadedData(), targetId));
+                lang.regionDestination("destination", plugin.loadedData(), targetId));
 
         if (regionManager.getApplicableRegions(BukkitAdapter.asBlockVector(player.getLocation()))
                 .getRegions()
@@ -146,7 +148,7 @@ public class DirectionsCommand {
                 .anyMatch(r -> r.getId().equalsIgnoreCase(targetId))) {
             lang.send(player, "errors.already-in-region",
                     lang.placeholderRaw("prefix", lang.raw("prefix")),
-                    lang.stopName("region", plugin.getLoadedData(), targetId));
+                    lang.stopName("region", plugin.loadedData(), targetId));
             return;
         }
 
@@ -157,15 +159,15 @@ public class DirectionsCommand {
         routeAndNavigate(player, regionManager, destX, destZ, finalWaypoint);
     }
 
-    public void startAt(Player player, double x, double z) {
+    public void startAt(@NotNull Player player, double x, double z) {
         startAt(player, x, player.getLocation().getY(), z, false);
     }
 
-    public void startAt(Player player, double x, double y, double z) {
+    public void startAt(@NotNull Player player, double x, double y, double z) {
         startAt(player, x, y, z, true);
     }
 
-    private void startAt(Player player, double x, double y, double z, boolean includeY) {
+    private void startAt(@NotNull Player player, double x, double y, double z, boolean includeY) {
         if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)) {
             lang.send(player, "errors.invalid-coordinates", lang.placeholderRaw("prefix", lang.raw("prefix")));
             return;
@@ -179,13 +181,13 @@ public class DirectionsCommand {
         Waypoint.Coordinates destination = new Waypoint.Coordinates(x, y, z, includeY);
         lang.send(player, "command.started-header",
                 lang.placeholderRaw("prefix", lang.raw("prefix")),
-                lang.waypointLabel("destination", plugin.getLoadedData(), destination));
+                lang.waypointLabel("destination", plugin.loadedData(), destination));
 
-        double arrivalRadius = plugin.getLoadedData().coordinateArrivalRadius();
+        double arrivalRadius = plugin.loadedData().coordinateArrivalRadius();
         if (destination.isWithinRadius(player.getLocation(), arrivalRadius)) {
             lang.send(player, "errors.already-at-coordinates",
                     lang.placeholderRaw("prefix", lang.raw("prefix")),
-                    lang.waypointLabel("destination", plugin.getLoadedData(), destination));
+                    lang.waypointLabel("destination", plugin.loadedData(), destination));
             return;
         }
 
@@ -193,13 +195,13 @@ public class DirectionsCommand {
     }
 
     private void routeAndNavigate(
-            Player player,
-            RegionManager regionManager,
+            @NotNull Player player,
+            @NotNull RegionManager regionManager,
             double destX,
             double destZ,
-            Waypoint finalWaypoint
+            @NotNull Waypoint finalWaypoint
     ) {
-        TransitGraph graph = plugin.getTransitGraph();
+        TransitGraph graph = plugin.transitGraph();
 
         PlayerPositionResolver.StartResolution startResolution =
                 playerPositionResolver.resolve(player, regionManager, graph);
@@ -236,18 +238,18 @@ public class DirectionsCommand {
 
         if (!hasTransitHop(route.pathNodes(), graph)) {
             sendDirectWalk(player, playerLoc, destX, destZ, finalWaypoint);
-            plugin.getNavigationService().startNavigation(player, List.of(Leg.walk(finalWaypoint)));
+            plugin.navigationService().startNavigation(player, List.of(Leg.walk(finalWaypoint)));
             sendStartedNavigation(player, finalWaypoint);
             return;
         }
 
-        plugin.getNavigationService().startNavigation(player, legs);
+        plugin.navigationService().startNavigation(player, legs);
         sendStartedNavigation(player, finalWaypoint);
         sendRoute(player, route.pathNodes(), graph, startResolution.fallbackUsed(), destinationFallback, finalWaypoint);
         sendSwitchToDirectHint(player, finalWaypoint);
     }
 
-    private RegionManager regionManager(Player player) {
+    private @NotNull RegionManager regionManager(@NotNull Player player) {
         RegionManager regionManager = WorldGuard.getInstance().getPlatform().getRegionContainer()
                 .get(BukkitAdapter.adapt(player.getWorld()));
         if (regionManager == null) {
@@ -256,13 +258,13 @@ public class DirectionsCommand {
         return regionManager;
     }
 
-    private void sendRoute(Player player,
-                           List<String> nodes,
-                           TransitGraph graph,
+    private void sendRoute(@NotNull Player player,
+                           @NotNull List<String> nodes,
+                           @NotNull TransitGraph graph,
                            boolean startFallback,
                            boolean destinationFallback,
-                           Waypoint finalWaypoint) {
-        ConfigLoader.LoadedData loadedData = plugin.getLoadedData();
+                           @NotNull Waypoint finalWaypoint) {
+        ConfigLoader.LoadedData loadedData = plugin.loadedData();
         List<Step> steps = new ArrayList<>();
 
         for (int i = 0; i + 1 < nodes.size(); i++) {
@@ -272,11 +274,11 @@ public class DirectionsCommand {
             if (from.equals(START_NODE)) {
                 steps.add(new Step("directions.walk-to-stop",
                         lang.stopName("to", loadedData, to),
-                        lang.placeholder("hint", directionHint(player.getLocation(), graph.getStopsById().get(to)))));
+                        lang.placeholder("hint", directionHint(player.getLocation(), graph.stopsById().get(to)))));
                 continue;
             }
             if (to.equals(DEST_NODE)) {
-                Stop stop = graph.getStopsById().get(from);
+                Stop stop = graph.stopsById().get(from);
                 if (stop != null) {
                     steps.add(new Step("directions.walk-to-destination",
                             lang.stopName("from", loadedData, stop.regionId()),
@@ -319,13 +321,13 @@ public class DirectionsCommand {
         }
     }
 
-    private void sendSwitchToDirectHint(Player player, Waypoint destination) {
+    private void sendSwitchToDirectHint(@NotNull Player player, @NotNull Waypoint destination) {
         String command = directNavigationCommand(destination);
         lang.send(player, "directions.switch-to-direct",
                 lang.placeholderRaw("command", command));
     }
 
-    private static String directNavigationCommand(Waypoint destination) {
+    private static @NotNull String directNavigationCommand(@NotNull Waypoint destination) {
         return switch (destination) {
             case Waypoint.Region region -> "/gps " + region.id();
             case Waypoint.Coordinates coords -> {
@@ -337,14 +339,14 @@ public class DirectionsCommand {
         };
     }
 
-    private static String formatCoord(double value) {
+    private static @NotNull String formatCoord(double value) {
         if (Math.rint(value) == value) {
             return String.valueOf((long) value);
         }
         return String.format("%.1f", value);
     }
 
-    private static String directionHint(Location from, Stop to) {
+    private static @NotNull String directionHint(@NotNull Location from, @Nullable Stop to) {
         if (to == null) {
             return "?";
         }
@@ -354,7 +356,7 @@ public class DirectionsCommand {
         return Math.round(blocks) + " blocks " + cardinalFromDelta(dx, dz);
     }
 
-    private static String cardinalFromDelta(double dx, double dz) {
+    private static @NotNull String cardinalFromDelta(double dx, double dz) {
         double angle = Math.toDegrees(Math.atan2(dx, -dz));
         if (angle < 0) {
             angle += 360;
@@ -364,7 +366,7 @@ public class DirectionsCommand {
         return dirs[idx];
     }
 
-    private static boolean hasTransitHop(List<String> nodes, TransitGraph graph) {
+    private static boolean hasTransitHop(@NotNull List<String> nodes, @NotNull TransitGraph graph) {
         for (int i = 0; i + 1 < nodes.size(); i++) {
             if (graph.isTransitHop(nodes.get(i), nodes.get(i + 1))) {
                 return true;
@@ -373,41 +375,42 @@ public class DirectionsCommand {
         return false;
     }
 
-    private void sendDirectWalk(Player player, Location from, double toX, double toZ, Waypoint finalWaypoint) {
+    private void sendDirectWalk(@NotNull Player player, @NotNull Location from, double toX, double toZ,
+            @NotNull Waypoint finalWaypoint) {
         double dx = toX - from.getX();
         double dz = toZ - from.getZ();
         double blocks = Math.sqrt(dx * dx + dz * dz);
         lang.send(player, "directions.direct-walk",
                 lang.placeholder("step", "1"),
-                lang.waypointLabel("destination", plugin.getLoadedData(), finalWaypoint),
+                lang.waypointLabel("destination", plugin.loadedData(), finalWaypoint),
                 lang.placeholder("distance", String.valueOf(Math.round(blocks))),
                 lang.placeholder("direction", cardinalFromDelta(dx, dz)));
     }
 
-    private void sendStartedNavigation(Player player, Waypoint destination) {
+    private void sendStartedNavigation(@NotNull Player player, @NotNull Waypoint destination) {
         lang.send(player, "command.started-navigation",
                 lang.placeholderRaw("prefix", lang.raw("prefix")),
-                lang.waypointLabel("destination", plugin.getLoadedData(), destination));
+                lang.waypointLabel("destination", plugin.loadedData(), destination));
     }
 
-    private void startGpsFallback(Player player, Waypoint finalWaypoint) {
-        plugin.getNavigationService().startGpsNavigation(player, finalWaypoint);
+    private void startGpsFallback(@NotNull Player player, @NotNull Waypoint finalWaypoint) {
+        plugin.navigationService().startGpsNavigation(player, finalWaypoint);
         lang.send(player, "directions.gps-fallback",
                 lang.placeholderRaw("prefix", lang.raw("prefix")),
-                lang.waypointLabel("destination", plugin.getLoadedData(), finalWaypoint));
+                lang.waypointLabel("destination", plugin.loadedData(), finalWaypoint));
     }
 
-    private static TagResolver[] prepend(TagResolver[] rest, TagResolver first) {
+    private static TagResolver @NotNull [] prepend(TagResolver @NotNull [] rest, @NotNull TagResolver first) {
         TagResolver[] out = new TagResolver[rest.length + 1];
         out[0] = first;
         System.arraycopy(rest, 0, out, 1, rest.length);
         return out;
     }
 
-    private record Step(String key, TagResolver... placeholders) {
+    private record Step(@NotNull String key, @NotNull TagResolver... placeholders) {
     }
 
-    public RegionSuggestionService suggestions() {
+    public @NotNull RegionSuggestionService suggestions() {
         return suggestionService;
     }
 

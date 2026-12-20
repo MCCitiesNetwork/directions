@@ -1,5 +1,7 @@
 package com.minecraftcitiesnetwork.directions.walk;
 
+import org.jetbrains.annotations.NotNull;
+
 /**
  * A configured stop as navigation sees it: inside the region's footprint, or within {@code margin}
  * blocks of its bounding box horizontally, at any height. This mirrors {@code ArrivalPolicy}, so
@@ -23,14 +25,14 @@ public record StopAreaGoal(int minX, int minZ, int maxX, int maxZ, double margin
     }
 
     @Override
-    public boolean mayOverlap(Window w) {
+    public boolean mayOverlap(@NotNull Window w) {
         int m = (int) Math.ceil(margin) + 1;
         return maxX + m >= w.minX() && minX - m <= w.maxX() && maxZ + m >= w.minZ() && minZ - m <= w.maxZ();
     }
 
     /** The region widened by the margin plus one block, at any height. */
     @Override
-    public Bounds bounds() {
+    public @NotNull Bounds bounds() {
         int m = (int) Math.ceil(margin) + 1;
         return new Bounds(minX - m, Short.MIN_VALUE, minZ - m, maxX + m, Short.MAX_VALUE, maxZ + m);
     }

@@ -3,13 +3,10 @@ package com.minecraftcitiesnetwork.directions.navigation;
 import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
 import org.joml.Vector3f;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ArrowShapeTest {
     private static final float EPSILON = 1.0E-5F;
@@ -21,16 +18,16 @@ class ArrowShapeTest {
         for (Vector pointing : List.of(EAST, new Vector(-3, 2, 5), new Vector(0, 1, 0), new Vector(0, -4, 0))) {
             Vector3f forward = ArrowShape.orientation(pointing).transform(new Vector3f(0, 0, 1));
             Vector expected = pointing.clone().normalize();
-            assertEquals(expected.getX(), forward.x, EPSILON);
-            assertEquals(expected.getY(), forward.y, EPSILON);
-            assertEquals(expected.getZ(), forward.z, EPSILON);
+            Assertions.assertEquals(expected.getX(), forward.x, EPSILON);
+            Assertions.assertEquals(expected.getY(), forward.y, EPSILON);
+            Assertions.assertEquals(expected.getZ(), forward.z, EPSILON);
         }
     }
 
     @Test
     void headOpensLevelEvenWhenPointingUphill() {
         Vector3f side = ArrowShape.orientation(new Vector(2, 3, 1)).transform(new Vector3f(1, 0, 0));
-        assertEquals(0F, side.y, EPSILON);
+        Assertions.assertEquals(0F, side.y, EPSILON);
     }
 
     @Test
@@ -38,18 +35,18 @@ class ArrowShapeTest {
         // Looking south, target east: the arrow sits south of the player and points east.
         Transformation shaft = ArrowShape.parts(EAST, SOUTH).getFirst();
         Vector3f translation = shaft.getTranslation();
-        assertEquals(-ArrowShape.THICKNESS / 2F, translation.x, EPSILON);
-        assertEquals(ArrowShape.RISE, translation.y, EPSILON);
-        assertEquals(ArrowShape.DISTANCE, translation.z, EPSILON);
+        Assertions.assertEquals(-ArrowShape.THICKNESS / 2F, translation.x, EPSILON);
+        Assertions.assertEquals(ArrowShape.RISE, translation.y, EPSILON);
+        Assertions.assertEquals(ArrowShape.DISTANCE, translation.z, EPSILON);
     }
 
     @Test
     void shaftRunsTowardTheTarget() {
         Transformation shaft = ArrowShape.parts(EAST, SOUTH).getFirst();
         Vector3f along = shaft.getLeftRotation().transform(new Vector3f(0, 0, 1));
-        assertEquals(1F, along.x, EPSILON);
-        assertEquals(ArrowShape.LENGTH - ArrowShape.THICKNESS, shaft.getScale().z, EPSILON);
-        assertEquals(ArrowShape.THICKNESS, shaft.getScale().x, EPSILON);
+        Assertions.assertEquals(1F, along.x, EPSILON);
+        Assertions.assertEquals(ArrowShape.LENGTH - ArrowShape.THICKNESS, shaft.getScale().z, EPSILON);
+        Assertions.assertEquals(ArrowShape.THICKNESS, shaft.getScale().x, EPSILON);
     }
 
     @Test
@@ -60,12 +57,12 @@ class ArrowShapeTest {
         Vector3f left = farEnd(parts.get(2)).sub(centre);
         float tipX = ArrowShape.LENGTH / 2F;
         // Both branches reach just past the tip, on opposite sides of the shaft.
-        assertEquals(right.x, left.x, EPSILON);
-        assertEquals(-right.z, left.z, EPSILON);
-        assertEquals(0F, right.y, EPSILON);
-        assertTrue(right.x > tipX - ArrowShape.THICKNESS && right.x < tipX + ArrowShape.THICKNESS);
+        Assertions.assertEquals(right.x, left.x, EPSILON);
+        Assertions.assertEquals(-right.z, left.z, EPSILON);
+        Assertions.assertEquals(0F, right.y, EPSILON);
+        Assertions.assertTrue(right.x > tipX - ArrowShape.THICKNESS && right.x < tipX + ArrowShape.THICKNESS);
         // And trail back from it.
-        assertTrue(parts.get(1).getTranslation().x < tipX && parts.get(2).getTranslation().x < tipX);
+        Assertions.assertTrue(parts.get(1).getTranslation().x < tipX && parts.get(2).getTranslation().x < tipX);
     }
 
     @Test
@@ -79,8 +76,8 @@ class ArrowShapeTest {
             List<Transformation> next = ArrowShape.parts(pointing, SOUTH);
             for (float progress : new float[]{0.25F, 0.5F, 0.75F}) {
                 float[] blended = joins(blend(previous, next, progress));
-                assertEquals(joins[0], blended[0], 0.05F, "shaft and right branch drift apart");
-                assertEquals(joins[1], blended[1], 0.05F, "shaft and left branch drift apart");
+                Assertions.assertEquals(joins[0], blended[0], 0.05F, "shaft and right branch drift apart");
+                Assertions.assertEquals(joins[1], blended[1], 0.05F, "shaft and left branch drift apart");
             }
             previous = next;
         }
@@ -92,16 +89,16 @@ class ArrowShapeTest {
         Vector desired = new Vector(-1, 0.2, 0);
         for (int tick = 0; tick < 40; tick++) {
             Vector next = ArrowShape.turnToward(pointing, desired);
-            assertTrue(Math.toDegrees(pointing.angle(next)) <= ArrowShape.TURN_LIMIT_DEGREES + 1.0E-6);
+            Assertions.assertTrue(Math.toDegrees(pointing.angle(next)) <= ArrowShape.TURN_LIMIT_DEGREES + 1.0E-6);
             pointing = next;
         }
-        assertEquals(0.0, pointing.angle(desired), 1.0E-6);
+        Assertions.assertEquals(0.0, pointing.angle(desired), 1.0E-6);
     }
 
     @Test
     void nothingToPointAtDrawsNothing() {
-        assertTrue(ArrowShape.parts(new Vector(), SOUTH).isEmpty());
-        assertTrue(ArrowShape.partsAroundCentre(new Vector()).isEmpty());
+        Assertions.assertTrue(ArrowShape.parts(new Vector(), SOUTH).isEmpty());
+        Assertions.assertTrue(ArrowShape.partsAroundCentre(new Vector()).isEmpty());
     }
 
     @Test
@@ -111,12 +108,12 @@ class ArrowShapeTest {
         Vector3f centre = ArrowShape.centre(looking);
         List<Transformation> placed = ArrowShape.parts(pointing, looking);
         List<Transformation> aroundCentre = ArrowShape.partsAroundCentre(pointing);
-        assertEquals(placed.size(), aroundCentre.size());
+        Assertions.assertEquals(placed.size(), aroundCentre.size());
         for (int i = 0; i < placed.size(); i++) {
             Vector3f moved = new Vector3f(aroundCentre.get(i).getTranslation()).add(centre);
-            assertTrue(moved.equals(placed.get(i).getTranslation(), EPSILON));
-            assertEquals(placed.get(i).getLeftRotation(), aroundCentre.get(i).getLeftRotation());
-            assertEquals(placed.get(i).getScale(), aroundCentre.get(i).getScale());
+            Assertions.assertTrue(moved.equals(placed.get(i).getTranslation(), EPSILON));
+            Assertions.assertEquals(placed.get(i).getLeftRotation(), aroundCentre.get(i).getLeftRotation());
+            Assertions.assertEquals(placed.get(i).getScale(), aroundCentre.get(i).getScale());
         }
     }
 
@@ -126,13 +123,13 @@ class ArrowShapeTest {
         Vector looking = new Vector(2, -1, -3);
         Transformation label = ArrowShape.label(pointing, looking);
         Vector3f expected = ArrowShape.centre(looking).sub(0, ArrowShape.labelDrop(pointing), 0);
-        assertTrue(expected.equals(label.getTranslation(), EPSILON));
+        Assertions.assertTrue(expected.equals(label.getTranslation(), EPSILON));
         // A text display's face points along its own +Z, so that must point back at the player.
         Vector3f face = label.getLeftRotation().transform(new Vector3f(0, 0, 1));
         Vector back = looking.clone().normalize().multiply(-1);
-        assertEquals(back.getX(), face.x, EPSILON);
-        assertEquals(back.getY(), face.y, EPSILON);
-        assertEquals(back.getZ(), face.z, EPSILON);
+        Assertions.assertEquals(back.getX(), face.x, EPSILON);
+        Assertions.assertEquals(back.getY(), face.y, EPSILON);
+        Assertions.assertEquals(back.getZ(), face.z, EPSILON);
     }
 
     @Test
@@ -146,8 +143,8 @@ class ArrowShapeTest {
             }
             // A text display grows upward from where it is placed.
             float labelTop = -ArrowShape.labelDrop(pointing) + ArrowShape.LABEL_HEIGHT;
-            assertTrue(labelTop < lowest, "label overlaps the arrow pointing " + pointing);
-            assertTrue(labelTop > lowest - 0.5F, "label hangs far below the arrow pointing " + pointing);
+            Assertions.assertTrue(labelTop < lowest, "label overlaps the arrow pointing " + pointing);
+            Assertions.assertTrue(labelTop > lowest - 0.5F, "label hangs far below the arrow pointing " + pointing);
         }
     }
 
@@ -187,9 +184,9 @@ class ArrowShapeTest {
     void turnsTooSmallToSeeAreNotDrawnButAddUp() {
         Vector north = new Vector(0, 0, -1);
         Vector drawn = ArrowShape.settle(null, north);
-        assertEquals(north, drawn);
-        assertSame(drawn, ArrowShape.settle(drawn, north.clone().rotateAroundY(Math.toRadians(0.4))));
+        Assertions.assertEquals(north, drawn);
+        Assertions.assertSame(drawn, ArrowShape.settle(drawn, north.clone().rotateAroundY(Math.toRadians(0.4))));
         Vector further = north.clone().rotateAroundY(Math.toRadians(0.8));
-        assertEquals(further, ArrowShape.settle(drawn, further));
+        Assertions.assertEquals(further, ArrowShape.settle(drawn, further));
     }
 }

@@ -1,6 +1,7 @@
 package com.minecraftcitiesnetwork.directions.config;
 
 import com.minecraftcitiesnetwork.directions.drive.DriveSettings;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.function.Consumer;
 
@@ -9,7 +10,8 @@ public final class DriveSettingsParser {
     private DriveSettingsParser() {
     }
 
-    public static DriveSettings parse(ConfigLoader.DrivingSection section, Consumer<String> warn) {
+    public static @NotNull DriveSettings parse(ConfigLoader.@NotNull DrivingSection section,
+            @NotNull Consumer<String> warn) {
         DriveSettings defaults = DriveSettings.DEFAULTS;
         ConfigLoader.DriveParticlesSection particles =
                 section.particles == null ? new ConfigLoader.DriveParticlesSection() : section.particles;
@@ -22,7 +24,8 @@ public final class DriveSettingsParser {
                 WalkSettingsParser.particle(particles.turn, defaults.turnParticle()));
     }
 
-    private static int intIn(Consumer<String> warn, String key, int value, int min, int max, int fallback) {
+    private static int intIn(@NotNull Consumer<String> warn, @NotNull String key, int value, int min, int max,
+            int fallback) {
         if (value < min || value > max) {
             warn.accept("driving." + key + " must be between " + min + " and " + max + "; using " + fallback);
             return fallback;

@@ -14,6 +14,7 @@ import com.minecraftcitiesnetwork.directions.drive.DirectedRoad;
 import com.minecraftcitiesnetwork.directions.drive.RoadEnds;
 import com.minecraftcitiesnetwork.directions.drive.RoadNetwork;
 import com.minecraftcitiesnetwork.directions.drive.RoadNetworkReader;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
@@ -31,7 +32,7 @@ import java.util.function.Consumer;
 /** The roads of each world, from the files {@code <world>.json} in one folder. One instance per config load. */
 public final class RoadNetworks {
     /** A world's roads, and what finds where to leave them. */
-    public record Roads(RoadNetwork network, RoadEnds ends) {
+    public record Roads(@NotNull RoadNetwork network, @NotNull RoadEnds ends) {
     }
 
     private static final int WARM_UP_SEARCHES = 300;
@@ -43,7 +44,7 @@ public final class RoadNetworks {
     private long slowest;
 
     /** Reads every road file. A bad one is reported, and its world has no roads. */
-    public RoadNetworks(Path folder, Consumer<String> warn) {
+    public RoadNetworks(@NotNull Path folder, @NotNull Consumer<String> warn) {
         if (!Files.isDirectory(folder)) {
             return;
         }
@@ -56,7 +57,7 @@ public final class RoadNetworks {
         }
     }
 
-    private void read(Path file, Consumer<String> warn) {
+    private void read(@NotNull Path file, @NotNull Consumer<String> warn) {
         String name = file.getFileName().toString();
         try (Reader in = Files.newBufferedReader(file)) {
             RoadNetwork network = RoadNetworkReader.read(in);
@@ -87,7 +88,8 @@ public final class RoadNetworks {
         }
     }
 
-    private static void drive(RoadNetwork network, DirectedRoad from, Road to, BiConsumer<DriveReadout, DriveCues.@Nullable Cue> say) {
+    private static void drive(@NotNull RoadNetwork network, @NotNull DirectedRoad from, @NotNull Road to,
+            BiConsumer<DriveReadout, DriveCues.@Nullable Cue> say) {
         Point target = to.line().at(0);
         int x = (int) target.x();
         int z = (int) target.z();
@@ -108,7 +110,7 @@ public final class RoadNetworks {
     }
 
     /** The roads of the world with that name, or null when it has none. */
-    public @Nullable Roads in(String world) {
+    public @Nullable Roads in(@NotNull String world) {
         return byWorld.get(world);
     }
 
@@ -118,7 +120,7 @@ public final class RoadNetworks {
     }
 
     /** A line for {@code /directions debug walk}. */
-    public String describe(String world) {
+    public @NotNull String describe(@NotNull String world) {
         Roads roads = in(world);
         return String.format(Locale.ROOT, "Roads in %s: %d, slowest route search %.1f ms", world,
                 roads == null ? 0 : roads.network().roads().size(), slowest / 1e6);

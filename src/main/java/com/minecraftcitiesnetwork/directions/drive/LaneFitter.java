@@ -1,5 +1,6 @@
 package com.minecraftcitiesnetwork.directions.drive;
 
+import org.jetbrains.annotations.NotNull;
 import java.util.Arrays;
 import java.util.List;
 
@@ -14,7 +15,7 @@ final class LaneFitter {
      * @param tight   where something stands close beside the vehicle
      * @param wall    the first point it cannot get past, or -1
      */
-    record Fit(double[] offsets, double[] floors, boolean[] tight, int wall) {
+    record Fit(double @NotNull [] offsets, double @NotNull [] floors, boolean @NotNull [] tight, int wall) {
     }
 
     /** Between two places beside each other, across the road. */
@@ -62,7 +63,7 @@ final class LaneFitter {
     /** How high the road is at each point. */
     private double[] road = {};
 
-    LaneFitter(RoadBlocks blocks, double halfWidth) {
+    LaneFitter(@NotNull RoadBlocks blocks, double halfWidth) {
         this.blocks = new SeenBlocks(blocks);
         // No further apart than a block is wide, so that nothing stands between two.
         int gaps = Math.max(2, (int) Math.ceil(2 * halfWidth / SIDE));
@@ -83,7 +84,7 @@ final class LaneFitter {
      * @param offset where it is now, right of the first point
      * @param floor  how high it stands there
      */
-    Fit fit(List<Point> lane, double offset, double floor) {
+    @NotNull Fit fit(@NotNull List<Point> lane, double offset, double floor) {
         blocks.forget();
         int n = lane.size();
         Point[] rights = rights(lane);
@@ -117,7 +118,7 @@ final class LaneFitter {
     }
 
     /** How high the road is at each point: the lowest ground about the lane, since the map may have it on the kerb. */
-    private double[] road(List<Point> lane, Point[] rights, double[] floors) {
+    private double @NotNull [] road(@NotNull List<Point> lane, Point @NotNull [] rights, double @NotNull [] floors) {
         double[] road = new double[lane.size()];
         for (int i = 1; i < road.length; i++) {
             double lowest = Double.POSITIVE_INFINITY;
@@ -131,7 +132,7 @@ final class LaneFitter {
         return road;
     }
 
-    private static boolean isClear(float[] costs) {
+    private static boolean isClear(float @NotNull [] costs) {
         for (float cost : costs) {
             if (cost > 0) {
                 return false;
@@ -141,7 +142,7 @@ final class LaneFitter {
     }
 
     /** The places that cost least altogether, from {@code start}. */
-    private static int[] cheapest(float[][] costs, int start, int n) {
+    private static int @NotNull [] cheapest(float @NotNull [][] costs, int start, int n) {
         float[] total = new float[PLACES];
         Arrays.fill(total, Float.POSITIVE_INFINITY);
         total[start] = 0;
@@ -181,7 +182,8 @@ final class LaneFitter {
     }
 
     /** What each point costs at one place across the road, and the floors there. Places nearer the lane come first. */
-    private float[] costs(List<Point> lane, Point[] rights, int place, double[][] floors, double floor) {
+    private float @NotNull [] costs(@NotNull List<Point> lane, Point @NotNull [] rights, int place,
+            double @NotNull [][] floors, double floor) {
         int n = lane.size();
         float[] costs = new float[n];
         double[] ceilings = new double[n];
@@ -210,14 +212,14 @@ final class LaneFitter {
         return costs;
     }
 
-    private static void spread(float[] costs, int i, float cost) {
+    private static void spread(float @NotNull [] costs, int i, float cost) {
         for (int j = Math.max(0, i - LENGTH); j <= Math.min(costs.length - 1, i + LENGTH); j++) {
             costs[j] = Math.max(costs[j], j == i ? cost : Math.min(cost, BESIDE));
         }
     }
 
     /** The highest floor under a vehicle that is partly at that point: one end of it lifts the other. */
-    private static double highest(double[] floors, int i) {
+    private static double highest(double @NotNull [] floors, int i) {
         double highest = floors[i];
         for (int j = Math.max(1, i - LENGTH - 1); j <= Math.min(floors.length - 1, i + LENGTH + 1); j++) {
             highest = Math.max(highest, floors[j]);
@@ -226,7 +228,7 @@ final class LaneFitter {
     }
 
     /** What it costs to be {@code side} places right of a point, come from {@code from}. Leaves {@link #floor}. */
-    private float cost(Point at, Point right, int side, double from) {
+    private float cost(@NotNull Point at, @NotNull Point right, int side, double from) {
         float cost = 0;
         int above = (int) Math.floor(from + 1e-3) + HEADROOM;
         ceiling = Double.POSITIVE_INFINITY;
@@ -282,7 +284,7 @@ final class LaneFitter {
     }
 
     /** A block to the right at each point. */
-    static Point[] rights(List<Point> lane) {
+    static Point @NotNull [] rights(@NotNull List<Point> lane) {
         Point[] rights = new Point[lane.size()];
         for (int i = 0; i < rights.length; i++) {
             Point a = lane.get(Math.max(0, i - 1));

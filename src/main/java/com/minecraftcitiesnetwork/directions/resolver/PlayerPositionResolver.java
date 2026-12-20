@@ -14,7 +14,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-public class PlayerPositionResolver {
+public final class PlayerPositionResolver {
     public @NotNull StartResolution resolve(
             @NotNull Player player,
             @NotNull RegionManager regionManager,
@@ -26,7 +26,7 @@ public class PlayerPositionResolver {
         BlockVector3 at = BukkitAdapter.asBlockVector(loc);
         ApplicableRegionSet set = regionManager.getApplicableRegions(at);
         for (var region : set) {
-            if (graph.getStopsById().containsKey(region.getId())) {
+            if (graph.stopsById().containsKey(region.getId())) {
                 return new StartResolution(Map.of(region.getId(), 0.0), false, region.getId());
             }
         }

@@ -1,5 +1,6 @@
 package com.minecraftcitiesnetwork.directions.drive;
 
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -9,7 +10,7 @@ import java.util.List;
 /** The way by road to a destination, from part-way along its first road to part-way along its last. */
 public final class RoadRoute {
     /** One road of the route, and where on the route it starts and ends. */
-    public record Stretch(DirectedRoad road, double from, double to) {
+    public record Stretch(@NotNull DirectedRoad road, double from, double to) {
     }
 
     private static final double LOOK_BEHIND = 16;
@@ -28,7 +29,8 @@ public final class RoadRoute {
     private final List<Double> turnsBack;
 
     /** @param walk the distance on foot from the end of the route */
-    public RoadRoute(RoadNetwork network, List<DirectedRoad> roads, double startAlong, double endAlong, double walk) {
+    public RoadRoute(@NotNull RoadNetwork network, @NotNull List<DirectedRoad> roads, double startAlong,
+            double endAlong, double walk) {
         List<Stretch> parts = new ArrayList<>();
         List<Line> lines = new ArrayList<>();
         double at = 0;
@@ -52,11 +54,11 @@ public final class RoadRoute {
         this.turnsBack = List.copyOf(back);
     }
 
-    public List<Stretch> stretches() {
+    public @NotNull List<Stretch> stretches() {
         return stretches;
     }
 
-    public Line line() {
+    public @NotNull Line line() {
         return line;
     }
 
@@ -79,7 +81,7 @@ public final class RoadRoute {
      *
      * @param heading which way they are moving, or null when they are not, which leaves them on the part they were on
      */
-    public Line.Near nearest(double along, double x, double z, @Nullable Point heading) {
+    public Line.@NotNull Near nearest(double along, double x, double z, @Nullable Point heading) {
         Double back = turnBackBy(along);
         if (back == null) {
             return line.nearest(x, z, along - LOOK_BEHIND, along + LOOK_AHEAD);
@@ -110,7 +112,7 @@ public final class RoadRoute {
                 .min(Comparator.comparingDouble(back -> Math.abs(back - along))).orElse(null);
     }
 
-    private static boolean goes(Point heading, Point way) {
+    private static boolean goes(@NotNull Point heading, @NotNull Point way) {
         return heading.x() * way.x() + heading.z() * way.z()
                 > ALONG_ROAD * Math.hypot(heading.x(), heading.z()) * Math.hypot(way.x(), way.z());
     }
@@ -120,7 +122,7 @@ public final class RoadRoute {
     }
 
     /** The middle of the lane to drive in: the right-hand side of a two-way road. */
-    public Point lanePoint(double along) {
+    public @NotNull Point lanePoint(double along) {
         Point centre = line.at(along);
         Road road = roadAt(along);
         Point heading = line.heading(along - 1, along + 1);
@@ -132,7 +134,7 @@ public final class RoadRoute {
         return new Point(centre.x() - heading.z() * offset, centre.y(), centre.z() + heading.x() * offset);
     }
 
-    public List<Turn> turns() {
+    public @NotNull List<Turn> turns() {
         return turns;
     }
 
@@ -147,7 +149,7 @@ public final class RoadRoute {
         return null;
     }
 
-    private Road roadAt(double along) {
+    private @NotNull Road roadAt(double along) {
         for (Stretch stretch : stretches) {
             if (along < stretch.to()) {
                 return stretch.road().road();

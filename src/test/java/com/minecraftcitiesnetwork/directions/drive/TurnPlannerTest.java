@@ -2,11 +2,10 @@ package com.minecraftcitiesnetwork.directions.drive;
 
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class TurnPlannerTest {
     /** Arrives eastwards at (100, 0), then leaves at {@code degrees} to the right of ahead. */
@@ -33,25 +32,25 @@ class TurnPlannerTest {
     @CsvSource({"90, TURN_RIGHT", "-90, TURN_LEFT", "61, TURN_RIGHT", "149, TURN_RIGHT", "45, BEAR_RIGHT",
             "-45, BEAR_LEFT", "26, BEAR_RIGHT", "160, U_TURN", "-170, U_TURN"})
     void theAngleChoosesTheInstruction(double degrees, TurnKind kind) {
-        assertEquals(List.of(new Turn(100, 100, kind, 0)), junction(degrees, -120));
+        Assertions.assertEquals(List.of(new Turn(100, 100, kind, 0)), junction(degrees, -120));
     }
 
     @Test
-    void straightOnSaysNothing() { assertEquals(List.of(), junction(0, 90, -90)); }
+    void straightOnSaysNothing() { Assertions.assertEquals(List.of(), junction(0, 90, -90)); }
 
     @Test
     void aForkSaysWhichSideToKeep() {
-        assertEquals(TurnKind.KEEP_LEFT, junction(-10, 20).getFirst().kind());
-        assertEquals(TurnKind.KEEP_RIGHT, junction(10, -20).getFirst().kind());
+        Assertions.assertEquals(TurnKind.KEEP_LEFT, junction(-10, 20).getFirst().kind());
+        Assertions.assertEquals(TurnKind.KEEP_RIGHT, junction(10, -20).getFirst().kind());
     }
 
     @Test
-    void aBendWithNoOtherRoadSaysNothing() { assertEquals(List.of(), junction(90)); }
+    void aBendWithNoOtherRoadSaysNothing() { Assertions.assertEquals(List.of(), junction(90)); }
 
     @Test
     void turningBackAtADeadEndIsAUTurn() {
         RoadNetwork net = new Roads().node(1, 0, 0).node(2, 100, 0).road(1, 2).build();
-        assertEquals(TurnKind.U_TURN, turns(net, 1, 2, 1).getFirst().kind());
+        Assertions.assertEquals(TurnKind.U_TURN, turns(net, 1, 2, 1).getFirst().kind());
     }
 
     @Test
@@ -59,8 +58,8 @@ class TurnPlannerTest {
         // East to (100,0), 10 south to (100,10), east again, with a side road at each junction.
         RoadNetwork net = new Roads().node(1, 0, 0).node(2, 100, 0).node(3, 100, 10).node(4, 200, 10)
                 .node(5, 100, -100).node(6, 100, 110).road(1, 2).road(2, 3).road(3, 4).road(2, 5).road(3, 6).build();
-        assertEquals(List.of(), turns(net, 1, 2, 3, 4));
-        assertEquals(List.of(new Turn(100, 110, TurnKind.TURN_RIGHT, 0)), turns(net, 1, 2, 3, 6));
+        Assertions.assertEquals(List.of(), turns(net, 1, 2, 3, 4));
+        Assertions.assertEquals(List.of(new Turn(100, 110, TurnKind.TURN_RIGHT, 0)), turns(net, 1, 2, 3, 6));
     }
 
     /** Anticlockwise ring of radius 20 round (0,0). In from the west; exits are counted from there. */
@@ -76,21 +75,21 @@ class TurnPlannerTest {
     @Test
     void exitsAreCountedFromWhereYouEnter() {
         RoadNetwork net = roundabout("twoWay");
-        assertEquals(1, turns(net, 1, 2, 3, 13).getFirst().exit());
+        Assertions.assertEquals(1, turns(net, 1, 2, 3, 13).getFirst().exit());
         List<Turn> second = turns(net, 1, 2, 3, 4, 14);
-        assertEquals(1, second.size());
-        assertEquals(TurnKind.ROUNDABOUT, second.getFirst().kind());
-        assertEquals(2, second.getFirst().exit());
-        assertEquals(100, second.getFirst().at(), 1e-9);
+        Assertions.assertEquals(1, second.size());
+        Assertions.assertEquals(TurnKind.ROUNDABOUT, second.getFirst().kind());
+        Assertions.assertEquals(2, second.getFirst().exit());
+        Assertions.assertEquals(100, second.getFirst().at(), 1e-9);
     }
 
     @Test
     void aRoadYouCanOnlyArriveByIsNotAnExit() {
-        assertEquals(1, turns(roundabout("arriveOnly"), 1, 2, 3, 4, 14).getFirst().exit());
+        Assertions.assertEquals(1, turns(roundabout("arriveOnly"), 1, 2, 3, 4, 14).getFirst().exit());
     }
 
     @Test
     void goingAllTheWayRoundLeavesByTheLastExit() {
-        assertEquals(4, turns(roundabout("twoWay"), 1, 2, 3, 4, 5, 2, 1).getFirst().exit());
+        Assertions.assertEquals(4, turns(roundabout("twoWay"), 1, 2, 3, 4, 5, 2, 1).getFirst().exit());
     }
 }

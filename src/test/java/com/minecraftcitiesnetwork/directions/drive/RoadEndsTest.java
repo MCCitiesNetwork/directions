@@ -3,9 +3,8 @@ package com.minecraftcitiesnetwork.directions.drive;
 import com.minecraftcitiesnetwork.directions.walk.BoxGoal;
 import com.minecraftcitiesnetwork.directions.walk.Goal;
 import java.util.List;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /** A house between an alley (road 0, x=8) and a street (road 1, x=40). The alley is nearer; the door is on the street. */
 class RoadEndsTest {
@@ -30,53 +29,53 @@ class RoadEndsTest {
     @Test
     void endsOnTheStreetTheDoorOpensOnTo() {
         List<RoadEnd> ends = find(roads("plain", "plain"), town().join("house", "street2"), HOUSE);
-        assertEquals(List.of(1), ids(ends));
-        assertEquals(40, ends.getFirst().along(), 1.5);
-        assertEquals(18, ends.getFirst().walk(), 1.5);
+        Assertions.assertEquals(List.of(1), ids(ends));
+        Assertions.assertEquals(40, ends.getFirst().along(), 1.5);
+        Assertions.assertEquals(18, ends.getFirst().walk(), 1.5);
     }
 
     @Test
     void aRoomBesideTheAlleyIsNotTheAlley() {
         Ground ground = town().join("house", "street2").area("backRoom", 14, 65, 40).join("house", "backRoom");
-        assertEquals(List.of(1), ids(find(roads("plain", "plain"), ground, HOUSE)));
+        Assertions.assertEquals(List.of(1), ids(find(roads("plain", "plain"), ground, HOUSE)));
     }
 
     @Test
     void anUpperFloorComesDownItsStairs() {
         Ground ground = town().join("house", "street2").area("flat", 22, 85, 41).join("flat", "house");
         List<RoadEnd> ends = find(roads("plain", "plain"), ground, new BoxGoal(18, 84, 34, 24, 88, 44));
-        assertEquals(List.of(1), ids(ends));
-        assertEquals(38, ends.getFirst().walk(), 2);
+        Assertions.assertEquals(List.of(1), ids(ends));
+        Assertions.assertEquals(38, ends.getFirst().walk(), 2);
     }
 
     @Test
     void aHighwayIsOnlyUsedWhenNothingElseIsFound() {
         Ground ground = town().join("house", "street2");
-        assertEquals(List.of(0), ids(find(roads("plain", "highway"), ground, HOUSE)));
-        assertEquals(List.of(1), ids(find(roads("highway", "highway"), ground, HOUSE)));
+        Assertions.assertEquals(List.of(0), ids(find(roads("plain", "highway"), ground, HOUSE)));
+        Assertions.assertEquals(List.of(1), ids(find(roads("highway", "highway"), ground, HOUSE)));
     }
 
     @Test
     void aClosedRoadIsOnlyUsedWhenNothingElseIsFound() {
         // The alley is right outside, and the street a walk past it.
         Ground ground = town().join("house", "alley2");
-        assertEquals(List.of(0), ids(find(roads("plain", "plain"), ground, HOUSE)));
-        assertEquals(List.of(1), ids(find(roads("closed", "plain"), ground, HOUSE)));
-        assertEquals(List.of(0), ids(find(roads("closed", "closed"), ground, HOUSE)));
-        assertEquals(List.of(0), ids(find(roads("closed", "highway"), ground, HOUSE)));
-        assertEquals(List.of(1), ids(find(roads("closed", "plain"), null, HOUSE)));
+        Assertions.assertEquals(List.of(0), ids(find(roads("plain", "plain"), ground, HOUSE)));
+        Assertions.assertEquals(List.of(1), ids(find(roads("closed", "plain"), ground, HOUSE)));
+        Assertions.assertEquals(List.of(0), ids(find(roads("closed", "closed"), ground, HOUSE)));
+        Assertions.assertEquals(List.of(0), ids(find(roads("closed", "highway"), ground, HOUSE)));
+        Assertions.assertEquals(List.of(1), ids(find(roads("closed", "plain"), null, HOUSE)));
     }
 
     @Test
     void withoutAGraphOrAWalkTheNearestRoadsAreUsed() {
-        assertEquals(List.of(0, 1), ids(find(roads("plain", "plain"), null, HOUSE)));
-        assertEquals(List.of(0, 1), ids(find(roads("plain", "plain"), town(), HOUSE)));
+        Assertions.assertEquals(List.of(0, 1), ids(find(roads("plain", "plain"), null, HOUSE)));
+        Assertions.assertEquals(List.of(0, 1), ids(find(roads("plain", "plain"), town(), HOUSE)));
     }
 
     @Test
     void atMostEightRoadsAreKept() {
         Roads many = new Roads();
         for (int i = 0; i < 10; i++) many.node(2 * i, 25 + i, 0).node(2 * i + 1, 25 + i, 79).road(2 * i, 2 * i + 1);
-        assertEquals(8, find(many.build(), null, HOUSE).size());
+        Assertions.assertEquals(8, find(many.build(), null, HOUSE).size());
     }
 }

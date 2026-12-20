@@ -1,5 +1,6 @@
 package com.minecraftcitiesnetwork.directions.drive;
 
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -23,13 +24,14 @@ final class TurnPlanner {
     private final Line line;
     private final List<Turn> turns = new ArrayList<>();
 
-    private TurnPlanner(RoadNetwork network, List<RoadRoute.Stretch> stretches, Line line) {
+    private TurnPlanner(@NotNull RoadNetwork network, @NotNull List<RoadRoute.Stretch> stretches, @NotNull Line line) {
         this.network = network;
         this.stretches = stretches;
         this.line = line;
     }
 
-    static List<Turn> plan(RoadNetwork network, List<RoadRoute.Stretch> stretches, Line line) {
+    static @NotNull List<Turn> plan(@NotNull RoadNetwork network, @NotNull List<RoadRoute.Stretch> stretches,
+            @NotNull Line line) {
         TurnPlanner planner = new TurnPlanner(network, stretches, line);
         planner.run();
         return List.copyOf(planner.turns);
@@ -121,7 +123,7 @@ final class TurnPlanner {
         return null;
     }
 
-    private List<DirectedRoad> otherWays(int junction) {
+    private @NotNull List<DirectedRoad> otherWays(int junction) {
         DirectedRoad arrived = stretches.get(junction).road();
         DirectedRoad next = stretches.get(junction + 1).road();
         return network.leaving(arrived.end()).stream()

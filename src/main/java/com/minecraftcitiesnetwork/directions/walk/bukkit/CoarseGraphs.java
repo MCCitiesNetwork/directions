@@ -12,6 +12,7 @@ import org.bukkit.event.world.WorldLoadEvent;
 import org.bukkit.plugin.IllegalPluginAccessException;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.BufferedInputStream;
@@ -71,7 +72,7 @@ public final class CoarseGraphs implements Listener {
     /** {@code walking-paths.coarse.enabled}: while false no graph is loaded or kept in memory. */
     private volatile boolean enabled = true;
 
-    public CoarseGraphs(JavaPlugin plugin) {
+    public CoarseGraphs(@NotNull JavaPlugin plugin) {
         this.plugin = plugin;
         this.directory = new File(plugin.getDataFolder(), "walk");
     }
@@ -138,14 +139,14 @@ public final class CoarseGraphs implements Listener {
     }
 
     @EventHandler
-    public void onWorldLoad(WorldLoadEvent event) {
+    public void onWorldLoad(@NotNull WorldLoadEvent event) {
         if (enabled) {
             loadAsync(event.getWorld());
         }
     }
 
     /** Any thread. Null until loaded, or when the world has no file and nothing was captured yet. */
-    public @Nullable CoarseGraph graph(UUID world) {
+    public @Nullable CoarseGraph graph(@NotNull UUID world) {
         WorldGraph state = worlds.get(world);
         return state == null ? null : state.graph;
     }
@@ -154,7 +155,7 @@ public final class CoarseGraphs implements Listener {
      * Any thread. The graph searches may use: only once a build of the world has finished, since
      * until then unbuilt chunks would read as impassable. Null otherwise.
      */
-    public @Nullable CoarseGraph graphForPlanning(UUID world) {
+    public @Nullable CoarseGraph graphForPlanning(@NotNull UUID world) {
         WorldGraph state = worlds.get(world);
         if (state == null || state.loading || !state.progress.done()) {
             return null;
@@ -163,7 +164,7 @@ public final class CoarseGraphs implements Listener {
     }
 
     /** The world's graph, made empty on first use. Only the builder creates graphs. */
-    public CoarseGraph graphOrCreate(UUID world) {
+    public @NotNull CoarseGraph graphOrCreate(@NotNull UUID world) {
         WorldGraph state = state(world);
         CoarseGraph graph = state.graph;
         if (graph == null) {
@@ -174,28 +175,28 @@ public final class CoarseGraphs implements Listener {
     }
 
     /** True while the world's graph file is being read; its graph and progress are not known yet. */
-    public boolean loading(UUID world) {
+    public boolean loading(@NotNull UUID world) {
         WorldGraph state = worlds.get(world);
         return state != null && state.loading;
     }
 
-    public BuildProgress progress(UUID world) {
+    public @NotNull BuildProgress progress(@NotNull UUID world) {
         return state(world).progress;
     }
 
-    public void setProgress(UUID world, BuildProgress progress) {
+    public void setProgress(@NotNull UUID world, @NotNull BuildProgress progress) {
         WorldGraph state = state(world);
         state.progress = progress;
         state.dirty = true;
     }
 
     /** Any thread. The world's graph changed and should be saved. */
-    public void markDirty(UUID world) {
+    public void markDirty(@NotNull UUID world) {
         state(world).dirty = true;
     }
 
     /** Copies the graph and writes it on the save thread, replacing the file only once it is complete. */
-    public void saveAsync(UUID world) {
+    public void saveAsync(@NotNull UUID world) {
         WorldGraph state = worlds.get(world);
         if (state == null || state.loading || state.graph == null || stopped) {
             return;
@@ -206,7 +207,7 @@ public final class CoarseGraphs implements Listener {
     }
 
     /** One line per loaded world. */
-    public List<String> describe() {
+    public @NotNull List<String> describe() {
         List<String> lines = new ArrayList<>();
         for (World world : Bukkit.getWorlds()) {
             WorldGraph state = worlds.get(world.getUID());
@@ -221,7 +222,7 @@ public final class CoarseGraphs implements Listener {
         return lines;
     }
 
-    private static String describe(BuildProgress progress) {
+    private static @NotNull String describe(@NotNull BuildProgress progress) {
         if (progress.done()) {
             return "done";
         }
@@ -231,7 +232,7 @@ public final class CoarseGraphs implements Listener {
         return "row " + progress.row() + " of region " + progress.regionX() + "," + progress.regionZ();
     }
 
-    private WorldGraph state(UUID world) {
+    private @NotNull WorldGraph state(@NotNull UUID world) {
         return worlds.computeIfAbsent(world, id -> new WorldGraph());
     }
 
@@ -243,7 +244,7 @@ public final class CoarseGraphs implements Listener {
         });
     }
 
-    private void loadAsync(World world) {
+    private void loadAsync(@NotNull World world) {
         UUID id = world.getUID();
         WorldGraph state = state(id);
         if (state.loading || state.graph != null) {
@@ -273,7 +274,7 @@ public final class CoarseGraphs implements Listener {
     }
 
     /** Save thread. Null after logging a warning when the file cannot be read. */
-    private @Nullable CoarseGraphCodec.Loaded read(UUID world, Path file) {
+    private @Nullable CoarseGraphCodec.Loaded read(@NotNull UUID world, @NotNull Path file) {
         try (InputStream in = new BufferedInputStream(Files.newInputStream(file))) {
             CoarseGraphCodec.Loaded loaded = CoarseGraphCodec.read(in);
             if (!loaded.world().equals(world)) {
@@ -288,7 +289,7 @@ public final class CoarseGraphs implements Listener {
     }
 
     /** Save thread. Moves an unreadable file out of the way of the next save; says what happened. */
-    private String moveAside(UUID world, Path file) {
+    private @NotNull String moveAside(@NotNull UUID world, @NotNull Path file) {
         Path bad = new File(directory, world + BAD_EXTENSION).toPath();
         try {
             Files.move(file, bad, StandardCopyOption.REPLACE_EXISTING);
@@ -299,7 +300,7 @@ public final class CoarseGraphs implements Listener {
     }
 
     /** Any thread; writes of one world never overlap. On failure the world is marked changed again. */
-    private void write(UUID world, WorldGraph state, CoarseGraph graph) {
+    private void write(@NotNull UUID world, @NotNull WorldGraph state, @NotNull CoarseGraph graph) {
         synchronized (state) {
             Path target = file(world);
             Path tmp = target.resolveSibling(target.getFileName() + ".tmp");
@@ -335,7 +336,7 @@ public final class CoarseGraphs implements Listener {
         }
     }
 
-    private Path file(UUID world) {
+    private @NotNull Path file(@NotNull UUID world) {
         return new File(directory, world + EXTENSION).toPath();
     }
 }

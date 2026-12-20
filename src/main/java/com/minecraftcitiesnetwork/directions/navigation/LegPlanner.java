@@ -1,5 +1,6 @@
 package com.minecraftcitiesnetwork.directions.navigation;
 
+import org.jetbrains.annotations.NotNull;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiPredicate;
@@ -13,8 +14,9 @@ public final class LegPlanner {
      * @param pathNodes     route nodes, starting with {@code startNode} and usually ending with {@code destNode}
      * @param isTransitHop  whether two consecutive stops are connected by a line
      */
-    public static List<Leg> plan(List<String> pathNodes, String startNode, String destNode,
-                                 Waypoint finalWaypoint, BiPredicate<String, String> isTransitHop) {
+    public static @NotNull List<Leg> plan(@NotNull List<String> pathNodes, @NotNull String startNode,
+            @NotNull String destNode,
+                                 @NotNull Waypoint finalWaypoint, @NotNull BiPredicate<String, String> isTransitHop) {
         List<Leg> legs = new ArrayList<>();
         for (int i = 0; i + 1 < pathNodes.size(); i++) {
             String from = pathNodes.get(i);

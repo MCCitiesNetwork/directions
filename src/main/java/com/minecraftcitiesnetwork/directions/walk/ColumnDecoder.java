@@ -1,5 +1,6 @@
 package com.minecraftcitiesnetwork.directions.walk;
 
+import org.jetbrains.annotations.NotNull;
 import java.util.Arrays;
 
 /** Turns a chunk's blocks into the walkable surfaces of each column. */
@@ -9,7 +10,7 @@ public final class ColumnDecoder {
     private ColumnDecoder() {
     }
 
-    public static ColumnChunk decode(int chunkX, int chunkZ, ChunkBlocks blocks) {
+    public static @NotNull ColumnChunk decode(int chunkX, int chunkZ, @NotNull ChunkBlocks blocks) {
         int minY = blocks.minY();
         int height = blocks.maxY() - minY;
         BlockKind[] column = new BlockKind[height];
@@ -27,7 +28,7 @@ public final class ColumnDecoder {
     }
 
     /** Index {@code i} of {@code k} is height {@code minY + i}; above the top is open sky. */
-    static int[] surfaces(BlockKind[] k, int minY, int[] buffer) {
+    static int @NotNull [] surfaces(BlockKind @NotNull [] k, int minY, int @NotNull [] buffer) {
         int n = 0;
         for (int i = 1; i < k.length; i++) {
             BlockKind below = k[i - 1];
@@ -59,7 +60,7 @@ public final class ColumnDecoder {
         return n == 0 ? NONE : Arrays.copyOf(buffer, n);
     }
 
-    private static BlockKind at(BlockKind[] k, int i) {
+    private static @NotNull BlockKind at(BlockKind @NotNull [] k, int i) {
         return i < k.length ? k[i] : BlockKind.OPEN;
     }
 }

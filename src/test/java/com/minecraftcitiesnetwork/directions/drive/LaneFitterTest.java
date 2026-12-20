@@ -4,12 +4,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LaneFitterTest {
     private static final double HALF = 1.12;
@@ -39,14 +35,14 @@ class LaneFitterTest {
     @Test
     void anOpenLaneStaysAsItIs() {
         LaneFitter.Fit fit = fit(new Yard());
-        assertArrayEquals(new double[101], fit.offsets());
-        assertEquals(-1, fit.wall());
-        assertFalse(fit.tight()[30]);
+        Assertions.assertArrayEquals(new double[101], fit.offsets());
+        Assertions.assertEquals(-1, fit.wall());
+        Assertions.assertFalse(fit.tight()[30]);
     }
 
     @Test
     void whatIsNotLoadedIsNotInTheWay() {
-        assertArrayEquals(new double[101], fit(RoadBlocks.UNKNOWN).offsets());
+        Assertions.assertArrayEquals(new double[101], fit(RoadBlocks.UNKNOWN).offsets());
     }
 
     @Test
@@ -54,10 +50,10 @@ class LaneFitterTest {
         Yard yard = new Yard();
         for (int z = 0; z < 6; z++) yard.put(30, 64, z, 1).put(30, 65, z, 1);
         LaneFitter.Fit fit = fit(yard);
-        assertEquals(-1, fit.wall());
+        Assertions.assertEquals(-1, fit.wall());
         // Its whole length past the wall, with its side clear of it.
-        for (int x = 27; x <= 33; x++) assertTrue(fit.offsets()[x] + 0.5 + HALF <= 0, "at " + x + ": " + fit.offsets()[x]);
-        assertEquals(0, fit.offsets()[100]);
+        for (int x = 27; x <= 33; x++) Assertions.assertTrue(fit.offsets()[x] + 0.5 + HALF <= 0, "at " + x + ": " + fit.offsets()[x]);
+        Assertions.assertEquals(0, fit.offsets()[100]);
     }
 
     @Test
@@ -68,9 +64,9 @@ class LaneFitterTest {
             fence.put(30, 64, z, 1.5);
             for (int x = 30; x < 110; x++) kerb.put(x, 64, z, 1);
         }
-        assertEquals(30, fit(fence).wall());
-        assertEquals(-1, fit(kerb).wall());
-        assertEquals(65, fit(kerb).floors()[40]);
+        Assertions.assertEquals(30, fit(fence).wall());
+        Assertions.assertEquals(-1, fit(kerb).wall());
+        Assertions.assertEquals(65, fit(kerb).floors()[40]);
     }
 
     /** Raised ground along the right of the lane, from that far right of its middle. */
@@ -85,33 +81,33 @@ class LaneFitterTest {
         LaneFitter.Fit fit = besideEdge(1, 0.5);
         for (int x = 10; x <= 60; x++) {
             double side = fit.offsets()[x] + 0.5 + HALF;
-            assertTrue(side <= 1 - 0.25, "at " + x + " its side is at " + side);
-            assertEquals(64, fit.floors()[x]);
+            Assertions.assertTrue(side <= 1 - 0.25, "at " + x + " its side is at " + side);
+            Assertions.assertEquals(64, fit.floors()[x]);
         }
-        assertFalse(fit.tight()[30]);
-        assertEquals(-1, fit.wall());
+        Assertions.assertFalse(fit.tight()[30]);
+        Assertions.assertEquals(-1, fit.wall());
     }
 
     @Test
     void itLeavesRoomToAnEdgeItWouldOnlyJustMiss() {
         // Its side is 0.38 from the edge, less than it strays.
-        assertTrue(besideEdge(2, 0.5).offsets()[30] <= -0.5);
-        assertTrue(besideEdge(2, 1).offsets()[30] <= -0.5);
-        assertEquals(0, besideEdge(3, 0.5).offsets()[30]);
+        Assertions.assertTrue(besideEdge(2, 0.5).offsets()[30] <= -0.5);
+        Assertions.assertTrue(besideEdge(2, 1).offsets()[30] <= -0.5);
+        Assertions.assertEquals(0, besideEdge(3, 0.5).offsets()[30]);
     }
 
     @Test
     void itLeavesAKerbThatTheMapHasTheLaneOn() {
         LaneFitter.Fit fit = besideEdge(0, 0.5);
-        assertTrue(fit.offsets()[50] + 0.5 + HALF <= 0, "at " + fit.offsets()[50]);
-        assertEquals(64, fit.floors()[50]);
+        Assertions.assertTrue(fit.offsets()[50] + 0.5 + HALF <= 0, "at " + fit.offsets()[50]);
+        Assertions.assertEquals(64, fit.floors()[50]);
     }
 
     @Test
     void slabsRightAcrossTheRoadAreNoReasonToMove() {
         Yard yard = new Yard();
         for (int x = 30; x < 110; x++) for (int z = -20; z < 20; z++) yard.put(x, 64, z, 0.5);
-        assertArrayEquals(new double[101], fit(yard).offsets());
+        Assertions.assertArrayEquals(new double[101], fit(yard).offsets());
     }
 
     @Test
@@ -123,7 +119,7 @@ class LaneFitterTest {
             }
         }
         // Three blocks of road, from z -2 to 1.
-        assertEquals(-1, fit(yard).offsets()[30]);
+        Assertions.assertEquals(-1, fit(yard).offsets()[30]);
     }
 
     @Test
@@ -134,11 +130,11 @@ class LaneFitterTest {
             if (z != 0 && z != 1) two.put(30, 64, z, 1.5);
             if (z < 0 || z > 2) three.put(30, 64, z, 1.5);
         }
-        assertEquals(30, fit(two).wall());
+        Assertions.assertEquals(30, fit(two).wall());
         LaneFitter.Fit fit = fit(three);
-        assertEquals(-1, fit.wall());
-        assertEquals(1, fit.offsets()[30]);
-        assertTrue(fit.tight()[30]);
+        Assertions.assertEquals(-1, fit.wall());
+        Assertions.assertEquals(1, fit.offsets()[30]);
+        Assertions.assertTrue(fit.tight()[30]);
     }
 
     @Test
@@ -147,8 +143,8 @@ class LaneFitterTest {
         for (int z = -20; z < 20; z++) for (int x = 32; x < 110; x++) yard.put(x, 64, z, 1);
         for (int z = 0; z < 20; z++) yard.put(30, 66, z, 1);
         LaneFitter.Fit fit = fit(yard);
-        assertEquals(-1, fit.wall());
-        assertTrue(fit.offsets()[30] + 0.5 + HALF <= 0, "under them at " + fit.offsets()[30]);
+        Assertions.assertEquals(-1, fit.wall());
+        Assertions.assertTrue(fit.offsets()[30] + 0.5 + HALF <= 0, "under them at " + fit.offsets()[30]);
     }
 
     @Test
@@ -162,14 +158,14 @@ class LaneFitterTest {
         List<Point> lane = new ArrayList<>();
         for (int x = 0; x <= 60; x++) lane.add(new Point(x + 0.5, 63, 0.5));
         fitter.fit(lane, 0, 64);
-        assertTrue(reads.values().stream().allMatch(n -> n == 1));
+        Assertions.assertTrue(reads.values().stream().allMatch(n -> n == 1));
         fitter.fit(lane, 0, 64);
-        assertTrue(reads.values().stream().allMatch(n -> n == 2));
+        Assertions.assertTrue(reads.values().stream().allMatch(n -> n == 2));
     }
 
     @Test
     void aDropRightAcrossIsAWall() {
         RoadBlocks cliff = (x, y, z) -> y < (x < 30 ? 64 : 50) ? 1 : 0;
-        assertEquals(30, fit(cliff).wall());
+        Assertions.assertEquals(30, fit(cliff).wall());
     }
 }

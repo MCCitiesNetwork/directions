@@ -21,9 +21,10 @@ import com.minecraftcitiesnetwork.directions.walk.bukkit.WalkSearchService;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-public class DirectionsPlugin extends JavaPlugin {
+public final class DirectionsPlugin extends JavaPlugin {
     private ConfigLoader.LoadedData loadedData;
     private TransitGraph transitGraph;
     private NavigationService navigationService;
@@ -121,46 +122,46 @@ public class DirectionsPlugin extends JavaPlugin {
         }
     }
 
-    public ConfigLoader.LoadedData getLoadedData() {
+    public ConfigLoader.@NotNull LoadedData loadedData() {
         return loadedData;
     }
 
-    public TransitGraph getTransitGraph() {
+    public @NotNull TransitGraph transitGraph() {
         return transitGraph;
     }
 
-    public NavigationService getNavigationService() {
+    public @NotNull NavigationService navigationService() {
         return navigationService;
     }
 
     /** Null when {@code walking-paths.enabled} is false. */
-    public @Nullable WalkSearchService getWalkService() {
+    public @Nullable WalkSearchService walkService() {
         return walkService;
     }
 
-    public RoadNetworks getRoadNetworks() {
+    public @NotNull RoadNetworks roadNetworks() {
         return roadNetworks;
     }
 
     /** Null without the Vehicles plugin. */
-    public @Nullable LandVehicles<Player> getLandVehicles() {
+    public @Nullable LandVehicles<Player> landVehicles() {
         return landVehicles;
     }
 
     /** Null without the Vehicles plugin, or with a version that has no autopilots. */
-    public @Nullable Autopilots getAutopilots() {
+    public @Nullable Autopilots autopilots() {
         return autopilots;
     }
 
-    public CoarseBuilder getCoarseBuilder() {
+    public @NotNull CoarseBuilder coarseBuilder() {
         return coarseBuilder;
     }
 
-    public CoarseGraphs getCoarseGraphs() {
+    public @NotNull CoarseGraphs coarseGraphs() {
         return coarseGraphs;
     }
 
-    public LangService getLang() {
+    public @NotNull LangService lang() {
         return lang;
     }
 }

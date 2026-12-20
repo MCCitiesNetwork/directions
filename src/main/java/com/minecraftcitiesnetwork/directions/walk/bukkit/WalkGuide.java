@@ -7,6 +7,7 @@ import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -24,14 +25,14 @@ public final class WalkGuide {
     private final GuidePolicy policy;
     private boolean paused;
 
-    public WalkGuide(WalkSearchService service, World world, Goal goal) {
+    public WalkGuide(@NotNull WalkSearchService service, @NotNull World world, @NotNull Goal goal) {
         this.service = service;
         this.worldId = world.getUID();
         this.goal = goal;
         this.policy = new GuidePolicy(service.settings().tuning());
     }
 
-    public void tick(Player player) {
+    public void tick(@NotNull Player player) {
         World world = player.getWorld();
         if (!world.getUID().equals(worldId)) {
             if (!paused) {
@@ -60,7 +61,7 @@ public final class WalkGuide {
     }
 
     /** The next stretch of the route, one point per cell; empty while there is no route. */
-    public TrailRenderer.Trail trail() {
+    public TrailRenderer.@NotNull Trail trail() {
         Route route = visibleRoute();
         List<Vector> points = new ArrayList<>();
         if (route == null) {
@@ -77,14 +78,14 @@ public final class WalkGuide {
     }
 
     /** Where the arrow should point. Only valid while {@link #visibleRoute()} is non-null. */
-    public Location arrowTarget(Player player) {
+    public @NotNull Location arrowTarget(@NotNull Player player) {
         Route route = policy.route();
         int i = route.indexAhead(policy.cursor(), service.settings().arrowLookAhead());
         return new Location(player.getWorld(), route.x(i) + 0.5, route.y(i) + 0.1, route.z(i) + 0.5);
     }
 
     /** Remaining walking distance, with a straight-line estimate beyond a partial route's end. */
-    public double remaining(Player player) {
+    public double remaining(@NotNull Player player) {
         Route route = policy.route();
         Location at = player.getLocation();
         return route.remainingFrom(policy.cursor(), at.getX(), at.getY(), at.getZ()) + route.endEstimate();

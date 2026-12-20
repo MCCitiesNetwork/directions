@@ -1,5 +1,7 @@
 package com.minecraftcitiesnetwork.directions.walk;
 
+import org.jetbrains.annotations.NotNull;
+
 /** Which surfaces a player can reach from a surface in one move, and what each move costs. */
 public final class WalkRules {
     public static final double STEP_UP_COST = 0.5;
@@ -15,15 +17,15 @@ public final class WalkRules {
 
     private final WalkerProfile profile;
 
-    public WalkRules(WalkerProfile profile) {
+    public WalkRules(@NotNull WalkerProfile profile) {
         this.profile = profile;
     }
 
-    public WalkerProfile profile() {
+    public @NotNull WalkerProfile profile() {
         return profile;
     }
 
-    public void neighbours(Terrain terrain, int x, int z, int surface, Sink sink) {
+    public void neighbours(@NotNull Terrain terrain, int x, int z, int surface, @NotNull Sink sink) {
         int y = Surfaces.y(surface);
         Footing from = Surfaces.footing(surface);
         int[] own = terrain.surfaces(x, z);
@@ -58,7 +60,7 @@ public final class WalkRules {
         }
     }
 
-    private boolean canStep(int from, Footing fromFooting, int to, int dy) {
+    private boolean canStep(int from, @NotNull Footing fromFooting, int to, int dy) {
         if (dy == 0) {
             return true;
         }
@@ -90,7 +92,7 @@ public final class WalkRules {
         return cost;
     }
 
-    private static boolean hasSurfaceAt(Terrain terrain, int x, int z, int y) {
+    private static boolean hasSurfaceAt(@NotNull Terrain terrain, int x, int z, int y) {
         int[] column = terrain.surfaces(x, z);
         if (column == null) {
             return false;

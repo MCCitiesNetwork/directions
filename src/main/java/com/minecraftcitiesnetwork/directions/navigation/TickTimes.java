@@ -1,5 +1,6 @@
 package com.minecraftcitiesnetwork.directions.navigation;
 
+import org.jetbrains.annotations.NotNull;
 import java.util.Arrays;
 import java.util.Locale;
 
@@ -17,7 +18,7 @@ final class TickTimes {
         count = Math.min(count + 1, TICKS);
     }
 
-    String describe(String what, int players) {
+    @NotNull String describe(@NotNull String what, int players) {
         long[] sorted = Arrays.copyOf(nanos, count);
         Arrays.sort(sorted);
         double mean = Arrays.stream(sorted).average().orElse(0) / 1e6;
@@ -26,7 +27,7 @@ final class TickTimes {
                 at(sorted, 0.95), at(sorted, 1), players);
     }
 
-    private static double at(long[] sorted, double share) {
+    private static double at(long @NotNull [] sorted, double share) {
         return sorted.length == 0 ? 0 : sorted[(int) Math.ceil(share * sorted.length) - 1] / 1e6;
     }
 }

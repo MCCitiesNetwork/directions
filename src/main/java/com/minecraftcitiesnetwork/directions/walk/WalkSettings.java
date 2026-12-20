@@ -1,5 +1,7 @@
 package com.minecraftcitiesnetwork.directions.walk;
 
+import org.jetbrains.annotations.NotNull;
+
 /** Everything under {@code walking-paths:} in config.yml, validated. Immutable. */
 public record WalkSettings(
         boolean enabled,
@@ -20,10 +22,10 @@ public record WalkSettings(
         int trailRefreshTicks,
         int pulseStep,
         double arrowLookAhead,
-        ParticleSpec trailParticle,
-        ParticleSpec pulseParticle,
-        ParticleSpec endParticle,
-        CoarseSettings coarse
+        @NotNull ParticleSpec trailParticle,
+        @NotNull ParticleSpec pulseParticle,
+        @NotNull ParticleSpec endParticle,
+        @NotNull CoarseSettings coarse
 ) {
     public static final WalkSettings DEFAULTS = new WalkSettings(
             true, 80, 50, 200_000, 6, 1500, 4096, 3, 2.5, 2.0, 1.5, 48, 6, 2000, 40, 10, 4, 6,
@@ -37,11 +39,11 @@ public record WalkSettings(
         public static final CoarseSettings DEFAULTS = new CoarseSettings(true, 4, 50_000);
     }
 
-    public WalkerProfile walker() {
+    public @NotNull WalkerProfile walker() {
         return new WalkerProfile(maxDrop, waterCost, climbCost, doorCost);
     }
 
-    public GuidePolicy.Tuning tuning() {
+    public GuidePolicy.@NotNull Tuning tuning() {
         return new GuidePolicy.Tuning(extendDistance, offRouteDistance, replanCooldownMillis);
     }
 }

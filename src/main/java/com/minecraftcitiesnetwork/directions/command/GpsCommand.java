@@ -10,43 +10,44 @@ import com.minecraftcitiesnetwork.directions.navigation.Waypoint;
 import com.minecraftcitiesnetwork.directions.resolver.DestinationResolver;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.Locale;
 
-public class GpsCommand {
+public final class GpsCommand {
     private final DirectionsPlugin plugin;
     private final LangService lang;
     private final RegionSuggestionService suggestionService = new RegionSuggestionService();
     private final DestinationResolver destinationResolver = new DestinationResolver();
 
-    public GpsCommand(DirectionsPlugin plugin) {
+    public GpsCommand(@NotNull DirectionsPlugin plugin) {
         this.plugin = plugin;
-        this.lang = plugin.getLang();
+        this.lang = plugin.lang();
     }
 
-    public void sendUsage(CommandSender sender) {
+    public void sendUsage(@NotNull CommandSender sender) {
         lang.send(sender, "gps.usage", lang.placeholderRaw("prefix", lang.raw("prefix")));
     }
 
-    public void sendOnlyPlayer(CommandSender sender) {
+    public void sendOnlyPlayer(@NotNull CommandSender sender) {
         lang.send(sender, "command.only-player", lang.placeholderRaw("prefix", lang.raw("prefix")));
     }
 
-    public void stop(Player player) {
-        if (plugin.getNavigationService().stopNavigation(player)) {
+    public void stop(@NotNull Player player) {
+        if (plugin.navigationService().stopNavigation(player)) {
             lang.send(player, "gps.stopped", lang.placeholderRaw("prefix", lang.raw("prefix")));
         }
     }
 
-    public void toggleAutopilot(Player player) {
-        plugin.getNavigationService().toggleAutopilot(player);
+    public void toggleAutopilot(@NotNull Player player) {
+        plugin.navigationService().toggleAutopilot(player);
     }
 
-    public void startAutopilot(Player player) {
-        plugin.getNavigationService().requestAutopilot(player);
+    public void startAutopilot(@NotNull Player player) {
+        plugin.navigationService().requestAutopilot(player);
     }
 
-    public void start(Player player, String targetIdRaw) {
+    public void start(@NotNull Player player, @NotNull String targetIdRaw) {
         String targetId = targetIdRaw.toLowerCase(Locale.ROOT);
         RegionManager regionManager = regionManager(player);
         if (regionManager == null) {
@@ -67,7 +68,7 @@ public class GpsCommand {
                 .anyMatch(r -> r.getId().equalsIgnoreCase(targetId))) {
             lang.send(player, "errors.already-in-region",
                     lang.placeholderRaw("prefix", lang.raw("prefix")),
-                    lang.stopName("region", plugin.getLoadedData(), targetId));
+                    lang.stopName("region", plugin.loadedData(), targetId));
             return;
         }
 
@@ -76,18 +77,18 @@ public class GpsCommand {
         startDirectNavigation(player, finalWaypoint);
     }
 
-    public RegionSuggestionService suggestions() {
+    public @NotNull RegionSuggestionService suggestions() {
         return suggestionService;
     }
 
-    private void startDirectNavigation(Player player, Waypoint destination) {
-        plugin.getNavigationService().startGpsNavigation(player, destination);
+    private void startDirectNavigation(@NotNull Player player, @NotNull Waypoint destination) {
+        plugin.navigationService().startGpsNavigation(player, destination);
         lang.send(player, "gps.started",
                 lang.placeholderRaw("prefix", lang.raw("prefix")),
-                lang.waypointLabel("destination", plugin.getLoadedData(), destination));
+                lang.waypointLabel("destination", plugin.loadedData(), destination));
     }
 
-    private RegionManager regionManager(Player player) {
+    private @NotNull RegionManager regionManager(@NotNull Player player) {
         RegionManager regionManager = WorldGuard.getInstance().getPlatform().getRegionContainer()
                 .get(BukkitAdapter.adapt(player.getWorld()));
         if (regionManager == null) {

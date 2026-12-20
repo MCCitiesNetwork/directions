@@ -7,7 +7,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 
-public class DestinationResolver {
+public final class DestinationResolver {
     public @NotNull Destination resolve(@NotNull ProtectedRegion region) {
         BlockVector3 min = region.getMinimumPoint();
         BlockVector3 max = region.getMaximumPoint();

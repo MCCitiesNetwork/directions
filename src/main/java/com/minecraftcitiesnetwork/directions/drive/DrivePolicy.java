@@ -1,6 +1,7 @@
 package com.minecraftcitiesnetwork.directions.drive;
 
 import com.minecraftcitiesnetwork.directions.walk.Bounds;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayDeque;
@@ -53,19 +54,19 @@ public final class DrivePolicy {
     private boolean toldNoRoute;
 
     /** @param searched told how many nanoseconds each route search took */
-    public DrivePolicy(RoadNetwork network, Bounds destination, LongConsumer searched) {
+    public DrivePolicy(@NotNull RoadNetwork network, @NotNull Bounds destination, @NotNull LongConsumer searched) {
         this.network = network;
         this.destination = destination;
         this.searched = searched;
     }
 
     /** Where the road can be left for the destination. Nothing is searched for until this is known. */
-    public void ends(List<RoadEnd> ends) {
+    public void ends(@NotNull List<RoadEnd> ends) {
         this.ends = ends;
     }
 
     /** Call once a tick. */
-    public void tick(long now, Point player) {
+    public void tick(long now, @NotNull Point player) {
         boolean jumped = !recent.isEmpty() && recent.getLast().distanceTo(player.x(), player.z()) > TELEPORT;
         if (jumped) {
             recent.clear();
@@ -100,7 +101,7 @@ public final class DrivePolicy {
         }
     }
 
-    private void follow(long now, Point player, boolean jumped) {
+    private void follow(long now, @NotNull Point player, boolean jumped) {
         if (jumped) {
             search(now, player);
             return;
@@ -123,7 +124,7 @@ public final class DrivePolicy {
         }
     }
 
-    private void search(long now, Point player) {
+    private void search(long now, @NotNull Point player) {
         if (RoadEnds.distance(destination, player) < CLOSE_BY) {
             enter(State.CLOSE, new Point((destination.minX() + destination.maxX() + 1) / 2.0, player.y(),
                     (destination.minZ() + destination.maxZ() + 1) / 2.0));
@@ -149,7 +150,7 @@ public final class DrivePolicy {
         }
     }
 
-    private void enter(State next, Point from) {
+    private void enter(@NotNull State next, @NotNull Point from) {
         state = next;
         anchor = from;
         route = null;
@@ -166,7 +167,7 @@ public final class DrivePolicy {
         return to.distanceTo(from.x(), from.z()) < MOVING ? null : new Point(to.x() - from.x(), 0, to.z() - from.z());
     }
 
-    public State state() {
+    public @NotNull State state() {
         return state;
     }
 

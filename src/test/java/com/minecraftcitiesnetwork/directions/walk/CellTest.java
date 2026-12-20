@@ -1,14 +1,13 @@
 package com.minecraftcitiesnetwork.directions.walk;
 
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class CellTest {
     private static final int MAX = (1 << 25) - 1;
 
     private static void roundTrips(int x, int y, int z) {
-        assertEquals(new Cell(x, y, z), Cell.fromKey(Cell.key(x, y, z)));
+        Assertions.assertEquals(new Cell(x, y, z), Cell.fromKey(Cell.key(x, y, z)));
     }
 
     @Test

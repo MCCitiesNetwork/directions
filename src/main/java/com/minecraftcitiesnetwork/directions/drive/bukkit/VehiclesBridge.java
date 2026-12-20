@@ -6,6 +6,7 @@ import com.minecraftcitiesnetwork.vehicles.api.VehiclesApi;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.function.Predicate;
 
@@ -15,7 +16,7 @@ import java.util.function.Predicate;
  */
 public final class VehiclesBridge implements Predicate<Player> {
     @Override
-    public boolean test(Player player) {
+    public boolean test(@NotNull Player player) {
         Entity seat = player.getVehicle();
         VehiclesApi api = Bukkit.getServicesManager().load(VehiclesApi.class);
         if (seat == null || api == null) {

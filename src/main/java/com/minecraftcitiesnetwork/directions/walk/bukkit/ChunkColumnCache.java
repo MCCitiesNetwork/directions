@@ -13,6 +13,7 @@ import org.bukkit.ChunkSnapshot;
 import org.bukkit.World;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -40,12 +41,12 @@ public final class ChunkColumnCache {
     private static final long SNAPSHOT_NANOS = 1_000_000;
     static final long STALE_AFTER_MILLIS = 5 * 60 * 1000;
 
-    record ChunkKey(UUID world, int x, int z) {
+    record ChunkKey(@NotNull UUID world, int x, int z) {
     }
 
     /** Told about every chunk stored in the {@link ColumnStore}, on the main thread, right after it is stored. */
     interface CapturedListener {
-        void captured(UUID world, int chunkX, int chunkZ);
+        void captured(@NotNull UUID world, int chunkX, int chunkZ);
     }
 
     private final JavaPlugin plugin;
@@ -63,8 +64,9 @@ public final class ChunkColumnCache {
     private final Map<ChunkKey, Long> wantedAt = new HashMap<>();
     private BukkitTask task;
 
-    ChunkColumnCache(JavaPlugin plugin, ColumnStore store, MaterialKinds kinds, Executor decoder,
-                     WalkSettings settings, WalkStats stats, CapturedListener onCaptured) {
+    ChunkColumnCache(@NotNull JavaPlugin plugin, @NotNull ColumnStore store, @NotNull MaterialKinds kinds,
+            @NotNull Executor decoder,
+                     @NotNull WalkSettings settings, @NotNull WalkStats stats, @NotNull CapturedListener onCaptured) {
         this.plugin = plugin;
         this.store = store;
         this.kinds = kinds;
@@ -96,7 +98,7 @@ public final class ChunkColumnCache {
      * Main thread. Queues every loaded, uncaptured chunk under the window. Completes when they are
      * all captured, or after {@code capture-wait-ms}, whichever comes first.
      */
-    CompletableFuture<Void> capture(World world, Window window) {
+    @NotNull CompletableFuture<Void> capture(@NotNull World world, @NotNull Window window) {
         UUID id = world.getUID();
         List<CompletableFuture<Void>> waits = new ArrayList<>();
         long now = System.currentTimeMillis();
@@ -128,7 +130,7 @@ public final class ChunkColumnCache {
     }
 
     /** The window's chunks ordered by squared distance from its centre chunk, ties by x then z. */
-    static List<int[]> nearestFirst(Window window) {
+    static @NotNull List<int[]> nearestFirst(@NotNull Window window) {
         int minCx = window.minX() >> 4;
         int maxCx = window.maxX() >> 4;
         int minCz = window.minZ() >> 4;
@@ -149,12 +151,12 @@ public final class ChunkColumnCache {
     }
 
     /** Main thread. A block in this chunk changed. */
-    void markDirty(World world, int chunkX, int chunkZ) {
+    void markDirty(@NotNull World world, int chunkX, int chunkZ) {
         dirty.add(new ChunkKey(world.getUID(), chunkX, chunkZ));
     }
 
     /** Main thread. The chunk unloaded. */
-    void evict(World world, int chunkX, int chunkZ) {
+    void evict(@NotNull World world, int chunkX, int chunkZ) {
         ChunkKey key = new ChunkKey(world.getUID(), chunkX, chunkZ);
         store.remove(key.world(), chunkX, chunkZ);
         capturedAt.remove(key);
@@ -162,7 +164,7 @@ public final class ChunkColumnCache {
         dirty.remove(key);
     }
 
-    private CompletableFuture<Void> enqueue(ChunkKey key) {
+    private @NotNull CompletableFuture<Void> enqueue(@NotNull ChunkKey key) {
         return pending.computeIfAbsent(key, k -> {
             queue.add(k);
             return new CompletableFuture<>();
@@ -208,7 +210,7 @@ public final class ChunkColumnCache {
         stats.recordPumpTick(System.nanoTime() - started);
     }
 
-    private void decode(ChunkKey key, ChunkSnapshot snapshot, int minY, int maxY) {
+    private void decode(@NotNull ChunkKey key, @NotNull ChunkSnapshot snapshot, int minY, int maxY) {
         ColumnChunk decoded = null;
         try {
             decoded = ColumnDecoder.decode(key.x(), key.z(), new SnapshotBlocks(snapshot, kinds, minY, maxY));
@@ -234,7 +236,7 @@ public final class ChunkColumnCache {
         });
     }
 
-    private void finish(ChunkKey key) {
+    private void finish(@NotNull ChunkKey key) {
         CompletableFuture<Void> waiting = pending.remove(key);
         if (waiting != null) {
             waiting.complete(null);

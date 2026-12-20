@@ -27,6 +27,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.IllegalPluginAccessException;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
@@ -65,13 +66,13 @@ public final class CoarseBuilder {
     public enum StartResult { STARTED, RESUMED, ALREADY_RUNNING, LOADING, DISABLED, NO_CHUNKS }
 
     /** A region file's chunks still to build, as local indices (row * 32 + column), in row order. */
-    private record Region(int x, int z, short[] chunks) {
-        ChunkPos chunk(int i) {
+    private record Region(int x, int z, short @NotNull [] chunks) {
+        @NotNull ChunkPos chunk(int i) {
             short local = chunks[i];
             return new ChunkPos(x * REGION_WIDTH + (local & 31), z * REGION_WIDTH + (local >> 5));
         }
 
-        List<ChunkPos> all() {
+        @NotNull List<ChunkPos> all() {
             List<ChunkPos> all = new ArrayList<>(chunks.length);
             for (int i = 0; i < chunks.length; i++) {
                 all.add(chunk(i));
@@ -84,15 +85,15 @@ public final class CoarseBuilder {
      * The regions to build in order, and per region the chunks an earlier, interrupted build already
      * built (as a set of local indices); empty for a build from the start.
      */
-    private record Plan(List<Region> regions, Map<ChunkPos, BitSet> builtBefore) {
-        boolean builtBefore(ChunkPos chunk) {
+    private record Plan(@NotNull List<Region> regions, @NotNull Map<ChunkPos, BitSet> builtBefore) {
+        boolean builtBefore(@NotNull ChunkPos chunk) {
             BitSet built = builtBefore.get(new ChunkPos(Math.floorDiv(chunk.x(), REGION_WIDTH), Math.floorDiv(chunk.z(), REGION_WIDTH)));
             return built != null && built.get(Math.floorMod(chunk.z(), REGION_WIDTH) * REGION_WIDTH + Math.floorMod(chunk.x(), REGION_WIDTH));
         }
     }
 
     /** A chunk the builder thread has finished with; {@code built} is false when it failed. */
-    private record Finished(ChunkPos chunk, boolean built) {
+    private record Finished(@NotNull ChunkPos chunk, boolean built) {
     }
 
     private final JavaPlugin plugin;
@@ -104,7 +105,7 @@ public final class CoarseBuilder {
     private boolean enabled = WalkSettings.CoarseSettings.DEFAULTS.enabled();
     private @Nullable Build build;
 
-    public CoarseBuilder(JavaPlugin plugin, CoarseGraphs graphs, LangService lang) {
+    public CoarseBuilder(@NotNull JavaPlugin plugin, @NotNull CoarseGraphs graphs, @NotNull LangService lang) {
         this.plugin = plugin;
         this.graphs = graphs;
         this.lang = lang;
@@ -114,7 +115,7 @@ public final class CoarseBuilder {
      * Takes the new settings. A running build keeps going at the new rate, but keeps the walking
      * rules it started with so the whole graph is linked under one set of rules.
      */
-    public void configure(WalkSettings settings) {
+    public void configure(@NotNull WalkSettings settings) {
         this.chunksPerTick = settings.coarse().buildChunksPerTick();
         this.rules = new WalkRules(settings.walker());
         this.enabled = settings.coarse().enabled();
@@ -129,7 +130,7 @@ public final class CoarseBuilder {
      * of the world first, so the chunk count is known when this returns. Nothing changes when they
      * cannot be listed.
      */
-    public StartResult start(World world, CommandSender requester) {
+    public @NotNull StartResult start(@NotNull World world, @NotNull CommandSender requester) {
         if (!enabled) {
             return StartResult.DISABLED;
         }
@@ -195,7 +196,7 @@ public final class CoarseBuilder {
         return build != null;
     }
 
-    public List<String> describe() {
+    public @NotNull List<String> describe() {
         Build running = build;
         if (running == null) {
             return List.of("Build: none running");
@@ -204,7 +205,7 @@ public final class CoarseBuilder {
     }
 
     /** The region files of the world with the chunks still to do, in build order. Unreadable files are skipped. */
-    private Plan plan(World world, BuildProgress from) throws IOException {
+    private @NotNull Plan plan(@NotNull World world, @NotNull BuildProgress from) throws IOException {
         // Every world has a folder of its own, the Nether and the End too.
         Path folder = world.getWorldFolder().toPath().resolve("region");
         List<Path> files;
@@ -246,7 +247,7 @@ public final class CoarseBuilder {
         return new Plan(regions, builtBefore);
     }
 
-    private static int local(ChunkPos chunk) {
+    private static int local(@NotNull ChunkPos chunk) {
         return Math.floorMod(chunk.z(), REGION_WIDTH) * REGION_WIDTH + Math.floorMod(chunk.x(), REGION_WIDTH);
     }
 
@@ -303,7 +304,7 @@ public final class CoarseBuilder {
         boolean failureToLoadLogged;
         BuildProgress lastProgress = BuildProgress.NONE;
 
-        Build(World world, CommandSender requester, Plan plan) {
+        Build(@NotNull World world, @NotNull CommandSender requester, @NotNull Plan plan) {
             this.world = world;
             this.worldId = world.getUID();
             this.worldName = world.getName();
@@ -367,7 +368,7 @@ public final class CoarseBuilder {
             }
         }
 
-        void request(ChunkPos chunk, boolean warm) {
+        void request(@NotNull ChunkPos chunk, boolean warm) {
             if (world.isChunkLoaded(chunk.x(), chunk.z())) {
                 snapshot(chunk, warm, world.getChunkAt(chunk.x(), chunk.z()));
                 return;
@@ -385,7 +386,7 @@ public final class CoarseBuilder {
             });
         }
 
-        void arrived(ChunkPos chunk, boolean warm, @Nullable Chunk loaded, @Nullable Throwable error) {
+        void arrived(@NotNull ChunkPos chunk, boolean warm, @Nullable Chunk loaded, @Nullable Throwable error) {
             if (build != this) {
                 return;
             }
@@ -408,7 +409,7 @@ public final class CoarseBuilder {
             snapshot(chunk, warm, loaded);
         }
 
-        void snapshot(ChunkPos chunk, boolean warm, Chunk loaded) {
+        void snapshot(@NotNull ChunkPos chunk, boolean warm, @NotNull Chunk loaded) {
             ChunkSnapshot snapshot = loaded.getChunkSnapshot(false, false, false);
             int minY = world.getMinHeight();
             int maxY = world.getMaxHeight();
@@ -429,7 +430,7 @@ public final class CoarseBuilder {
         }
 
         /** Builder thread: decodes a chunk an earlier build already built, so later chunks can link to it. */
-        void warmUp(ChunkPos chunk, ChunkSnapshot snapshot, int minY, int maxY) {
+        void warmUp(@NotNull ChunkPos chunk, @NotNull ChunkSnapshot snapshot, int minY, int maxY) {
             try {
                 ColumnChunk decoded = ColumnDecoder.decode(chunk.x(), chunk.z(), new SnapshotBlocks(snapshot, kinds, minY, maxY));
                 store.put(worldId, decoded);
@@ -441,7 +442,8 @@ public final class CoarseBuilder {
         }
 
         /** Builder thread: decodes the chunk, works out its components and edges, and puts them in the graph. */
-        void link(ChunkPos chunk, ChunkSnapshot snapshot, int minY, int maxY, CoarseGraph graph) {
+        void link(@NotNull ChunkPos chunk, @NotNull ChunkSnapshot snapshot, int minY, int maxY,
+                @NotNull CoarseGraph graph) {
             boolean built = false;
             try {
                 int x = chunk.x();
@@ -466,7 +468,7 @@ public final class CoarseBuilder {
         }
 
         /** Builder thread. */
-        void logBuildFailure(ChunkPos chunk, RuntimeException e) {
+        void logBuildFailure(@NotNull ChunkPos chunk, @NotNull RuntimeException e) {
             if (!failureToBuildLogged) {
                 failureToBuildLogged = true;
                 plugin.getLogger().log(Level.WARNING, "Coarse graph build of " + worldName + ": could not build chunk "
@@ -475,7 +477,7 @@ public final class CoarseBuilder {
         }
 
         /** Builder thread. */
-        void keepEastColumn(ColumnChunk chunk) {
+        void keepEastColumn(@NotNull ColumnChunk chunk) {
             int regionX = Math.floorDiv(chunk.chunkX(), REGION_WIDTH);
             if (regionX > eastColumnsRegionX) {
                 eastColumnsRegionX = regionX;
@@ -560,7 +562,7 @@ public final class CoarseBuilder {
             return (System.nanoTime() - startedNanos) / 1_000_000_000L;
         }
 
-        String describe() {
+        @NotNull String describe() {
             double seconds = Math.max(1e-3, (System.nanoTime() - startedNanos) / 1e9);
             double rate = done / seconds;
             String minutesLeft = rate > 0 ? String.valueOf(Math.round((total - done) / rate / 60)) : "?";

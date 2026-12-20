@@ -2,6 +2,8 @@ package com.minecraftcitiesnetwork.directions.walk.coarse;
 
 import com.minecraftcitiesnetwork.directions.walk.Terrain;
 import com.minecraftcitiesnetwork.directions.walk.Window;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
@@ -17,7 +19,8 @@ public final class Waypoints {
      * leaves the window and comes back in (to a bridge just outside it, say) ends the run where it
      * first leaves: a waypoint past that point would lie beyond the obstacle.
      */
-    public static ComponentId pick(List<ComponentId> path, Window window, Terrain terrain) {
+    public static @Nullable ComponentId pick(@NotNull List<ComponentId> path, @NotNull Window window,
+            @NotNull Terrain terrain) {
         int last = 0;
         for (int i = 1; i < path.size(); i++) {
             ComponentId id = path.get(i);

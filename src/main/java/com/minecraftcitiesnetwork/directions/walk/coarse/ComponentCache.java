@@ -2,6 +2,7 @@ package com.minecraftcitiesnetwork.directions.walk.coarse;
 
 import com.minecraftcitiesnetwork.directions.walk.Terrain;
 import com.minecraftcitiesnetwork.directions.walk.WalkRules;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -24,14 +25,14 @@ public final class ComponentCache {
     public ComponentCache(int capacity) {
         this.entries = new LinkedHashMap<>(16, 0.75f, true) {
             @Override
-            protected boolean removeEldestEntry(Map.Entry<Long, List<Component>> eldest) {
+            protected boolean removeEldestEntry(Map.@NotNull Entry<Long, List<Component>> eldest) {
                 return size() > capacity;
             }
         };
     }
 
     /** The chunk's components, from the cache or computed with {@link ChunkComponents#of}. */
-    public List<Component> of(Terrain terrain, int chunkX, int chunkZ, WalkRules rules) {
+    public @NotNull List<Component> of(@NotNull Terrain terrain, int chunkX, int chunkZ, @NotNull WalkRules rules) {
         long key = ChunkKeys.key(chunkX, chunkZ);
         synchronized (entries) {
             List<Component> cached = entries.get(key);

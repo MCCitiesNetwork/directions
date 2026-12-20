@@ -1,6 +1,8 @@
 package com.minecraftcitiesnetwork.directions.model;
 
+import org.jetbrains.annotations.NotNull;
 import java.util.List;
 
-public record Line(String id, String type, CostModel costModel, List<String> stops) {
+public record Line(@NotNull String id, @NotNull String type, @NotNull CostModel costModel,
+        @NotNull List<String> stops) {
 }

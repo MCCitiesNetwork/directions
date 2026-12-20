@@ -1,5 +1,6 @@
 package com.minecraftcitiesnetwork.directions.drive;
 
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -12,7 +13,7 @@ import java.util.Map;
 /** The roads of a world. Immutable, so any thread may read it. */
 public final class RoadNetwork {
     private record Box(double minX, double minZ, double maxX, double maxZ) {
-        static Box of(Line line) {
+        static @NotNull Box of(@NotNull Line line) {
             double minX = Double.POSITIVE_INFINITY;
             double minZ = Double.POSITIVE_INFINITY;
             double maxX = Double.NEGATIVE_INFINITY;
@@ -40,7 +41,7 @@ public final class RoadNetwork {
     private final Map<Integer, List<DirectedRoad>> leaving = new HashMap<>();
 
     /** @param roads each with its own id */
-    public RoadNetwork(Collection<Road> roads) {
+    public RoadNetwork(@NotNull Collection<Road> roads) {
         this.roads = List.copyOf(roads);
         this.boxes = this.roads.stream().map(road -> Box.of(road.line())).toList();
         List<DirectedRoad> all = new ArrayList<>();
@@ -72,31 +73,31 @@ public final class RoadNetwork {
         leaving.replaceAll((node, ways) -> List.copyOf(ways));
     }
 
-    public List<Road> roads() {
+    public @NotNull List<Road> roads() {
         return roads;
     }
 
-    public List<DirectedRoad> directed() {
+    public @NotNull List<DirectedRoad> directed() {
         return directed;
     }
 
     /** The roads that can be driven away from a junction. */
-    public List<DirectedRoad> leaving(int node) {
+    public @NotNull List<DirectedRoad> leaving(int node) {
         return leaving.getOrDefault(node, List.of());
     }
 
     /** The same road the other way, or null when it is one-way. */
-    public @Nullable DirectedRoad reverse(DirectedRoad road) {
+    public @Nullable DirectedRoad reverse(@NotNull DirectedRoad road) {
         return reverse[road.index()];
     }
 
     /** The directions a road can be driven in, forward first. */
-    public List<DirectedRoad> directions(Road road) {
+    public @NotNull List<DirectedRoad> directions(@NotNull Road road) {
         return directionsById.get(road.id());
     }
 
     /** The nearest point of each road within a distance, for each direction it can be driven; nearest first. */
-    public List<RoadPosition> near(double x, double z, double radius) {
+    public @NotNull List<RoadPosition> near(double x, double z, double radius) {
         List<RoadPosition> found = new ArrayList<>();
         for (int i = 0; i < roads.size(); i++) {
             if (boxes.get(i).distanceTo(x, z) > radius) {

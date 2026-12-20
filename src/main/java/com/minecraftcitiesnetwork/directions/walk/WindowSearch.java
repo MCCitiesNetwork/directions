@@ -1,5 +1,7 @@
 package com.minecraftcitiesnetwork.directions.walk;
 
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -31,12 +33,12 @@ public final class WindowSearch {
     private final WalkRules rules;
     private final LongSupplier nanoClock;
 
-    public WindowSearch(WalkRules rules, LongSupplier nanoClock) {
+    public WindowSearch(@NotNull WalkRules rules, @NotNull LongSupplier nanoClock) {
         this.rules = rules;
         this.nanoClock = nanoClock;
     }
 
-    public SearchResult search(Terrain terrain, SearchRequest request) {
+    public @NotNull SearchResult search(@NotNull Terrain terrain, @NotNull SearchRequest request) {
         long started = nanoClock.getAsLong();
         Start start = snap(terrain, request.x(), request.y(), request.z(), request.window());
         if (start == null) {
@@ -57,7 +59,7 @@ public final class WindowSearch {
      * Only the goal ends the search: no exits and no turn-back penalty. NO_ROUTE when the goal cannot
      * be reached inside the window.
      */
-    public SearchResult searchDirect(Terrain terrain, SearchRequest request) {
+    public @NotNull SearchResult searchDirect(@NotNull Terrain terrain, @NotNull SearchRequest request) {
         long started = nanoClock.getAsLong();
         Start start = snap(terrain, request.x(), request.y(), request.z(), request.window());
         if (start == null) {
@@ -70,7 +72,7 @@ public final class WindowSearch {
      * The exit phase of {@link #search} alone, for a caller that has already run the direct phase:
      * any exit when the goal cannot overlap the window, else only exits next to uncaptured terrain.
      */
-    public SearchResult searchOnward(Terrain terrain, SearchRequest request) {
+    public @NotNull SearchResult searchOnward(@NotNull Terrain terrain, @NotNull SearchRequest request) {
         long started = nanoClock.getAsLong();
         Start start = snap(terrain, request.x(), request.y(), request.z(), request.window());
         if (start == null) {
@@ -80,7 +82,7 @@ public final class WindowSearch {
         return run(terrain, request, start, exits, started);
     }
 
-    private SearchResult startFailure(Terrain terrain, SearchRequest request, long started) {
+    private @NotNull SearchResult startFailure(@NotNull Terrain terrain, @NotNull SearchRequest request, long started) {
         if (terrain.surfaces((int) Math.floor(request.x()), (int) Math.floor(request.z())) == null) {
             return SearchResult.failed(SearchResult.Status.UNCAPTURED_START, 0, nanoClock.getAsLong() - started);
         }
@@ -96,7 +98,8 @@ public final class WindowSearch {
         ANY
     }
 
-    private SearchResult run(Terrain terrain, SearchRequest request, Start start, Exits exits, long started) {
+    private @NotNull SearchResult run(@NotNull Terrain terrain, @NotNull SearchRequest request, @NotNull Start start,
+            @NotNull Exits exits, long started) {
         Window window = request.window();
         Goal goal = request.goal();
         double[] committed = committedDirection(request, start);
@@ -164,7 +167,7 @@ public final class WindowSearch {
      * The nearest surface to a player position: rings of growing horizontal distance up to
      * {@link #SNAP_RADIUS}, within {@link #SNAP_RADIUS} blocks of height, closest first.
      */
-    public static Start snap(Terrain terrain, double x, double y, double z, Window window) {
+    public static @Nullable Start snap(@NotNull Terrain terrain, double x, double y, double z, @NotNull Window window) {
         int fx = (int) Math.floor(x);
         int fy = (int) Math.floor(y);
         int fz = (int) Math.floor(z);
@@ -204,14 +207,15 @@ public final class WindowSearch {
         return null;
     }
 
-    private static boolean isExit(Terrain terrain, SearchRequest request, int x, int z, boolean border) {
+    private static boolean isExit(@NotNull Terrain terrain, @NotNull SearchRequest request, int x, int z,
+            boolean border) {
         return (border && request.window().onBorder(x, z))
                 || terrain.surfaces(x + 1, z) == null || terrain.surfaces(x - 1, z) == null
                 || terrain.surfaces(x, z + 1) == null || terrain.surfaces(x, z - 1) == null;
     }
 
     /** The unit direction from the start to the route the player is following, or null without one. */
-    private static double[] committedDirection(SearchRequest request, Start start) {
+    private static double @Nullable [] committedDirection(@NotNull SearchRequest request, @NotNull Start start) {
         Cell end = request.routeEnd();
         if (end == null) {
             return null;
@@ -223,7 +227,7 @@ public final class WindowSearch {
     }
 
     /** 0 for an exit ahead of or beside the committed direction, up to 1 for one straight behind. */
-    private static double turnBack(double[] committed, Start start, Node exit) {
+    private static double turnBack(double @Nullable [] committed, @NotNull Start start, @NotNull Node exit) {
         if (committed == null) {
             return 0.0;
         }
@@ -236,7 +240,8 @@ public final class WindowSearch {
         return Math.max(0.0, -(dx * committed[0] + dz * committed[1]) / length);
     }
 
-    private SearchResult finish(SearchResult.Status status, Node last, double endEstimate, int expansions, long started) {
+    private @NotNull SearchResult finish(SearchResult.@NotNull Status status, @NotNull Node last, double endEstimate,
+            int expansions, long started) {
         List<Cell> cells = new ArrayList<>();
         for (Node n = last; n != null; n = n.parent) {
             cells.add(new Cell(n.x, n.y, n.z));
@@ -269,17 +274,17 @@ public final class WindowSearch {
      * A queue entry; stale once its node has a lower g. An exit entry ends the search when popped
      * and carries the turn-back penalty in its g. Ties break on h, then on position.
      */
-    private record Entry(Node node, double g, double f, double h, boolean exit) implements Comparable<Entry> {
-        Entry(Node node, double g, double h) {
+    private record Entry(@NotNull Node node, double g, double f, double h, boolean exit) implements Comparable<Entry> {
+        Entry(@NotNull Node node, double g, double h) {
             this(node, g, g + h, h, false);
         }
 
-        static Entry exit(Node node, double g, double h) {
+        static @NotNull Entry exit(@NotNull Node node, double g, double h) {
             return new Entry(node, g, g + h, h, true);
         }
 
         @Override
-        public int compareTo(Entry o) {
+        public int compareTo(@NotNull Entry o) {
             int c = Double.compare(f, o.f);
             if (c != 0) {
                 return c;

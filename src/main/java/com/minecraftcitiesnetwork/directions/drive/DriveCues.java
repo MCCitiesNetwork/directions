@@ -1,5 +1,6 @@
 package com.minecraftcitiesnetwork.directions.drive;
 
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -10,13 +11,13 @@ public final class DriveCues {
     /** Something to say. */
     public sealed interface Cue {
         /** @param first whether it is the trip's first route */
-        record Route(RoadRoute route, boolean first) implements Cue {
+        record Route(@NotNull RoadRoute route, boolean first) implements Cue {
         }
 
-        record Coming(Turn turn, double distance) implements Cue {
+        record Coming(@NotNull Turn turn, double distance) implements Cue {
         }
 
-        record Arriving(Bearing bearing, double distance) implements Cue {
+        record Arriving(@NotNull Bearing bearing, double distance) implements Cue {
         }
     }
 
@@ -32,7 +33,7 @@ public final class DriveCues {
         final TurnKind kind;
         long inView;
 
-        Said(Point at, TurnKind kind, long inView) {
+        Said(@NotNull Point at, @NotNull TurnKind kind, long inView) {
             this.at = at;
             this.kind = kind;
             this.inView = inView;
@@ -46,7 +47,7 @@ public final class DriveCues {
     private boolean arrived;
 
     /** What to say this tick, or null. */
-    public @Nullable Cue next(long nowMillis, DrivePolicy policy, DriveReadout readout) {
+    public @Nullable Cue next(long nowMillis, @NotNull DrivePolicy policy, @NotNull DriveReadout readout) {
         RoadRoute route = policy.route();
         if (route != null && route != seen) {
             seen = route;
@@ -66,7 +67,7 @@ public final class DriveCues {
     }
 
     /** Whether a route is the way already told, from the same place or further along it. */
-    private static boolean isRestOf(RoadRoute told, RoadRoute route) {
+    private static boolean isRestOf(@NotNull RoadRoute told, @NotNull RoadRoute route) {
         List<DirectedRoad> before = told.stretches().stream().map(RoadRoute.Stretch::road).toList();
         List<DirectedRoad> now = route.stretches().stream().map(RoadRoute.Stretch::road).toList();
         Point end = told.line().at(told.length());
@@ -74,7 +75,7 @@ public final class DriveCues {
                 && route.line().at(route.length()).distanceTo(end.x(), end.z()) < SAME_PLACE;
     }
 
-    private @Nullable Cue coming(long nowMillis, RoadRoute route, DriveReadout readout) {
+    private @Nullable Cue coming(long nowMillis, @NotNull RoadRoute route, @NotNull DriveReadout readout) {
         Turn turn = readout.turn();
         Point at = route.line().at(turn.at());
         said.removeIf(s -> nowMillis - s.inView > FORGET_MILLIS);

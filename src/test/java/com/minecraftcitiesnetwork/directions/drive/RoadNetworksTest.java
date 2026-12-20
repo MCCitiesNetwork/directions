@@ -5,12 +5,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RoadNetworksTest {
     @TempDir Path folder;
@@ -22,11 +19,11 @@ class RoadNetworksTest {
         Files.writeString(folder.resolve("notes.txt"), "not a road file");
         List<String> warnings = new ArrayList<>();
         RoadNetworks networks = new RoadNetworks(folder, warnings::add);
-        assertEquals(1390, networks.in("Reveille").network().roads().size());
-        assertNull(networks.in("Broken"));
-        assertNull(networks.in("world"));
-        assertEquals(1, warnings.size());
-        assertTrue(warnings.getFirst().contains("Broken.json") && warnings.getFirst().contains("version 9"));
+        Assertions.assertEquals(1390, networks.in("Reveille").network().roads().size());
+        Assertions.assertNull(networks.in("Broken"));
+        Assertions.assertNull(networks.in("world"));
+        Assertions.assertEquals(1, warnings.size());
+        Assertions.assertTrue(warnings.getFirst().contains("Broken.json") && warnings.getFirst().contains("version 9"));
     }
 
     @Test
@@ -34,14 +31,14 @@ class RoadNetworksTest {
         Files.copy(Path.of("road-network/Reveille.json"), folder.resolve("Reveille.json"));
         List<DriveReadout.Kind> seen = new ArrayList<>();
         new RoadNetworks(folder, w -> { }).warmUp((readout, cue) -> seen.add(readout.kind()));
-        assertTrue(seen.contains(DriveReadout.Kind.TURN_IN) && seen.contains(DriveReadout.Kind.CONTINUE), seen.toString());
+        Assertions.assertTrue(seen.contains(DriveReadout.Kind.TURN_IN) && seen.contains(DriveReadout.Kind.CONTINUE), seen.toString());
     }
 
     @Test
     void aMissingFolderIsFine() {
         List<String> warnings = new ArrayList<>();
-        assertNull(new RoadNetworks(folder.resolve("none"), warnings::add).in("Reveille"));
-        assertTrue(warnings.isEmpty());
+        Assertions.assertNull(new RoadNetworks(folder.resolve("none"), warnings::add).in("Reveille"));
+        Assertions.assertTrue(warnings.isEmpty());
     }
 
     @Test
@@ -49,6 +46,6 @@ class RoadNetworksTest {
         RoadNetworks networks = new RoadNetworks(folder, w -> { });
         networks.searched(1_200_000);
         networks.searched(300_000);
-        assertEquals("Roads in world: 0, slowest route search 1.2 ms", networks.describe("world"));
+        Assertions.assertEquals("Roads in world: 0, slowest route search 1.2 ms", networks.describe("world"));
     }
 }

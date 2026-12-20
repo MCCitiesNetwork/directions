@@ -1,5 +1,6 @@
 package com.minecraftcitiesnetwork.directions.drive;
 
+import org.jetbrains.annotations.NotNull;
 import java.util.List;
 
 /** Looks along the lane an autopilot is about to drive. */
@@ -18,7 +19,8 @@ public final class LaneAhead {
      * @param nose  how far its nose is ahead of that
      * @param reach how far ahead of the nose to look
      */
-    public static double clear(Line lane, double along, double nose, double reach, double halfWidth, List<Obstacle> obstacles) {
+    public static double clear(@NotNull Line lane, double along, double nose, double reach, double halfWidth,
+            @NotNull List<Obstacle> obstacles) {
         double clear = Double.POSITIVE_INFINITY;
         for (Obstacle obstacle : obstacles) {
             Point at = obstacle.at();

@@ -1,6 +1,7 @@
 package com.minecraftcitiesnetwork.directions.graph;
 
 import com.minecraftcitiesnetwork.directions.model.RouteResult;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -13,7 +14,8 @@ public final class Dijkstra {
     private Dijkstra() {
     }
 
-    public static RouteResult shortestPath(Map<String, Map<String, Double>> graph, String start, String target) {
+    public static @NotNull RouteResult shortestPath(@NotNull Map<String, Map<String, Double>> graph,
+            @NotNull String start, @NotNull String target) {
         Map<String, Double> dist = new HashMap<>();
         Map<String, String> prev = new HashMap<>();
         PriorityQueue<NodeDist> pq = new PriorityQueue<>(Comparator.comparingDouble(NodeDist::distance));
@@ -57,6 +59,6 @@ public final class Dijkstra {
         return new RouteResult(path, dist.get(target));
     }
 
-    private record NodeDist(String node, double distance) {
+    private record NodeDist(@NotNull String node, double distance) {
     }
 }

@@ -1,14 +1,10 @@
 package com.minecraftcitiesnetwork.directions.walk;
 
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ColumnStoreTest {
     private static final UUID WORLD = UUID.randomUUID();
@@ -37,19 +33,19 @@ class ColumnStoreTest {
     void storedChunksAreVisibleThroughTerrain() {
         ColumnStore store = new ColumnStore(100, System::currentTimeMillis);
         store.put(WORLD, floorChunk(0, 0));
-        assertTrue(store.contains(WORLD, 0, 0));
-        assertEquals(65, Surfaces.y(store.terrain(WORLD).surfaces(3, 7)[0]));
-        assertNull(store.terrain(WORLD).surfaces(16, 0));
-        assertNull(store.terrain(OTHER).surfaces(3, 7));
+        Assertions.assertTrue(store.contains(WORLD, 0, 0));
+        Assertions.assertEquals(65, Surfaces.y(store.terrain(WORLD).surfaces(3, 7)[0]));
+        Assertions.assertNull(store.terrain(WORLD).surfaces(16, 0));
+        Assertions.assertNull(store.terrain(OTHER).surfaces(3, 7));
     }
 
     @Test
     void negativeCoordinatesMapToTheRightChunk() {
         ColumnStore store = new ColumnStore(100, System::currentTimeMillis);
         store.put(WORLD, floorChunk(-1, -1));
-        assertEquals(1, store.terrain(WORLD).surfaces(-1, -16).length);
-        assertNull(store.terrain(WORLD).surfaces(-17, -1));
-        assertNull(store.terrain(WORLD).surfaces(0, -1));
+        Assertions.assertEquals(1, store.terrain(WORLD).surfaces(-1, -16).length);
+        Assertions.assertNull(store.terrain(WORLD).surfaces(-17, -1));
+        Assertions.assertNull(store.terrain(WORLD).surfaces(0, -1));
     }
 
     @Test
@@ -58,10 +54,10 @@ class ColumnStoreTest {
         store.put(WORLD, floorChunk(0, 0));
         store.put(WORLD, floorChunk(1, 0));
         store.remove(WORLD, 0, 0);
-        assertFalse(store.contains(WORLD, 0, 0));
-        assertEquals(1, store.size());
+        Assertions.assertFalse(store.contains(WORLD, 0, 0));
+        Assertions.assertEquals(1, store.size());
         store.clear();
-        assertEquals(0, store.size());
+        Assertions.assertEquals(0, store.size());
     }
 
     @Test
@@ -76,9 +72,9 @@ class ColumnStoreTest {
         store.terrain(WORLD).surfaces(0, 0);
         clock.set(101);
         store.put(WORLD, floorChunk(10, 0));
-        assertEquals(9, store.size());
-        assertTrue(store.contains(WORLD, 0, 0), "recently read chunk must survive");
-        assertTrue(store.contains(WORLD, 10, 0), "newest chunk must survive");
-        assertFalse(store.contains(WORLD, 1, 0), "least recently used chunk must go");
+        Assertions.assertEquals(9, store.size());
+        Assertions.assertTrue(store.contains(WORLD, 0, 0), "recently read chunk must survive");
+        Assertions.assertTrue(store.contains(WORLD, 10, 0), "newest chunk must survive");
+        Assertions.assertFalse(store.contains(WORLD, 1, 0), "least recently used chunk must go");
     }
 }

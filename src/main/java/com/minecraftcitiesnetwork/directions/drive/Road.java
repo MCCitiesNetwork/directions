@@ -1,5 +1,7 @@
 package com.minecraftcitiesnetwork.directions.drive;
 
+import org.jetbrains.annotations.NotNull;
+
 /**
  * A stretch of road between two junctions.
  *
@@ -9,5 +11,5 @@ package com.minecraftcitiesnetwork.directions.drive;
  * @param line    the centre of the road, from {@code from} to {@code to}; y is its top block
  */
 public record Road(int id, int from, int to, boolean oneway, double width, boolean highway, boolean roundabout,
-                   boolean guessed, boolean closed, Line line) {
+                   boolean guessed, boolean closed, @NotNull Line line) {
 }

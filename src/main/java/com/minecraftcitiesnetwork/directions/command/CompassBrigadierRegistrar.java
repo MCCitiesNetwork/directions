@@ -11,12 +11,13 @@ import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import com.minecraftcitiesnetwork.directions.DirectionsPlugin;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import org.jetbrains.annotations.NotNull;
 
 public final class CompassBrigadierRegistrar {
     private final DirectionsPlugin plugin;
     private final CompassCommand command;
 
-    public CompassBrigadierRegistrar(DirectionsPlugin plugin, CompassCommand command) {
+    public CompassBrigadierRegistrar(@NotNull DirectionsPlugin plugin, @NotNull CompassCommand command) {
         this.plugin = plugin;
         this.command = command;
     }
@@ -37,9 +38,9 @@ public final class CompassBrigadierRegistrar {
         });
     }
 
-    private static ArgumentBuilder<CommandSourceStack, ?> coordinatesBranch(
-            Command<CommandSourceStack> xz,
-            Command<CommandSourceStack> xyz
+    private static @NotNull ArgumentBuilder<CommandSourceStack, ?> coordinatesBranch(
+            @NotNull Command<CommandSourceStack> xz,
+            @NotNull Command<CommandSourceStack> xyz
     ) {
         return Commands.argument("x", DoubleArgumentType.doubleArg())
                 .requires(source -> source.getSender().hasPermission("compass.use"))
@@ -50,12 +51,12 @@ public final class CompassBrigadierRegistrar {
                                 .executes(xyz)));
     }
 
-    private int sendUsage(CommandContext<CommandSourceStack> context) {
+    private int sendUsage(@NotNull CommandContext<CommandSourceStack> context) {
         command.sendUsage(context.getSource().getSender());
         return Command.SINGLE_SUCCESS;
     }
 
-    private int startXZ(CommandContext<CommandSourceStack> context) {
+    private int startXZ(@NotNull CommandContext<CommandSourceStack> context) {
         CommandSender sender = context.getSource().getSender();
         if (!(sender instanceof Player player)) {
             command.sendOnlyPlayer(sender);
@@ -67,7 +68,7 @@ public final class CompassBrigadierRegistrar {
         return Command.SINGLE_SUCCESS;
     }
 
-    private int startXYZ(CommandContext<CommandSourceStack> context) {
+    private int startXYZ(@NotNull CommandContext<CommandSourceStack> context) {
         CommandSender sender = context.getSource().getSender();
         if (!(sender instanceof Player player)) {
             command.sendOnlyPlayer(sender);
@@ -80,7 +81,7 @@ public final class CompassBrigadierRegistrar {
         return Command.SINGLE_SUCCESS;
     }
 
-    private int startTransitXZ(CommandContext<CommandSourceStack> context) {
+    private int startTransitXZ(@NotNull CommandContext<CommandSourceStack> context) {
         CommandSender sender = context.getSource().getSender();
         if (!(sender instanceof Player player)) {
             command.sendOnlyPlayer(sender);
@@ -92,7 +93,7 @@ public final class CompassBrigadierRegistrar {
         return Command.SINGLE_SUCCESS;
     }
 
-    private int startTransitXYZ(CommandContext<CommandSourceStack> context) {
+    private int startTransitXYZ(@NotNull CommandContext<CommandSourceStack> context) {
         CommandSender sender = context.getSource().getSender();
         if (!(sender instanceof Player player)) {
             command.sendOnlyPlayer(sender);
@@ -105,7 +106,7 @@ public final class CompassBrigadierRegistrar {
         return Command.SINGLE_SUCCESS;
     }
 
-    private int stop(CommandContext<CommandSourceStack> context) {
+    private int stop(@NotNull CommandContext<CommandSourceStack> context) {
         CommandSender sender = context.getSource().getSender();
         if (!(sender instanceof Player player)) {
             command.sendOnlyPlayer(sender);

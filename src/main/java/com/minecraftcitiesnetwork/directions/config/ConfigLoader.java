@@ -13,6 +13,8 @@ import com.minecraftcitiesnetwork.directions.walk.WalkSettings;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import org.spongepowered.configurate.CommentedConfigurationNode;
 import org.spongepowered.configurate.ConfigurateException;
 import org.spongepowered.configurate.objectmapping.ConfigSerializable;
@@ -30,17 +32,19 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-public class ConfigLoader {
+public final class ConfigLoader {
     private final JavaPlugin plugin;
 
-    public ConfigLoader(JavaPlugin plugin) {
+    public ConfigLoader(@NotNull JavaPlugin plugin) {
         this.plugin = plugin;
     }
 
-    public LoadedData loadAndValidate() {
-        plugin.saveDefaultConfig();
+    public @NotNull LoadedData loadAndValidate() {
         Path configPath = plugin.getDataFolder().toPath().resolve("config.yml");
         Path namesPath = plugin.getDataFolder().toPath().resolve("names.yml");
+        if (!configPath.toFile().exists()) {
+            plugin.saveResource("config.yml", false);
+        }
         if (!namesPath.toFile().exists()) {
             plugin.saveResource("names.yml", false);
         }
@@ -168,7 +172,7 @@ public class ConfigLoader {
         }
     }
 
-    private static CommentedConfigurationNode loadYaml(Path path) throws ConfigurateException {
+    private static @NotNull CommentedConfigurationNode loadYaml(@NotNull Path path) throws ConfigurateException {
         return YamlConfigurationLoader.builder()
                 .path(path)
                 .nodeStyle(NodeStyle.BLOCK)
@@ -176,7 +180,8 @@ public class ConfigLoader {
                 .load();
     }
 
-    private static <T> T requireConfig(CommentedConfigurationNode node, Class<T> clazz, String fileName) throws ConfigurateException {
+    private static <T> @NotNull T requireConfig(@NotNull CommentedConfigurationNode node, @NotNull Class<T> clazz,
+            @NotNull String fileName) throws ConfigurateException {
         T mapped = node.get(clazz);
         if (mapped == null) {
             throw new IllegalStateException("Failed to map " + fileName + " to " + clazz.getSimpleName());
@@ -184,7 +189,7 @@ public class ConfigLoader {
         return mapped;
     }
 
-    private static Map<String, String> readDisplayNameMap(Map<String, String> source) {
+    private static @NotNull Map<String, String> readDisplayNameMap(@Nullable Map<String, String> source) {
         Map<String, String> out = new HashMap<>();
         if (source == null || source.isEmpty()) {
             return out;
@@ -199,7 +204,7 @@ public class ConfigLoader {
         return out;
     }
 
-    private Stop findStopAcrossWorlds(String stopId, Set<String> lines) {
+    private @Nullable Stop findStopAcrossWorlds(@NotNull String stopId, @NotNull Set<String> lines) {
         for (World world : Bukkit.getWorlds()) {
             RegionManager manager = WorldGuard.getInstance().getPlatform().getRegionContainer()
                     .get(BukkitAdapter.adapt(world));
@@ -225,31 +230,31 @@ public class ConfigLoader {
                              double nextStopNotifyDistance,
                              double departureClearanceRadius,
                              double coordinateArrivalRadius,
-                             String arrowLabelFormat,
-                             String gpsArrowLabelFormat,
-                             String walkingTransferPolicy,
-                             Map<String, String> lineDisplayNames,
-                             Map<String, String> stopDisplayNames,
-                             List<Line> lines,
-                             Map<String, Stop> stopsById,
-                             WalkSettings walk,
-                             DriveSettings drive) {
-        public String displayLine(String lineId) {
+                             @NotNull String arrowLabelFormat,
+                             @NotNull String gpsArrowLabelFormat,
+                             @NotNull String walkingTransferPolicy,
+                             @NotNull Map<String, String> lineDisplayNames,
+                             @NotNull Map<String, String> stopDisplayNames,
+                             @NotNull List<Line> lines,
+                             @NotNull Map<String, Stop> stopsById,
+                             @NotNull WalkSettings walk,
+                             @NotNull DriveSettings drive) {
+        public @NotNull String displayLine(@NotNull String lineId) {
             String key = lineId.toLowerCase(Locale.ROOT);
             return lineDisplayNames.getOrDefault(key, humanize(key));
         }
 
-        public String displayStop(String stopId) {
+        public @NotNull String displayStop(@NotNull String stopId) {
             String key = stopId.toLowerCase(Locale.ROOT);
             return stopDisplayNames.getOrDefault(key, humanize(key));
         }
 
-        public boolean hasNamedStopDisplay(String regionId) {
+        public boolean hasNamedStopDisplay(@NotNull String regionId) {
             String key = regionId.toLowerCase(Locale.ROOT);
             return stopsById.containsKey(key) || stopDisplayNames.containsKey(key);
         }
 
-        private static String humanize(String key) {
+        private static @NotNull String humanize(@NotNull String key) {
             String[] parts = key.replace('-', ' ').replace('_', ' ').trim().split("\\s+");
             StringBuilder sb = new StringBuilder();
             for (String part : parts) {
@@ -412,7 +417,7 @@ public class ConfigLoader {
         @Setting("size")
         public double size = 1.0;
 
-        static ParticleSection of(String type, String color, double size) {
+        static @NotNull ParticleSection of(@NotNull String type, @NotNull String color, double size) {
             ParticleSection section = new ParticleSection();
             section.type = type;
             section.color = color;

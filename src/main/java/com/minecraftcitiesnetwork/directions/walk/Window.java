@@ -1,8 +1,10 @@
 package com.minecraftcitiesnetwork.directions.walk;
 
+import org.jetbrains.annotations.NotNull;
+
 /** A square of columns a search may use, bounds inclusive. */
 public record Window(int minX, int minZ, int maxX, int maxZ) {
-    public static Window around(int x, int z, int radius) {
+    public static @NotNull Window around(int x, int z, int radius) {
         return new Window(x - radius, z - radius, x + radius, z + radius);
     }
 

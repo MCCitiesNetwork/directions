@@ -9,6 +9,7 @@ import com.minecraftcitiesnetwork.directions.walk.WalkRules;
 import com.minecraftcitiesnetwork.directions.walk.WalkerProfile;
 import com.minecraftcitiesnetwork.directions.walk.Window;
 import com.minecraftcitiesnetwork.directions.walk.WindowSearch;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
@@ -17,14 +18,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.IntPredicate;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CoarsePlannerTest {
     private static final WalkRules RULES = new WalkRules(WalkerProfile.DEFAULT);
@@ -79,31 +72,31 @@ class CoarsePlannerTest {
         ComponentId start = ChunkComponents.componentOf(WORLD, 0, 1, START_X, 65, START_Z, RULES);
         CoarseSearch.Result result = CoarseSearch.search(FULL_GRAPH, start,
                 CoarsePlanner.goalNodes(FULL_GRAPH, GOAL), GOAL, 10_000);
-        return assertInstanceOf(CoarseSearch.Found.class, result);
+        return Assertions.assertInstanceOf(CoarseSearch.Found.class, result);
     }
 
     @Test
     void planLeadsTowardTheGap() {
         CoarsePlanner.Plan plan = CoarsePlanner.plan(FULL_GRAPH, NEAR_START, RULES, START, GOAL, WINDOW, 10_000);
-        assertNotNull(plan);
+        Assertions.assertNotNull(plan);
         List<ComponentId> path = fullSearch().path();
-        assertTrue(path.stream().anyMatch(id -> id.chunkX() == 10 && id.chunkZ() == 2), path::toString);
+        Assertions.assertTrue(path.stream().anyMatch(id -> id.chunkX() == 10 && id.chunkZ() == 2), path::toString);
         ComponentId waypoint = plan.waypoint();
-        assertTrue(path.contains(waypoint), waypoint::toString);
-        assertTrue(WINDOW.contains(waypoint.chunkX() * 16, waypoint.chunkZ() * 16));
-        assertTrue(WINDOW.contains(waypoint.chunkX() * 16 + 15, waypoint.chunkZ() * 16 + 15));
+        Assertions.assertTrue(path.contains(waypoint), waypoint::toString);
+        Assertions.assertTrue(WINDOW.contains(waypoint.chunkX() * 16, waypoint.chunkZ() * 16));
+        Assertions.assertTrue(WINDOW.contains(waypoint.chunkX() * 16 + 15, waypoint.chunkZ() * 16 + 15));
         // Chunk 4 is the last chunk column fully inside the window (x -72..88).
-        assertEquals(4, waypoint.chunkX());
+        Assertions.assertEquals(4, waypoint.chunkX());
         // The search's tie-break keeps to row 1 until the window edge; pinned to catch a regression.
-        assertEquals(1, waypoint.chunkZ());
-        assertTrue(plan.goal().contains(waypoint.x(), waypoint.y(), waypoint.z()));
-        assertFalse(plan.goal().contains(START_X, 65, START_Z));
+        Assertions.assertEquals(1, waypoint.chunkZ());
+        Assertions.assertTrue(plan.goal().contains(waypoint.x(), waypoint.y(), waypoint.z()));
+        Assertions.assertFalse(plan.goal().contains(START_X, 65, START_Z));
     }
 
     @Test
     void remainingIsTheCoarseLengthBeyondTheWaypoint() {
         CoarsePlanner.Plan plan = CoarsePlanner.plan(FULL_GRAPH, NEAR_START, RULES, START, GOAL, WINDOW, 10_000);
-        assertNotNull(plan);
+        Assertions.assertNotNull(plan);
         List<ComponentId> path = fullSearch().path();
         double expected = 0.0;
         for (int i = path.indexOf(plan.waypoint()); i < path.size() - 1; i++) {
@@ -111,36 +104,36 @@ class CoarsePlannerTest {
         }
         ComponentId last = path.get(path.size() - 1);
         expected += GOAL.estimate(last.x(), last.y(), last.z());
-        assertEquals(expected, plan.remaining(), 1e-9);
+        Assertions.assertEquals(expected, plan.remaining(), 1e-9);
         ComponentId w = plan.waypoint();
-        assertTrue(plan.remaining() > GOAL.estimate(w.x(), w.y(), w.z()));
+        Assertions.assertTrue(plan.remaining() > GOAL.estimate(w.x(), w.y(), w.z()));
     }
 
     @Test
     void unbuiltGoalAreaGivesNoPlan() {
         CoarseGraph partial = graph(cx -> cx < 15);
-        assertNull(CoarsePlanner.plan(partial, NEAR_START, RULES, START, GOAL, WINDOW, 10_000));
+        Assertions.assertNull(CoarsePlanner.plan(partial, NEAR_START, RULES, START, GOAL, WINDOW, 10_000));
     }
 
     @Test
     void startOutsideTheGraphGivesNoPlan() {
         CoarseGraph withoutStart = graph(cx -> cx > 0);
-        assertNull(CoarsePlanner.plan(withoutStart, NEAR_START, RULES, START, GOAL, WINDOW, 10_000));
+        Assertions.assertNull(CoarsePlanner.plan(withoutStart, NEAR_START, RULES, START, GOAL, WINDOW, 10_000));
         WindowSearch.Start inTheAir = new WindowSearch.Start(START_X, 80, START_Z, START.surface());
-        assertNull(CoarsePlanner.plan(FULL_GRAPH, NEAR_START, RULES, inTheAir, GOAL, WINDOW, 10_000));
+        Assertions.assertNull(CoarsePlanner.plan(FULL_GRAPH, NEAR_START, RULES, inTheAir, GOAL, WINDOW, 10_000));
     }
 
     @Test
     void evictedColumnInTheWaypointChunkGivesNoPlan() {
         // Representative columns stay known; the east edge column of chunk column 4 is evicted.
         Terrain evicted = (x, z) -> x == 79 ? null : NEAR_START.surfaces(x, z);
-        assertNull(CoarsePlanner.plan(FULL_GRAPH, evicted, RULES, START, GOAL, WINDOW, 10_000));
+        Assertions.assertNull(CoarsePlanner.plan(FULL_GRAPH, evicted, RULES, START, GOAL, WINDOW, 10_000));
     }
 
     @Test
     void evictedColumnInTheStartChunkGivesNoPlan() {
         Terrain evicted = (x, z) -> x == 0 && z == 16 ? null : NEAR_START.surfaces(x, z);
-        assertNull(CoarsePlanner.plan(FULL_GRAPH, evicted, RULES, START, GOAL, WINDOW, 10_000));
+        Assertions.assertNull(CoarsePlanner.plan(FULL_GRAPH, evicted, RULES, START, GOAL, WINDOW, 10_000));
     }
 
     @Test
@@ -153,7 +146,7 @@ class CoarsePlannerTest {
                         new CoarseNode(high, 100, 110, List.of())),
                 ChunkKeys.key(-1, -3), List.of(new CoarseNode(beside, 60, 66, List.of()))));
         Goal goal = new BoxGoal(-30, 60, -40, -20, 70, -35);
-        assertEquals(Set.of(low), CoarsePlanner.goalNodes(graph, goal));
+        Assertions.assertEquals(Set.of(low), CoarsePlanner.goalNodes(graph, goal));
     }
 
     @Test
@@ -163,22 +156,22 @@ class CoarsePlannerTest {
         ComponentId outside = new ComponentId(0, 0, 12, 64, 12);
         CoarseGraph graph = CoarseGraph.of(Map.of(ChunkKeys.key(0, 0), List.of(
                 new CoarseNode(inside, 60, 66, List.of()), new CoarseNode(outside, 60, 66, List.of()))));
-        assertEquals(Set.of(inside), CoarsePlanner.goalNodes(graph, new BoxGoal(2, 60, 2, 6, 70, 6)));
+        Assertions.assertEquals(Set.of(inside), CoarsePlanner.goalNodes(graph, new BoxGoal(2, 60, 2, 6, 70, 6)));
         // When no representative is inside, every overlapping node is a goal node.
-        assertEquals(Set.of(inside, outside), CoarsePlanner.goalNodes(graph, new BoxGoal(7, 60, 7, 9, 70, 9)));
+        Assertions.assertEquals(Set.of(inside, outside), CoarsePlanner.goalNodes(graph, new BoxGoal(7, 60, 7, 9, 70, 9)));
     }
 
     @Test
     void goalNodesOfAHugeGoalLookOnlyAtTheGraphsChunks() {
         Goal everywhere = new BoxGoal(-30_000_000, -64, -30_000_000, 30_000_000, 320, 30_000_000);
-        Set<ComponentId> nodes = assertTimeoutPreemptively(Duration.ofSeconds(2),
+        Set<ComponentId> nodes = Assertions.assertTimeoutPreemptively(Duration.ofSeconds(2),
                 () -> CoarsePlanner.goalNodes(FULL_GRAPH, everywhere));
-        assertEquals(FULL_GRAPH.size(), nodes.size());
-        assertTrue(CoarsePlanner.goalNodes(new CoarseGraph(), everywhere).isEmpty());
+        Assertions.assertEquals(FULL_GRAPH.size(), nodes.size());
+        Assertions.assertTrue(CoarsePlanner.goalNodes(new CoarseGraph(), everywhere).isEmpty());
     }
 
     @Test
     void budgetGivesNoPlan() {
-        assertNull(CoarsePlanner.plan(FULL_GRAPH, NEAR_START, RULES, START, GOAL, WINDOW, 1));
+        Assertions.assertNull(CoarsePlanner.plan(FULL_GRAPH, NEAR_START, RULES, START, GOAL, WINDOW, 1));
     }
 }

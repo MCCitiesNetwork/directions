@@ -4,14 +4,9 @@ import com.minecraftcitiesnetwork.directions.walk.Bounds;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Drives a car round a small city a tick at a time, obeying the guide. */
 class DriveSimulationTest {
@@ -72,31 +67,31 @@ class DriveSimulationTest {
     void everyTurnIsAnnouncedInTimeAndTheCarArrives(double speed) {
         Car car = new Car(speed, 43, 44, new Bounds(345, 60, 408, 355, 70, 415));
         RoadRoute route = car.policy.route();
-        assertFalse(route.turns().isEmpty());
+        Assertions.assertFalse(route.turns().isEmpty());
         Map<Turn, Double> announced = new HashMap<>();
         for (int i = 0; i < 20_000 && car.policy.state() == DrivePolicy.State.FOLLOWING; i++) {
             car.obey();
-            assertTrue(car.policy.route() == route || car.policy.route() == null, "searched again without a missed turn");
+            Assertions.assertTrue(car.policy.route() == route || car.policy.route() == null, "searched again without a missed turn");
             DriveReadout readout = car.readout();
             if (readout.kind() == DriveReadout.Kind.TURN_IN || readout.kind() == DriveReadout.Kind.TURN_NOW) {
                 announced.putIfAbsent(readout.turn(), car.policy.along());
             }
         }
-        assertEquals(DrivePolicy.State.FINISHED, car.policy.state());
+        Assertions.assertEquals(DrivePolicy.State.FINISHED, car.policy.state());
         double previous = 0;
         for (Turn turn : route.turns()) {
-            assertTrue(announced.containsKey(turn), turn + " was never announced");
+            Assertions.assertTrue(announced.containsKey(turn), turn + " was never announced");
             double wanted = Math.min(Math.max(40, 5 * speed), turn.at() - previous) - 3 * car.step - 5;
-            assertTrue(turn.at() - announced.get(turn) >= wanted, turn + " was announced at " + announced.get(turn));
+            Assertions.assertTrue(turn.at() - announced.get(turn) >= wanted, turn + " was announced at " + announced.get(turn));
             previous = turn.until();
         }
-        assertEquals(DriveReadout.Kind.ARRIVING, car.readout().kind());
+        Assertions.assertEquals(DriveReadout.Kind.ARRIVING, car.readout().kind());
     }
 
     @org.junit.jupiter.api.Test
     void theTrailMarksTheTurnAndNothingElse() {
         Car car = new Car(20, 32, 42, new Bounds(208, 60, 345, 215, 70, 355));
-        assertEquals(0, car.trail().turnTo() - car.trail().turnFrom(), "no turn in sight yet");
+        Assertions.assertEquals(0, car.trail().turnTo() - car.trail().turnFrom(), "no turn in sight yet");
         while (car.readout().kind() != DriveReadout.Kind.TURN_IN) {
             car.obey();
         }
@@ -105,9 +100,9 @@ class DriveSimulationTest {
         }
         DriveReadout.Trail trail = car.trail();
         // Twelve blocks before the corner at (200, 0) to twenty-four after it, a point every two.
-        assertEquals(18, trail.turnTo() - trail.turnFrom(), 1);
-        assertEquals(188, trail.points().get(trail.turnFrom()).x(), 2.1);
-        assertEquals(24, trail.points().get(trail.turnTo() - 1).z(), 2.1);
+        Assertions.assertEquals(18, trail.turnTo() - trail.turnFrom(), 1);
+        Assertions.assertEquals(188, trail.points().get(trail.turnFrom()).x(), 2.1);
+        Assertions.assertEquals(24, trail.points().get(trail.turnTo() - 1).z(), 2.1);
     }
 
     @ParameterizedTest
@@ -115,15 +110,15 @@ class DriveSimulationTest {
     void aMissedTurnIsReplacedWithinTwoSeconds(double speed) {
         Car car = new Car(speed, 32, 42, new Bounds(208, 60, 345, 215, 70, 355));
         RoadRoute missed = car.policy.route();
-        assertEquals(1, missed.turns().size());
+        Assertions.assertEquals(1, missed.turns().size());
         while (car.readout().kind() != DriveReadout.Kind.TURN_NOW) car.obey();
         int ticksOff = 0;
         while (car.policy.route() == missed && ticksOff < 200) {
             car.straightOn();
             if (missed.nearest(car.policy.along(), car.at.x(), car.at.z(), null).distance() > 13) ticksOff++;
         }
-        assertTrue(ticksOff <= 40, "took " + ticksOff + " ticks");
-        assertNotNull(car.policy.route());
-        assertNotEquals(TurnKind.U_TURN, car.policy.route().turns().getFirst().kind());
+        Assertions.assertTrue(ticksOff <= 40, "took " + ticksOff + " ticks");
+        Assertions.assertNotNull(car.policy.route());
+        Assertions.assertNotEquals(TurnKind.U_TURN, car.policy.route().turns().getFirst().kind());
     }
 }

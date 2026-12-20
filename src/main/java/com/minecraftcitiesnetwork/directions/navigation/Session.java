@@ -12,6 +12,7 @@ import com.minecraftcitiesnetwork.directions.walk.bukkit.WalkGuide;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.TextDisplay;
 import org.bukkit.util.Vector;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -41,7 +42,8 @@ final class Session implements SessionView {
     private final DriveCues cues = new DriveCues();
     private @Nullable AutopilotRequest autopilotRequest;
 
-    Session(DirectionsPlugin plugin, UUID playerId, List<Leg> legs, int index, List<ItemDisplay> arrowBlocks, boolean gps) {
+    Session(@NotNull DirectionsPlugin plugin, @NotNull UUID playerId, @NotNull List<Leg> legs, int index,
+            @NotNull List<ItemDisplay> arrowBlocks, boolean gps) {
         this.plugin = plugin;
         this.playerId = playerId;
         this.legs = List.copyOf(legs);
@@ -55,15 +57,15 @@ final class Session implements SessionView {
         return gps;
     }
 
-    UUID playerId() {
+    @NotNull UUID playerId() {
         return playerId;
     }
 
-    DirectionsPlugin plugin() {
+    @NotNull DirectionsPlugin plugin() {
         return plugin;
     }
 
-    List<ItemDisplay> arrowBlocks() {
+    @NotNull List<ItemDisplay> arrowBlocks() {
         return arrowBlocks;
     }
 
@@ -72,7 +74,7 @@ final class Session implements SessionView {
         return arrowPointing;
     }
 
-    void setArrowPointing(Vector arrowPointing) {
+    void setArrowPointing(@NotNull Vector arrowPointing) {
         this.arrowPointing = arrowPointing;
     }
 
@@ -87,7 +89,7 @@ final class Session implements SessionView {
     }
 
     /** The label for what {@code key} describes, written again only when that changes. */
-    Component label(Object key, Supplier<Component> write) {
+    @NotNull Component label(@NotNull Object key, @NotNull Supplier<Component> write) {
         if (label == null || !key.equals(labelKey)) {
             label = write.get();
             labelKey = key;
@@ -96,7 +98,7 @@ final class Session implements SessionView {
     }
 
     /** Whether the label's entity must be given this text. Compares instances: {@link #label} keeps them. */
-    boolean showLabel(Component text) {
+    boolean showLabel(@NotNull Component text) {
         boolean changed = text != shownLabel;
         shownLabel = text;
         return changed;
@@ -106,19 +108,19 @@ final class Session implements SessionView {
      * Where to draw the arrow pointing, given where it should: the same as last time when the difference
      * could not be seen, which saves sending it.
      */
-    Vector drawnPointing(Vector pointing) {
+    @NotNull Vector drawnPointing(@NotNull Vector pointing) {
         drawnPointing = ArrowShape.settle(drawnPointing, pointing);
         return drawnPointing;
     }
 
     /** As {@link #drawnPointing(Vector)}, for where the player looks. */
-    Vector drawnLooking(Vector looking) {
+    @NotNull Vector drawnLooking(@NotNull Vector looking) {
         drawnLooking = ArrowShape.settle(drawnLooking, looking);
         return drawnLooking;
     }
 
     /** The current leg's goal, worked out once for each leg. */
-    @Nullable Goal goal(Supplier<Goal> find) {
+    @Nullable Goal goal(@NotNull Supplier<Goal> find) {
         if (goal == null || goalLeg != index) {
             goal = find.get();
             goalLeg = index;
@@ -135,7 +137,7 @@ final class Session implements SessionView {
         this.autopilotRequest = autopilotRequest;
     }
 
-    DriveCues cues() {
+    @NotNull DriveCues cues() {
         return cues;
     }
 
@@ -180,7 +182,7 @@ final class Session implements SessionView {
         return guideLeg;
     }
 
-    void setGuide(WalkGuide guide, int leg) {
+    void setGuide(@NotNull WalkGuide guide, int leg) {
         this.guide = guide;
         this.guideLeg = leg;
     }
@@ -189,16 +191,16 @@ final class Session implements SessionView {
         return driveGuide;
     }
 
-    void setDriveGuide(DriveGuide driveGuide) {
+    void setDriveGuide(@NotNull DriveGuide driveGuide) {
         this.driveGuide = driveGuide;
     }
 
-    TravelMode mode() {
+    @NotNull TravelMode mode() {
         return mode;
     }
 
     /** Changing how the player travels forgets the guide for the old way. */
-    void setMode(TravelMode mode) {
+    void setMode(@NotNull TravelMode mode) {
         if (mode != this.mode) {
             clearGuide();
             this.mode = mode;

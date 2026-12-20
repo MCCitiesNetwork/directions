@@ -1,5 +1,6 @@
 package com.minecraftcitiesnetwork.directions.walk;
 
+import org.jetbrains.annotations.NotNull;
 import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.EnumMap;
@@ -29,12 +30,12 @@ public final class WalkStats {
     private long previousWorstPump;
     private long pumpWindowStart;
 
-    public WalkStats(LongSupplier millisClock) {
+    public WalkStats(@NotNull LongSupplier millisClock) {
         this.millis = millisClock;
         this.pumpWindowStart = millisClock.getAsLong();
     }
 
-    public synchronized void record(SearchResult result) {
+    public synchronized void record(@NotNull SearchResult result) {
         durations[next] = result.nanos();
         next = (next + 1) % SAMPLES;
         stored = Math.min(stored + 1, SAMPLES);
@@ -90,7 +91,7 @@ public final class WalkStats {
         return percentile(coarseDurations, coarseStored, p);
     }
 
-    private static long percentile(long[] samples, int count, double p) {
+    private static long percentile(long @NotNull [] samples, int count, double p) {
         if (count == 0) {
             return 0;
         }
@@ -100,7 +101,7 @@ public final class WalkStats {
         return copy[Math.max(0, Math.min(count - 1, index))];
     }
 
-    public synchronized long results(SearchResult.Status status) {
+    public synchronized long results(SearchResult.@NotNull Status status) {
         return results.getOrDefault(status, 0L);
     }
 
@@ -114,7 +115,7 @@ public final class WalkStats {
         return Math.max(worstPump, previousWorstPump);
     }
 
-    public synchronized List<String> describe(int cachedChunks) {
+    public synchronized @NotNull List<String> describe(int cachedChunks) {
         StringBuilder counts = new StringBuilder("Results:");
         for (SearchResult.Status status : SearchResult.Status.values()) {
             counts.append(' ').append(status).append(' ').append(results(status));

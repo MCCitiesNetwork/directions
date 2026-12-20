@@ -1,6 +1,7 @@
 package com.minecraftcitiesnetwork.directions.drive;
 
 import com.minecraftcitiesnetwork.directions.walk.ParticleSpec;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * The {@code driving} section of config.yml, checked.
@@ -12,7 +13,7 @@ import com.minecraftcitiesnetwork.directions.walk.ParticleSpec;
  * @param turnParticle       draws the trail through the next turn
  */
 public record DriveSettings(boolean enabled, int turnWarningSeconds, int trailSeconds, boolean chat,
-                            ParticleSpec trailParticle, ParticleSpec turnParticle) {
+                            @NotNull ParticleSpec trailParticle, @NotNull ParticleSpec turnParticle) {
     public static final DriveSettings DEFAULTS = new DriveSettings(true, 5, 4, true,
             new ParticleSpec("DUST", "#00E5FF", 2.5), new ParticleSpec("DUST", "#FFB000", 3.0));
 }

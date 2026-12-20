@@ -1,6 +1,7 @@
 package com.minecraftcitiesnetwork.directions.drive;
 
 import java.util.Locale;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /** Drives one vehicle along its route, and decides when to stop. Knows nothing of Bukkit. */
@@ -58,18 +59,18 @@ public final class DriveAutopilot {
     private int pushing;
     private @Nullable Point pushedFrom;
 
-    public DriveAutopilot(AutopilotVehicle vehicle, RoadBlocks blocks) {
+    public DriveAutopilot(@NotNull AutopilotVehicle vehicle, @NotNull RoadBlocks blocks) {
         this.vehicle = vehicle;
         this.blocks = blocks;
     }
 
     /** The name of a {@link Refusal} or a {@link Stop} in lang.yml. */
-    public static String key(Enum<?> reason) {
+    public static @NotNull String key(@NotNull Enum<?> reason) {
         return reason.name().toLowerCase(Locale.ROOT).replace('_', '-');
     }
 
     /** Why it cannot drive this route from here, or null when it can. */
-    public static @Nullable Refusal refusal(@Nullable RoadRoute route, double along, Point at) {
+    public static @Nullable Refusal refusal(@Nullable RoadRoute route, double along, @NotNull Point at) {
         if (route == null) {
             return Refusal.NO_ROUTE;
         }
@@ -77,14 +78,14 @@ public final class DriveAutopilot {
         return off ? Refusal.OFF_ROAD : null;
     }
 
-    private static boolean faces(Line line, double along, Point facing) {
+    private static boolean faces(@NotNull Line line, double along, @NotNull Point facing) {
         // The last of the line at its end, past which it has no direction.
         double from = Math.min(along, line.length() - AIM);
         return Math.abs(Angles.between(facing, line.heading(from, from + AIM))) <= MOST_TURN;
     }
 
     /** Takes this route, from where the vehicle is on it. It turns round first if the route goes the other way. */
-    public void follow(RoadRoute route, double from) {
+    public void follow(@NotNull RoadRoute route, double from) {
         this.route = route;
         next = null;
         path = new LanePath(route, from, vehicle, blocks);
@@ -92,7 +93,7 @@ public final class DriveAutopilot {
     }
 
     /** Takes a new route: at once if it goes the way the vehicle faces, and once it stands if it has to turn round. */
-    public void reroute(RoadRoute route, double from, Point facing) {
+    public void reroute(@NotNull RoadRoute route, double from, @NotNull Point facing) {
         if (stop != null) {
             return;
         }
@@ -105,7 +106,7 @@ public final class DriveAutopilot {
     }
 
     /** Brakes to a standstill in its lane. {@link #done()} once it stands. */
-    public void finish(Stop why) {
+    public void finish(@NotNull Stop why) {
         if (stop == null) {
             stop = why;
         }
@@ -122,7 +123,7 @@ public final class DriveAutopilot {
     }
 
     /** The line it drives, near it. */
-    public Line lane() {
+    public @NotNull Line lane() {
         return path.line();
     }
 
@@ -141,7 +142,7 @@ public final class DriveAutopilot {
      *
      * @param clear how far its nose can go before it meets something, or infinity
      */
-    public AutopilotControls tick(Point at, Point facing, double speed, double clear) {
+    public @NotNull AutopilotControls tick(@NotNull Point at, @NotNull Point facing, double speed, double clear) {
         this.speed = speed;
         boolean standing = Math.abs(speed) < STANDING;
         if (standing && next != null && stop == null) {
@@ -201,7 +202,7 @@ public final class DriveAutopilot {
         return Math.toRadians(vehicle.turnRate()) * TURNING_LOCK * distance / (2 * Math.max(1e-6, sine));
     }
 
-    private boolean stuck(Point at, double throttle) {
+    private boolean stuck(@NotNull Point at, double throttle) {
         if (throttle <= 0 || pushedFrom == null || pushedFrom.distanceTo(at.x(), at.z()) > STUCK_DISTANCE) {
             pushedFrom = at;
             pushing = 0;

@@ -5,6 +5,8 @@ import com.minecraftcitiesnetwork.directions.walk.SearchResult;
 import com.minecraftcitiesnetwork.directions.walk.Terrain;
 import com.minecraftcitiesnetwork.directions.walk.WalkRules;
 import com.minecraftcitiesnetwork.directions.walk.WindowSearch;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The window search, led by the coarse graph when the goal is out of reach of the window: the goal
@@ -15,7 +17,7 @@ public final class GuidedSearch {
     private final WindowSearch window;
     private final WalkRules rules;
 
-    public GuidedSearch(WindowSearch window, WalkRules rules) {
+    public GuidedSearch(@NotNull WindowSearch window, @NotNull WalkRules rules) {
         this.window = window;
         this.rules = rules;
     }
@@ -28,7 +30,8 @@ public final class GuidedSearch {
      * @param graph the world's coarse graph, or null when it has none; without nodes the result is
      *              the window search's own
      */
-    public SearchResult search(Terrain terrain, SearchRequest request, CoarseGraph graph, int coarseMaxExpansions,
+    public @NotNull SearchResult search(@NotNull Terrain terrain, @NotNull SearchRequest request,
+            @Nullable CoarseGraph graph, int coarseMaxExpansions,
                                long timeBudgetNanos) {
         if (graph == null || graph.isEmpty()) {
             return window.search(terrain, request.withDeadline(deadline(timeBudgetNanos)));

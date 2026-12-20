@@ -12,6 +12,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.Locale;
 
@@ -19,7 +20,7 @@ public final class DirectionsBrigadierRegistrar {
     private final DirectionsPlugin plugin;
     private final DirectionsCommand command;
 
-    public DirectionsBrigadierRegistrar(DirectionsPlugin plugin, DirectionsCommand command) {
+    public DirectionsBrigadierRegistrar(@NotNull DirectionsPlugin plugin, @NotNull DirectionsCommand command) {
         this.plugin = plugin;
         this.command = command;
     }
@@ -71,12 +72,12 @@ public final class DirectionsBrigadierRegistrar {
         });
     }
 
-    private int sendUsage(CommandContext<CommandSourceStack> context) {
+    private int sendUsage(@NotNull CommandContext<CommandSourceStack> context) {
         command.sendUsage(context.getSource().getSender());
         return Command.SINGLE_SUCCESS;
     }
 
-    private int startRegion(CommandContext<CommandSourceStack> context) {
+    private int startRegion(@NotNull CommandContext<CommandSourceStack> context) {
         CommandSender sender = context.getSource().getSender();
         if (!(sender instanceof Player player)) {
             command.sendOnlyPlayer(sender);
@@ -87,7 +88,7 @@ public final class DirectionsBrigadierRegistrar {
         return Command.SINGLE_SUCCESS;
     }
 
-    private int stop(CommandContext<CommandSourceStack> context) {
+    private int stop(@NotNull CommandContext<CommandSourceStack> context) {
         CommandSender sender = context.getSource().getSender();
         if (!(sender instanceof Player player)) {
             command.sendOnlyPlayer(sender);
@@ -97,22 +98,22 @@ public final class DirectionsBrigadierRegistrar {
         return Command.SINGLE_SUCCESS;
     }
 
-    private int reload(CommandContext<CommandSourceStack> context) {
+    private int reload(@NotNull CommandContext<CommandSourceStack> context) {
         command.reload(context.getSource().getSender());
         return Command.SINGLE_SUCCESS;
     }
 
-    private int walkBuild(CommandContext<CommandSourceStack> context) {
+    private int walkBuild(@NotNull CommandContext<CommandSourceStack> context) {
         command.walkBuild(context.getSource().getSender(), StringArgumentType.getString(context, "world"));
         return Command.SINGLE_SUCCESS;
     }
 
-    private int walkBuildStop(CommandContext<CommandSourceStack> context) {
+    private int walkBuildStop(@NotNull CommandContext<CommandSourceStack> context) {
         command.walkBuildStop(context.getSource().getSender());
         return Command.SINGLE_SUCCESS;
     }
 
-    private int debugWalk(CommandContext<CommandSourceStack> context) {
+    private int debugWalk(@NotNull CommandContext<CommandSourceStack> context) {
         command.debugWalk(context.getSource().getSender());
         return Command.SINGLE_SUCCESS;
     }

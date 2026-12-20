@@ -4,14 +4,12 @@ import com.minecraftcitiesnetwork.directions.model.CostModel;
 import com.minecraftcitiesnetwork.directions.model.Line;
 import com.minecraftcitiesnetwork.directions.model.RouteResult;
 import com.minecraftcitiesnetwork.directions.model.Stop;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TransitGraphWalkingPolicyTest {
     @Test
@@ -36,7 +34,7 @@ class TransitGraphWalkingPolicyTest {
                 Map.of("bus-stop", 0.0),
                 Map.of("train-stop", 0.0)
         );
-        assertTrue(route.pathNodes().isEmpty(), "Bus->train walking should be blocked in shared-mode-only.");
+        Assertions.assertTrue(route.pathNodes().isEmpty(), "Bus->train walking should be blocked in shared-mode-only.");
     }
 
     @Test
@@ -61,6 +59,6 @@ class TransitGraphWalkingPolicyTest {
                 Map.of("bus-stop", 0.0),
                 Map.of("train-stop", 0.0)
         );
-        assertFalse(route.pathNodes().isEmpty(), "Strict policy should allow walking between nearby stops.");
+        Assertions.assertFalse(route.pathNodes().isEmpty(), "Strict policy should allow walking between nearby stops.");
     }
 }

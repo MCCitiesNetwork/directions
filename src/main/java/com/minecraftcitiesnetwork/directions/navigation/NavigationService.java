@@ -49,6 +49,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -63,7 +64,7 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
-public class NavigationService implements Listener {
+public final class NavigationService implements Listener {
     private static final long NAVIGATION_TICK_INTERVAL = 1L;
     private static final int ARROW_TURN_TICKS = 3;
     /** How long a Bedrock player's client slides the arrow to each new position. */
@@ -80,12 +81,13 @@ public class NavigationService implements Listener {
             new Vector3f(), new Quaternionf(), new Vector3f(1, 1, 1), new Quaternionf());
 
     /** Where the arrow points, and the text under it. */
-    private record Guidance(Location arrowTarget, Component label) {
+    private record Guidance(@NotNull Location arrowTarget, @NotNull Component label) {
     }
 
     /** Everything the label shows, so that it is only written when one of them changes. */
-    private record LabelKey(Waypoint target, DriveReadout.@Nullable Kind kind, @Nullable TurnKind turn, int exit,
-                            @Nullable Bearing bearing, String distance, String left, int height, boolean approximate) {
+    private record LabelKey(@NotNull Waypoint target, DriveReadout.@Nullable Kind kind, @Nullable TurnKind turn,
+            int exit,
+                            @Nullable Bearing bearing, @NotNull String distance, @NotNull String left, int height, boolean approximate) {
     }
 
     private final DirectionsPlugin plugin;
@@ -107,9 +109,9 @@ public class NavigationService implements Listener {
     private TrailRenderer driveRenderer;
     private ConfigLoader.LoadedData renderedData;
 
-    public NavigationService(DirectionsPlugin plugin) {
+    public NavigationService(@NotNull DirectionsPlugin plugin) {
         this.plugin = plugin;
-        this.lang = plugin.getLang();
+        this.lang = plugin.lang();
         this.driveLabel = new DriveLabel(lang);
     }
 
@@ -133,16 +135,16 @@ public class NavigationService implements Listener {
         arrowMount.unregister();
     }
 
-    public void startNavigation(Player player, List<Leg> legs) {
+    public void startNavigation(@NotNull Player player, @NotNull List<Leg> legs) {
         startNavigation(player, legs, false);
     }
 
     /** Direct navigation (/gps, /compass, fallbacks): one walking leg to the destination. */
-    public void startGpsNavigation(Player player, Waypoint destination) {
+    public void startGpsNavigation(@NotNull Player player, @NotNull Waypoint destination) {
         startNavigation(player, List.of(Leg.walk(destination)), true);
     }
 
-    private void startNavigation(Player player, List<Leg> legs, boolean gps) {
+    private void startNavigation(@NotNull Player player, @NotNull List<Leg> legs, boolean gps) {
         if (autopilots.containsKey(player.getUniqueId())) {
             sendAutopilot(player, "ended");
         }
@@ -156,7 +158,7 @@ public class NavigationService implements Listener {
         sessions.put(player.getUniqueId(), session);
     }
 
-    public boolean stopNavigation(Player player) {
+    public boolean stopNavigation(@NotNull Player player) {
         Autopilots.Drive drive = autopilots.get(player.getUniqueId());
         if (drive != null) {
             drive.release();
@@ -170,18 +172,18 @@ public class NavigationService implements Listener {
     }
 
     @EventHandler
-    public void onQuit(PlayerQuitEvent event) {
+    public void onQuit(@NotNull PlayerQuitEvent event) {
         stopNavigation(event.getPlayer());
     }
 
     /** Lines for {@code /directions debug walk}. */
-    public List<String> describe() {
+    public @NotNull List<String> describe() {
         return List.of(guideTimes.describe("Guiding", sessions.size()), arrowTimes.describe("Arrow and label", sessions.size()),
                 autopilotTimes.describe("Autopilot", autopilots.size()));
     }
 
     /** Turns autopilot on for a player, or off if it is on or waiting to be. */
-    public void toggleAutopilot(Player player) {
+    public void toggleAutopilot(@NotNull Player player) {
         Session session = sessions.get(player.getUniqueId());
         Autopilots.Drive driving = autopilots.get(player.getUniqueId());
         if (driving != null) {
@@ -196,7 +198,7 @@ public class NavigationService implements Listener {
     }
 
     /** Turns autopilot on for a player, now or once they are on the route. Nothing if it already is. */
-    public void requestAutopilot(Player player) {
+    public void requestAutopilot(@NotNull Player player) {
         Session session = sessions.get(player.getUniqueId());
         if (autopilots.containsKey(player.getUniqueId()) || (session != null && session.autopilotRequest() != null)) {
             return;
@@ -213,11 +215,11 @@ public class NavigationService implements Listener {
     }
 
     /** What stops a player having autopilot that driving on would not change, or null. */
-    private DriveAutopilot.@Nullable Refusal refusal(Player player, @Nullable Session session) {
+    private DriveAutopilot.@Nullable Refusal refusal(@NotNull Player player, @Nullable Session session) {
         if (!player.hasPermission("gps.autopilot")) {
             return DriveAutopilot.Refusal.NO_PERMISSION;
         }
-        if (plugin.getAutopilots() == null) {
+        if (plugin.autopilots() == null) {
             return DriveAutopilot.Refusal.UNAVAILABLE;
         }
         if (session == null) {
@@ -230,12 +232,12 @@ public class NavigationService implements Listener {
         };
     }
 
-    private void tickAutopilotRequest(Session session, Player player, DriveGuide guide) {
+    private void tickAutopilotRequest(@NotNull Session session, @NotNull Player player, @NotNull DriveGuide guide) {
         AutopilotRequest request = session.autopilotRequest();
         if (request == null) {
             return;
         }
-        Autopilots vehicles = plugin.getAutopilots();
+        Autopilots vehicles = plugin.autopilots();
         Input keys = player.getCurrentInput();
         switch (request.next(vehicles.refusal(player, guide),
                 keys.isForward() || keys.isBackward() || keys.isLeft() || keys.isRight())) {
@@ -259,7 +261,7 @@ public class NavigationService implements Listener {
         }
     }
 
-    private void autopilotEnded(Player player, DriveAutopilot.@Nullable Stop why) {
+    private void autopilotEnded(@NotNull Player player, DriveAutopilot.@Nullable Stop why) {
         autopilots.remove(player.getUniqueId());
         if (why == null) {
             return;
@@ -270,28 +272,28 @@ public class NavigationService implements Listener {
     }
 
     /** Whether to offer a player autopilot: they can have it, and it is not on or asked for. */
-    private boolean offersAutopilot(Player player, Session session) {
+    private boolean offersAutopilot(@NotNull Player player, @NotNull Session session) {
         return session.autopilotRequest() == null && !autopilots.containsKey(player.getUniqueId())
-                && refusal(player, session) == null && plugin.getAutopilots().allowed(player);
+                && refusal(player, session) == null && plugin.autopilots().allowed(player);
     }
 
     /** A button in chat that turns autopilot on, and never off, however old it is. */
-    private Component autopilotButton(String key) {
+    private @NotNull Component autopilotButton(@NotNull String key) {
         return Component.space().append(lang.message("driving.autopilot.button." + key)
                 .clickEvent(ClickEvent.runCommand("/gps auto on"))
                 .hoverEvent(HoverEvent.showText(lang.message("driving.autopilot.button.hover"))));
     }
 
-    private Component autopilotMessage(String key) {
+    private @NotNull Component autopilotMessage(@NotNull String key) {
         return lang.message("driving.autopilot." + key, lang.placeholderRaw("prefix", lang.raw("prefix")));
     }
 
-    private void sendAutopilot(Player player, String key) {
+    private void sendAutopilot(@NotNull Player player, @NotNull String key) {
         player.sendMessage(autopilotMessage(key));
     }
 
     /** The destination is reached: the vehicle brakes to a stop by itself. */
-    private void finishAutopilot(UUID player) {
+    private void finishAutopilot(@NotNull UUID player) {
         Autopilots.Drive drive = autopilots.get(player);
         if (drive != null) {
             drive.finish(DriveAutopilot.Stop.ARRIVED);
@@ -348,7 +350,7 @@ public class NavigationService implements Listener {
 
             boolean isConfiguredStop = switch (currentTarget) {
                 case Waypoint.Region regionWaypoint ->
-                        plugin.getLoadedData().stopsById().containsKey(regionWaypoint.id());
+                        plugin.loadedData().stopsById().containsKey(regionWaypoint.id());
                 case Waypoint.Coordinates __ -> false;
             };
             if (ArrivalPolicy.shouldAdvanceAtWaypoint(
@@ -357,9 +359,9 @@ public class NavigationService implements Listener {
                     regionManager,
                     currentTarget,
                     isConfiguredStop,
-                    plugin.getLoadedData().stopArrivalBuffer(),
-                    plugin.getLoadedData().coordinateArrivalRadius(),
-                    plugin.getLoadedData().departureClearanceRadius()
+                    plugin.loadedData().stopArrivalBuffer(),
+                    plugin.loadedData().coordinateArrivalRadius(),
+                    plugin.loadedData().departureClearanceRadius()
             )) {
                 session.advance();
                 currentTarget = session.currentWaypoint();
@@ -392,11 +394,12 @@ public class NavigationService implements Listener {
     }
 
     /** Guides the player the way they are travelling: along a walking route, by road, or straight there. */
-    private Guidance guidance(Session session, Player player, RegionManager regionManager, Waypoint target,
-                              Location targetLoc) {
+    private @NotNull Guidance guidance(@NotNull Session session, @NotNull Player player,
+            @NotNull RegionManager regionManager, @NotNull Waypoint target,
+                              @NotNull Location targetLoc) {
         RoadNetworks.Roads roads = roadsFor(session, player);
         session.setMode(roads == null ? TravelMode.ON_FOOT
-                : TravelMode.of(player.isInsideVehicle(), plugin.getLandVehicles().carries(player)));
+                : TravelMode.of(player.isInsideVehicle(), plugin.landVehicles().carries(player)));
         return switch (session.mode()) {
             case DRIVING -> {
                 DriveGuide guide = updateDriveGuide(session, player, regionManager, target, roads);
@@ -414,17 +417,18 @@ public class NavigationService implements Listener {
         };
     }
 
-    private Guidance byRoad(DriveGuide guide, Session session, Player player, RegionManager regionManager,
-                            Waypoint target, Location targetLoc) {
+    private @NotNull Guidance byRoad(@NotNull DriveGuide guide, @NotNull Session session, @NotNull Player player,
+            @NotNull RegionManager regionManager,
+                            @NotNull Waypoint target, @NotNull Location targetLoc) {
         DriveReadout readout = guide.readout(player, targetLoc,
                 distanceToCurrentLeg(player.getLocation(), regionManager, target, targetLoc));
         if (readout.kind() == DriveReadout.Kind.STRAIGHT) {
             return straight(session, player, regionManager, target, targetLoc);
         }
-        if (plugin.getLoadedData().drive().chat()) {
+        if (plugin.loadedData().drive().chat()) {
             DriveCues.Cue cue = guide.cue(session.cues(), readout);
             if (cue != null) {
-                Component said = driveLabel.chat(cue, lang.waypointLabel("stop", plugin.getLoadedData(), target));
+                Component said = driveLabel.chat(cue, lang.waypointLabel("stop", plugin.loadedData(), target));
                 player.sendMessage(cue instanceof DriveCues.Cue.Route && offersAutopilot(player, session)
                         ? said.append(autopilotButton("start")) : said);
             }
@@ -434,44 +438,47 @@ public class NavigationService implements Listener {
         LabelKey key = new LabelKey(target, readout.kind(), turn == null ? null : turn.kind(), turn == null ? 0 : turn.exit(),
                 readout.bearing(), Distances.text(readout.distance()), Distances.text(readout.left()), height, false);
         return new Guidance(guide.arrowTarget(targetLoc), session.label(key, () ->
-                driveLabel.text(readout, lang.waypointLabel("stop", plugin.getLoadedData(), target))
+                driveLabel.text(readout, lang.waypointLabel("stop", plugin.loadedData(), target))
                         .append(driveLabel.height(height))));
     }
 
     /** The arrow straight at the destination, with how far above or below it is for /gps and /compass. */
-    private Guidance straight(Session session, Player player, RegionManager regionManager, Waypoint target,
-                              Location targetLoc) {
+    private @NotNull Guidance straight(@NotNull Session session, @NotNull Player player,
+            @NotNull RegionManager regionManager, @NotNull Waypoint target,
+                              @NotNull Location targetLoc) {
         int height = session.gps() ? height(session, player, regionManager, target) : 0;
         double remaining = distanceToCurrentLeg(player.getLocation(), regionManager, target, targetLoc);
         return new Guidance(targetLoc, plainLabel(session, target, remaining, false, height));
     }
 
-    private int height(Session session, Player player, RegionManager regionManager, Waypoint target) {
-        Goal goal = session.goal(() -> WalkGoals.forWaypoint(target, regionManager, plugin.getLoadedData()));
+    private int height(@NotNull Session session, @NotNull Player player, @NotNull RegionManager regionManager,
+            @NotNull Waypoint target) {
+        Goal goal = session.goal(() -> WalkGoals.forWaypoint(target, regionManager, plugin.loadedData()));
         return goal == null ? 0 : HeightHint.blocks(goal.bounds(), player.getLocation().getY());
     }
 
     /** The roads to guide this player by when they drive, or null when there is no road guidance for them. */
-    private RoadNetworks.@Nullable Roads roadsFor(Session session, Player player) {
-        LandVehicles<Player> vehicles = plugin.getLandVehicles();
-        if (!session.gps() || !plugin.getLoadedData().drive().enabled() || vehicles == null || !vehicles.available()) {
+    private RoadNetworks.@Nullable Roads roadsFor(@NotNull Session session, @NotNull Player player) {
+        LandVehicles<Player> vehicles = plugin.landVehicles();
+        if (!session.gps() || !plugin.loadedData().drive().enabled() || vehicles == null || !vehicles.available()) {
             return null;
         }
-        return plugin.getRoadNetworks().in(player.getWorld().getName());
+        return plugin.roadNetworks().in(player.getWorld().getName());
     }
 
     /** Keeps a road guide for the world the player is in, ticks it, and draws its trail. */
-    private @Nullable DriveGuide updateDriveGuide(Session session, Player player, RegionManager regionManager,
-                                                  Waypoint target, RoadNetworks.Roads roads) {
+    private @Nullable DriveGuide updateDriveGuide(@NotNull Session session, @NotNull Player player,
+            @NotNull RegionManager regionManager,
+                                                  @NotNull Waypoint target, RoadNetworks.@NotNull Roads roads) {
         DriveGuide guide = session.driveGuide();
         if (guide == null || !guide.world().equals(player.getWorld())) {
-            Goal goal = WalkGoals.forWaypoint(target, regionManager, plugin.getLoadedData());
+            Goal goal = WalkGoals.forWaypoint(target, regionManager, plugin.loadedData());
             if (goal == null) {
                 session.clearGuide();
                 return null;
             }
-            guide = new DriveGuide(plugin.getRoadNetworks(), roads, player.getWorld(), goal,
-                    plugin.getLoadedData().drive(), plugin.getWalkService());
+            guide = new DriveGuide(plugin.roadNetworks(), roads, player.getWorld(), goal,
+                    plugin.loadedData().drive(), plugin.walkService());
             session.setDriveGuide(guide);
         }
         guide.tick(player);
@@ -489,7 +496,8 @@ public class NavigationService implements Listener {
         return guide;
     }
 
-    private static Location targetLocation(Player player, RegionManager regionManager, Waypoint waypoint) {
+    private static @NotNull Location targetLocation(@NotNull Player player, @NotNull RegionManager regionManager,
+            @NotNull Waypoint waypoint) {
         Location playerLoc = player.getLocation();
         return switch (waypoint) {
             case Waypoint.Coordinates coords -> {
@@ -516,15 +524,16 @@ public class NavigationService implements Listener {
     }
 
     /** Keeps a walking guide on WALK legs (and none on RIDE legs), ticks it, and draws its trail. */
-    private @Nullable WalkGuide updateWalkGuide(Session session, Player player, RegionManager regionManager) {
-        WalkSearchService service = plugin.getWalkService();
+    private @Nullable WalkGuide updateWalkGuide(@NotNull Session session, @NotNull Player player,
+            @NotNull RegionManager regionManager) {
+        WalkSearchService service = plugin.walkService();
         Leg leg = session.currentLeg();
         if (service == null || leg == null || leg.kind() != LegKind.WALK) {
             session.clearGuide();
             return null;
         }
         if (session.guide() == null || session.guideLeg() != session.index()) {
-            Goal goal = WalkGoals.forWaypoint(leg.target(), regionManager, plugin.getLoadedData());
+            Goal goal = WalkGoals.forWaypoint(leg.target(), regionManager, plugin.loadedData());
             if (goal == null) {
                 session.clearGuide();
                 return null;
@@ -542,7 +551,7 @@ public class NavigationService implements Listener {
 
     /** Makes the renderers again after a reload. */
     private void refreshRenderers() {
-        ConfigLoader.LoadedData data = plugin.getLoadedData();
+        ConfigLoader.LoadedData data = plugin.loadedData();
         if (renderedData != data) {
             walkRenderer = new TrailRenderer(TrailStyle.walking(data.walk(), plugin.getLogger()), data.walk());
             driveRenderer = new TrailRenderer(TrailStyle.driving(data.drive(), data.walk(), plugin.getLogger()), data.walk());
@@ -566,7 +575,8 @@ public class NavigationService implements Listener {
         }
     }
 
-    private void updateArrow(Player player, Session session, Location target, Component labelText) {
+    private void updateArrow(@NotNull Player player, @NotNull Session session, @NotNull Location target,
+            @NotNull Component labelText) {
         Location playerLoc = player.getLocation();
         Vector toTarget = target.toVector().subtract(playerLoc.toVector());
         if (toTarget.lengthSquared() < 1.0E-8) {
@@ -618,8 +628,9 @@ public class NavigationService implements Listener {
     }
 
     /** Keeps the distance label under the arrow, placed the same way as the arrow's bars. */
-    private void updateLabel(Player player, Session session, Location anchor, Vector pointing, Vector looking,
-                             boolean rides, Component text) {
+    private void updateLabel(@NotNull Player player, @NotNull Session session, @NotNull Location anchor,
+            @NotNull Vector pointing, @NotNull Vector looking,
+                             boolean rides, @NotNull Component text) {
         Location at;
         Transformation placed;
         if (rides) {
@@ -653,7 +664,8 @@ public class NavigationService implements Listener {
      * Moves a part of the arrow to {@code at} and gives it {@code shape}. A riding part is only moved back
      * once it falls behind on the server; a Bedrock player's part goes exactly where it is put.
      */
-    private static void place(Display display, Location at, Transformation shape, boolean rides) {
+    private static void place(@NotNull Display display, @NotNull Location at, @NotNull Transformation shape,
+            boolean rides) {
         if (rides
                 ? display.getLocation().distanceSquared(at) > ARROW_LEASH_DISTANCE * ARROW_LEASH_DISTANCE
                 : !display.getLocation().equals(at)) {
@@ -669,7 +681,7 @@ public class NavigationService implements Listener {
      * Whether a part of the arrow must be rebuilt rather than repaired: it is gone, in another world,
      * far behind, or no longer shown to the owner. Paper forgets showEntity once an entity stops being tracked.
      */
-    private static boolean isStale(Player player, Display display, Location anchor) {
+    private static boolean isStale(@NotNull Player player, @NotNull Display display, @NotNull Location anchor) {
         return !display.isValid()
                 || display.getWorld() != player.getWorld()
                 || display.getLocation().distanceSquared(anchor) > ARROW_REBUILD_DISTANCE * ARROW_REBUILD_DISTANCE
@@ -677,11 +689,12 @@ public class NavigationService implements Listener {
     }
 
     /** The destination and the distance to it, as config.yml lays them out. */
-    private Component plainLabel(Session session, Waypoint waypoint, double remaining, boolean approximate, int height) {
+    private @NotNull Component plainLabel(@NotNull Session session, @NotNull Waypoint waypoint, double remaining,
+            boolean approximate, int height) {
         String blocks = String.valueOf(Math.round(remaining));
         LabelKey key = new LabelKey(waypoint, null, null, 0, null, blocks, "", height, approximate);
         return session.label(key, () -> {
-            var data = plugin.getLoadedData();
+            var data = plugin.loadedData();
             return lang.deserialize(session.gps() ? data.gpsArrowLabelFormat() : data.arrowLabelFormat(),
                     lang.waypointLabel("stop", data, waypoint),
                     Placeholder.unparsed("approx", approximate ? "~" : ""),
@@ -689,10 +702,10 @@ public class NavigationService implements Listener {
         });
     }
 
-    private void sendNextStopNotification(Player player, Waypoint currentTarget) {
+    private void sendNextStopNotification(@NotNull Player player, @NotNull Waypoint currentTarget) {
         Session session = sessions.get(player.getUniqueId());
         boolean isFinalWaypoint = session == null || session.nextWaypoint() == null;
-        var loadedData = plugin.getLoadedData();
+        var loadedData = plugin.loadedData();
         if (isFinalWaypoint) {
             lang.send(player, "navigation.next-destination",
                     lang.placeholderRaw("prefix", lang.raw("prefix")),
@@ -713,21 +726,21 @@ public class NavigationService implements Listener {
     }
 
     private void maybeSendUpcomingStopHint(
-            Player player,
-            Session session,
-            RegionManager regionManager,
-            Waypoint currentTarget,
-            Location currentTargetLoc
+            @NotNull Player player,
+            @NotNull Session session,
+            @NotNull RegionManager regionManager,
+            @NotNull Waypoint currentTarget,
+            @NotNull Location currentTargetLoc
     ) {
         Waypoint next = session.nextWaypoint();
         if (next == null || session.upcomingHintSentForIndex() == session.index()) {
             return;
         }
         double remaining = distanceToCurrentLeg(player.getLocation(), regionManager, currentTarget, currentTargetLoc);
-        if (remaining <= plugin.getLoadedData().nextStopNotifyDistance()) {
+        if (remaining <= plugin.loadedData().nextStopNotifyDistance()) {
             Waypoint current = session.currentWaypoint();
             String lineText = (current == null) ? null : lineTextBetween(current, next);
-            var loadedData = plugin.getLoadedData();
+            var loadedData = plugin.loadedData();
             if (session.nextWaypointAfterNext() == null) {
                 lang.send(player, "navigation.upcoming-destination",
                         lang.placeholderRaw("prefix", lang.raw("prefix")),
@@ -747,10 +760,10 @@ public class NavigationService implements Listener {
     }
 
     private static double distanceToCurrentLeg(
-            Location from,
-            RegionManager regionManager,
-            Waypoint currentTarget,
-            Location currentTargetLoc
+            @NotNull Location from,
+            @NotNull RegionManager regionManager,
+            @NotNull Waypoint currentTarget,
+            @NotNull Location currentTargetLoc
     ) {
         return switch (currentTarget) {
             case Waypoint.Coordinates coords -> ArrivalPolicy.distanceToCoordinate(from, coords);
@@ -764,7 +777,7 @@ public class NavigationService implements Listener {
         };
     }
 
-    private String currentLegLineText(Player player, Waypoint currentTarget) {
+    private @Nullable String currentLegLineText(@NotNull Player player, @NotNull Waypoint currentTarget) {
         Session session = sessions.get(player.getUniqueId());
         if (session == null) {
             return null;
@@ -776,7 +789,7 @@ public class NavigationService implements Listener {
         return lineTextBetween(previous, currentTarget);
     }
 
-    private String lineTextBetween(Waypoint from, Waypoint to) {
+    private @NotNull String lineTextBetween(@NotNull Waypoint from, @NotNull Waypoint to) {
         return switch (from) {
             case Waypoint.Region fromRegion -> switch (to) {
                 case Waypoint.Region toRegion -> lineTextBetweenStops(fromRegion.id(), toRegion.id());
@@ -786,27 +799,27 @@ public class NavigationService implements Listener {
         };
     }
 
-    private String lineTextBetweenStops(String fromStop, String toStop) {
-        Set<String> ids = plugin.getTransitGraph().transitLineNames(fromStop, toStop);
+    private @Nullable String lineTextBetweenStops(@NotNull String fromStop, @NotNull String toStop) {
+        Set<String> ids = plugin.transitGraph().transitLineNames(fromStop, toStop);
         if (ids.isEmpty()) {
             return null;
         }
         return ids.stream()
-                .map(plugin.getLoadedData()::displayLine)
+                .map(plugin.loadedData()::displayLine)
                 .sorted()
                 .collect(Collectors.joining(", "));
     }
 
-    private TagResolver arrivedDestination(Session session) {
+    private @NotNull TagResolver arrivedDestination(@NotNull Session session) {
         Waypoint destination = session.previousWaypoint();
         if (destination == null) {
             return lang.placeholder("destination", "destination");
         }
-        return lang.waypointLabel("destination", plugin.getLoadedData(), destination);
+        return lang.waypointLabel("destination", plugin.loadedData(), destination);
     }
 
     /** Takes the arrow and its label away. The next {@link #updateArrow} draws them again. */
-    private void hideArrow(Session session) {
+    private void hideArrow(@NotNull Session session) {
         for (ItemDisplay display : session.arrowBlocks()) {
             removeArrowPart(session, display);
         }
@@ -821,8 +834,9 @@ public class NavigationService implements Listener {
      * Spawns one part of the arrow, shown only to the navigating player and, when {@code rides},
      * riding them on their screen. {@code style} sets what is particular to the part.
      */
-    private <T extends Display> T spawnPart(Player player, Location at, Class<T> type, Transformation shape,
-                                            boolean rides, Consumer<T> style) {
+    private <T extends Display> @NotNull T spawnPart(@NotNull Player player, @NotNull Location at,
+            @NotNull Class<T> type, @NotNull Transformation shape,
+                                            boolean rides, @NotNull Consumer<T> style) {
         T spawned = player.getWorld().spawn(at, type, display -> {
             display.setTransformation(shape);
             display.setBrightness(new Display.Brightness(15, 15));
@@ -840,7 +854,7 @@ public class NavigationService implements Listener {
         return spawned;
     }
 
-    private void removeArrowPart(Session session, Display display) {
+    private void removeArrowPart(@NotNull Session session, @NotNull Display display) {
         arrowMount.remove(session.playerId(), display);
         display.remove();
     }

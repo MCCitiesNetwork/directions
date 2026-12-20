@@ -1,5 +1,6 @@
 package com.minecraftcitiesnetwork.directions.drive;
 
+import org.jetbrains.annotations.NotNull;
 import java.util.Locale;
 
 /** Distances as a driver reads them. */
@@ -8,7 +9,7 @@ public final class Distances {
     }
 
     /** To the block below 10, to the nearest 10 below 1000, then in kilometres. */
-    public static String text(double blocks) {
+    public static @NotNull String text(double blocks) {
         if (blocks < 9.5) {
             return Math.round(blocks) + "m";
         }

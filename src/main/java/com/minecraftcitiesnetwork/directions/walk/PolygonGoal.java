@@ -1,5 +1,7 @@
 package com.minecraftcitiesnetwork.directions.walk;
 
+import org.jetbrains.annotations.NotNull;
+
 /**
  * A polygonal region: inside the polygon (edges inclusive) between {@code minY} and {@code maxY}
  * inclusive. The estimate is the distance to the polygon's bounding box, which never overestimates.
@@ -9,7 +11,7 @@ public final class PolygonGoal implements Goal {
     private final int[] zs;
     private final BoxGoal bounds;
 
-    public PolygonGoal(int[] xs, int[] zs, int minY, int maxY) {
+    public PolygonGoal(int @NotNull [] xs, int @NotNull [] zs, int minY, int maxY) {
         if (xs.length != zs.length || xs.length < 3) {
             throw new IllegalArgumentException("a polygon needs at least three points");
         }
@@ -39,12 +41,12 @@ public final class PolygonGoal implements Goal {
     }
 
     @Override
-    public boolean mayOverlap(Window window) {
+    public boolean mayOverlap(@NotNull Window window) {
         return bounds.mayOverlap(window);
     }
 
     @Override
-    public Bounds bounds() {
+    public @NotNull Bounds bounds() {
         return bounds.bounds();
     }
 

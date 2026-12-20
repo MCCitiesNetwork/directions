@@ -1,5 +1,6 @@
 package com.minecraftcitiesnetwork.directions.navigation;
 
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
@@ -43,17 +44,17 @@ final class ArrowShape {
      * @param pointing from the player toward the target
      * @param looking  where the player looks
      */
-    static List<Transformation> parts(Vector pointing, Vector looking) {
+    static @NotNull List<Transformation> parts(@NotNull Vector pointing, @NotNull Vector looking) {
         return parts(pointing, centre(looking));
     }
 
     /** The same bars as {@link #parts}, measured from the arrow's own centre instead of the passenger seat. */
-    static List<Transformation> partsAroundCentre(Vector pointing) {
+    static @NotNull List<Transformation> partsAroundCentre(@NotNull Vector pointing) {
         return parts(pointing, new Vector3f());
     }
 
     /** Where the arrow's centre sits, measured from the passenger seat, for a player looking along {@code looking}. */
-    static Vector3f centre(Vector looking) {
+    static @NotNull Vector3f centre(@NotNull Vector looking) {
         return new Vector3f(0, RISE, 0).add(toVector3f(looking.clone().normalize()).mul(DISTANCE));
     }
 
@@ -61,7 +62,7 @@ final class ArrowShape {
      * The distance label under the arrow, measured from the passenger seat, turned to face a player
      * looking along {@code looking}.
      */
-    static Transformation label(Vector pointing, Vector looking) {
+    static @NotNull Transformation label(@NotNull Vector pointing, @NotNull Vector looking) {
         return new Transformation(
                 centre(looking).sub(0, labelDrop(pointing), 0),
                 orientation(looking.clone().multiply(-1)),
@@ -74,7 +75,7 @@ final class ArrowShape {
      * How far below the arrow's centre the label is placed so that it clears the arrow: further down
      * when the arrow tilts and its tail or tip reaches below its centre.
      */
-    static float labelDrop(Vector pointing) {
+    static float labelDrop(@NotNull Vector pointing) {
         float lowest = 0F;
         for (Transformation bar : partsAroundCentre(pointing)) {
             for (int corner = 0; corner < 8; corner++) {
@@ -87,11 +88,11 @@ final class ArrowShape {
     }
 
     /** {@code drawn} if turning it to {@code wanted} would be too small to see, else {@code wanted}. */
-    static Vector settle(@Nullable Vector drawn, Vector wanted) {
+    static @NotNull Vector settle(@Nullable Vector drawn, @NotNull Vector wanted) {
         return drawn != null && drawn.angle(wanted) < UNSEEN_RADIANS ? drawn : wanted.clone();
     }
 
-    private static List<Transformation> parts(Vector pointing, Vector3f centre) {
+    private static @NotNull List<Transformation> parts(@NotNull Vector pointing, @NotNull Vector3f centre) {
         if (pointing.lengthSquared() < 1.0E-8) {
             return List.of();
         }
@@ -112,7 +113,7 @@ final class ArrowShape {
      * <p>The client blends each bar's position in a straight line but its rotation along an arc, so a big
      * turn in one step pulls the bars apart mid-blend. Small steps keep the arrow in one piece.
      */
-    static Vector turnToward(Vector current, Vector desired) {
+    static @NotNull Vector turnToward(@NotNull Vector current, @NotNull Vector desired) {
         Vector from = current.clone().normalize();
         Vector to = desired.clone().normalize();
         double angle = from.angle(to);
@@ -129,14 +130,15 @@ final class ArrowShape {
     }
 
     /** Turns +Z toward {@code pointing}, keeping the arrow's X axis level so the head opens sideways. */
-    static Quaternionf orientation(Vector pointing) {
+    static @NotNull Quaternionf orientation(@NotNull Vector pointing) {
         Vector forward = pointing.clone().normalize();
         float yaw = (float) Math.atan2(forward.getX(), forward.getZ());
         float elevation = (float) Math.asin(Math.max(-1.0, Math.min(1.0, forward.getY())));
         return new Quaternionf().rotationY(yaw).rotateX(-elevation);
     }
 
-    private static Transformation headBranch(Vector3f centre, Quaternionf facing, Vector3f tip, int side) {
+    private static @NotNull Transformation headBranch(@NotNull Vector3f centre, @NotNull Quaternionf facing,
+            @NotNull Vector3f tip, int side) {
         float angle = (float) Math.toRadians(HEAD_ANGLE_DEGREES);
         Quaternionf turn = new Quaternionf().rotationY(side * angle);
         // The branch's far end sits half a thickness past the tip so the two branches close the point.
@@ -145,7 +147,8 @@ final class ArrowShape {
         return bar(centre, facing, middle, turn, HEAD_LENGTH);
     }
 
-    private static Transformation bar(Vector3f centre, Quaternionf facing, Vector3f middle, Quaternionf turn, float length) {
+    private static @NotNull Transformation bar(@NotNull Vector3f centre, @NotNull Quaternionf facing,
+            @NotNull Vector3f middle, @NotNull Quaternionf turn, float length) {
         return new Transformation(
                 facing.transform(new Vector3f(middle)).add(centre),
                 new Quaternionf(facing).mul(turn),
@@ -154,7 +157,7 @@ final class ArrowShape {
         );
     }
 
-    private static Vector3f toVector3f(Vector vector) {
+    private static @NotNull Vector3f toVector3f(@NotNull Vector vector) {
         return new Vector3f((float) vector.getX(), (float) vector.getY(), (float) vector.getZ());
     }
 }

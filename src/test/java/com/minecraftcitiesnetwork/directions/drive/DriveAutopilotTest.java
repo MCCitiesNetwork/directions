@@ -8,15 +8,11 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Drives simulated vehicles: along Reveille's own roads, and into each way a drive can end. */
 class DriveAutopilotTest {
@@ -89,8 +85,8 @@ class DriveAutopilotTest {
             int n = 0;
             for (; n < limit && !pilot.done(); n++) {
                 tick(pilot, car, FREE);
-                assertTrue(car.speed >= 0, "reversed");
-                assertTrue(car.speed <= maxSpeed * share + acceleration, "too fast: " + car.speed);
+                Assertions.assertTrue(car.speed >= 0, "reversed");
+                Assertions.assertTrue(car.speed <= maxSpeed * share + acceleration, "too fast: " + car.speed);
                 Line.Near near = route.line().nearest(car.at.x(), car.at.z(), 0, route.length());
                 along = near.along();
                 double off = near.distance() - route.widthAt(along) / 2;
@@ -101,18 +97,16 @@ class DriveAutopilotTest {
                 if (off > 0) wide++;
                 ticks++;
             }
-            assertTrue(pilot.done(), "never finished a route of " + route.length() + ", at " + along);
-            assertEquals(Stop.ARRIVED, pilot.stop());
-            assertEquals(0, car.speed);
-            assertTrue(car.at.distanceTo(route.lanePoint(route.length()).x(), route.lanePoint(route.length()).z()) <= 4,
+            Assertions.assertTrue(pilot.done(), "never finished a route of " + route.length() + ", at " + along);
+            Assertions.assertEquals(Stop.ARRIVED, pilot.stop());
+            Assertions.assertEquals(0, car.speed);
+            Assertions.assertTrue(car.at.distanceTo(route.lanePoint(route.length()).x(), route.lanePoint(route.length()).z()) <= 4,
                     "stopped " + car.at + " short of " + route.lanePoint(route.length()));
         }
-        System.out.printf("max %.1f acc %.3f share %.1f: furthest over the edge %.2f, over it %.3f%% of ticks%n",
-                maxSpeed, acceleration, share, worst, 100.0 * wide / ticks);
         // At a few hairpins, and where the map has a short link narrower than the roads it joins.
-        assertTrue(worst <= 3, "left the road by " + worst + ": " + where);
+        Assertions.assertTrue(worst <= 3, "left the road by " + worst + ": " + where);
         // Hairpins from one road into another are in this too: about a quarter of it.
-        assertTrue(wide / ticks < 0.006, "over the edge for " + wide / ticks);
+        Assertions.assertTrue(wide / ticks < 0.006, "over the edge for " + wide / ticks);
     }
 
     /** East along a dead end 200 long, and back to 20 from its start. */
@@ -132,15 +126,15 @@ class DriveAutopilotTest {
         double furthest = 0;
         for (int i = 0; i < 6000 && !pilot.done(); i++) {
             tick(pilot, car, FREE);
-            assertTrue(car.speed >= 0, "reversed");
+            Assertions.assertTrue(car.speed >= 0, "reversed");
             furthest = Math.max(furthest, car.at.x() + car.ahead);
-            assertTrue(Math.abs(car.at.z()) < 5, "left the road at " + car.at);
+            Assertions.assertTrue(Math.abs(car.at.z()) < 5, "left the road at " + car.at);
             // In the right-hand lane for the way back soon after the turn.
-            if (car.facing().x() < -0.9 && car.at.x() < 170) assertEquals(-2.5, car.at.z(), 0.5);
+            if (car.facing().x() < -0.9 && car.at.x() < 170) Assertions.assertEquals(-2.5, car.at.z(), 0.5);
         }
-        assertEquals(Stop.ARRIVED, pilot.stop());
-        assertEquals(20, car.at.x(), 4);
-        assertTrue(furthest <= 200, "past the end of the road, to " + furthest);
+        Assertions.assertEquals(Stop.ARRIVED, pilot.stop());
+        Assertions.assertEquals(20, car.at.x(), 4);
+        Assertions.assertTrue(furthest <= 200, "past the end of the road, to " + furthest);
     }
 
     @Test
@@ -154,9 +148,9 @@ class DriveAutopilotTest {
         pilot.follow(route, 0);
         for (int i = 0; i < 6000 && !pilot.done(); i++) {
             tick(pilot, car, FREE);
-            assertTrue(car.at.x() + car.ahead < 185, "hit the wall");
+            Assertions.assertTrue(car.at.x() + car.ahead < 185, "hit the wall");
         }
-        assertEquals(Stop.ARRIVED, pilot.stop());
+        Assertions.assertEquals(Stop.ARRIVED, pilot.stop());
     }
 
     @Test
@@ -169,9 +163,9 @@ class DriveAutopilotTest {
             pilot.follow(route, 50);
             for (int i = 0; i < 6000 && !pilot.done(); i++) {
                 tick(pilot, car, FREE);
-                assertTrue(car.at.x() > 40 && Math.abs(car.at.z() - 2.5) < 8 || car.at.x() > 390, "went off to " + car.at);
+                Assertions.assertTrue(car.at.x() > 40 && Math.abs(car.at.z() - 2.5) < 8 || car.at.x() > 390, "went off to " + car.at);
             }
-            assertEquals(Stop.ARRIVED, pilot.stop());
+            Assertions.assertEquals(Stop.ARRIVED, pilot.stop());
         }
     }
 
@@ -186,7 +180,7 @@ class DriveAutopilotTest {
             DriveAutopilot pilot = new DriveAutopilot(car.figures(0.7), RoadBlocks.UNKNOWN);
             pilot.follow(route, route.length() - 1);
             for (int i = 0; i < 10; i++) tick(pilot, car, FREE);
-            assertEquals(Stop.ARRIVED, pilot.stop());
+            Assertions.assertEquals(Stop.ARRIVED, pilot.stop());
         }
     }
 
@@ -200,7 +194,7 @@ class DriveAutopilotTest {
             tick(pilot, car, FREE);
             car.boxedIn = car.speed == 0 && car.at.x() > 150;
         }
-        assertEquals(Stop.TURN_ROUND, pilot.stop());
+        Assertions.assertEquals(Stop.TURN_ROUND, pilot.stop());
     }
 
     @Test
@@ -214,7 +208,7 @@ class DriveAutopilotTest {
             tick(pilot, car, FREE);
             if (car.at.x() > 380) slowest = Math.min(slowest, car.speed);
         }
-        assertTrue(slowest * 20 > 7, "took a right angle at " + slowest * 20 + " blocks a second");
+        Assertions.assertTrue(slowest * 20 > 7, "took a right angle at " + slowest * 20 + " blocks a second");
     }
 
     @Test
@@ -225,7 +219,7 @@ class DriveAutopilotTest {
         pilot.follow(route, 0);
         while (car.at.x() < 370) {
             tick(pilot, car, FREE);
-            assertEquals(2.5, car.at.z(), 0.3);
+            Assertions.assertEquals(2.5, car.at.z(), 0.3);
         }
     }
 
@@ -236,12 +230,12 @@ class DriveAutopilotTest {
         DriveAutopilot pilot = new DriveAutopilot(car.figures(0.7), RoadBlocks.UNKNOWN);
         pilot.follow(route, 0);
         for (int i = 0; i < 1000 && (i < 10 || car.speed > 0); i++) tick(pilot, car, 200 - car.at.x() - car.ahead);
-        assertEquals(200 - DriveAutopilot.GAP, car.at.x() + car.ahead, 1.5);
+        Assertions.assertEquals(200 - DriveAutopilot.GAP, car.at.x() + car.ahead, 1.5);
         for (int i = 0; i < 100; i++) tick(pilot, car, 200 - car.at.x() - car.ahead);
-        assertNull(pilot.stop());
+        Assertions.assertNull(pilot.stop());
         for (int i = 0; i < 100; i++) tick(pilot, car, FREE);
-        assertTrue(car.speed > 0);
-        assertNull(pilot.stop());
+        Assertions.assertTrue(car.speed > 0);
+        Assertions.assertNull(pilot.stop());
     }
 
     @Test
@@ -254,10 +248,10 @@ class DriveAutopilotTest {
         while (!pilot.done()) {
             tick(pilot, car, 100 - car.at.x() - car.ahead);
             if (car.speed == 0 && car.at.x() > 50) waited++;
-            assertTrue(waited < 300);
+            Assertions.assertTrue(waited < 300);
         }
-        assertEquals(Stop.BLOCKED, pilot.stop());
-        assertEquals(200, waited, 3);
+        Assertions.assertEquals(Stop.BLOCKED, pilot.stop());
+        Assertions.assertEquals(200, waited, 3);
     }
 
     /** Drives the corner road with these blocks on it, and fails if any comes inside the vehicle. */
@@ -277,7 +271,7 @@ class DriveAutopilotTest {
                 for (double side = -1.12; side <= 1.12; side += 0.28) {
                     int x = (int) Math.floor(car.at.x() + facing.x() * a - facing.z() * side);
                     int z = (int) Math.floor(car.at.z() + facing.z() * a + facing.x() * side);
-                    assertTrue(cleared[0] || blocks.height(x, 64, z) == 0, "hit " + x + ", " + z + " from " + car.at);
+                    Assertions.assertTrue(cleared[0] || blocks.height(x, 64, z) == 0, "hit " + x + ", " + z + " from " + car.at);
                 }
             }
         }
@@ -289,15 +283,15 @@ class DriveAutopilotTest {
         LaneFitterTest.Yard yard = new LaneFitterTest.Yard();
         for (int x = 150; x < 170; x++) yard.put(x, 64, 3, 1.5);
         for (int z = 100; z < 110; z++) yard.put(397, 64, z, 1.5);
-        assertEquals(Stop.ARRIVED, driveAmong(yard, Integer.MAX_VALUE).stop());
+        Assertions.assertEquals(Stop.ARRIVED, driveAmong(yard, Integer.MAX_VALUE).stop());
     }
 
     @Test
     void itStopsBeforeAWallRightAcrossAndGoesOnWhenItOpens() {
         LaneFitterTest.Yard yard = new LaneFitterTest.Yard();
         for (int z = -20; z < 20; z++) yard.put(200, 64, z, 1.5);
-        assertEquals(Stop.BLOCKED, driveAmong(yard, Integer.MAX_VALUE).stop());
-        assertEquals(Stop.ARRIVED, driveAmong(yard, 400).stop());
+        Assertions.assertEquals(Stop.BLOCKED, driveAmong(yard, Integer.MAX_VALUE).stop());
+        Assertions.assertEquals(Stop.ARRIVED, driveAmong(yard, 400).stop());
     }
 
     @Test
@@ -306,7 +300,7 @@ class DriveAutopilotTest {
         for (int first = 190; first < 206; first++) {
             LaneFitterTest.Yard yard = new LaneFitterTest.Yard();
             for (int z = -20; z < 20; z++) yard.put(first, 64, z, 1.5).put(first + 25, 64, z, 1.5);
-            assertEquals(Stop.BLOCKED, driveAmong(yard, Integer.MAX_VALUE).stop());
+            Assertions.assertEquals(Stop.BLOCKED, driveAmong(yard, Integer.MAX_VALUE).stop());
         }
     }
 
@@ -321,10 +315,10 @@ class DriveAutopilotTest {
         int ticks = 0;
         while (!pilot.done()) {
             tick(pilot, car, FREE);
-            assertTrue(++ticks < 100);
+            Assertions.assertTrue(++ticks < 100);
         }
-        assertEquals(Stop.STUCK, pilot.stop());
-        assertEquals(60, ticks, 3);
+        Assertions.assertEquals(Stop.STUCK, pilot.stop());
+        Assertions.assertEquals(60, ticks, 3);
     }
 
     @Test
@@ -335,11 +329,11 @@ class DriveAutopilotTest {
         pilot.follow(route, 0);
         for (int i = 0; i < 200; i++) tick(pilot, car, FREE);
         pilot.finish(Stop.LOST);
-        assertFalse(pilot.done());
-        while (!pilot.done()) assertTrue(tick(pilot, car, FREE).throttle() <= 0);
-        assertEquals(0, car.speed);
-        assertEquals(2.5, car.at.z(), 0.3);
-        assertEquals(Stop.LOST, pilot.stop());
+        Assertions.assertFalse(pilot.done());
+        while (!pilot.done()) Assertions.assertTrue(tick(pilot, car, FREE).throttle() <= 0);
+        Assertions.assertEquals(0, car.speed);
+        Assertions.assertEquals(2.5, car.at.z(), 0.3);
+        Assertions.assertEquals(Stop.LOST, pilot.stop());
     }
 
     @Test
@@ -350,27 +344,27 @@ class DriveAutopilotTest {
         pilot.follow(route, 0);
         for (int i = 0; i < 200; i++) tick(pilot, car, FREE);
         pilot.reroute(corner(), car.at.x(), car.facing());
-        assertTrue(tick(pilot, car, FREE).throttle() >= 0);
-        assertNull(pilot.stop());
+        Assertions.assertTrue(tick(pilot, car, FREE).throttle() >= 0);
+        Assertions.assertNull(pilot.stop());
 
         RoadNetwork city = new Roads().node(0, 0, 0).node(1, 400, 0).road(0, 1).build();
         DirectedRoad west = city.directions(city.roads().getFirst()).get(1);
         pilot.reroute(route(city, west, 400 - car.at.x(), west.road(), 0), 0, car.facing());
         while (car.speed > 0) {
-            assertTrue(tick(pilot, car, FREE).throttle() <= 0);
-            assertEquals(2.5, car.at.z(), 0.3);
+            Assertions.assertTrue(tick(pilot, car, FREE).throttle() <= 0);
+            Assertions.assertEquals(2.5, car.at.z(), 0.3);
         }
         for (int i = 0; i < 6000 && !pilot.done(); i++) tick(pilot, car, FREE);
-        assertEquals(Stop.ARRIVED, pilot.stop());
-        assertEquals(0, car.at.x(), 4);
+        Assertions.assertEquals(Stop.ARRIVED, pilot.stop());
+        Assertions.assertEquals(0, car.at.x(), 4);
     }
 
     @Test
     void itStartsOnlyOnTheRoad() {
         RoadRoute route = corner();
         Point lane = route.lanePoint(50);
-        assertNull(DriveAutopilot.refusal(route, 50, lane));
-        assertEquals(Refusal.OFF_ROAD, DriveAutopilot.refusal(route, 50, new Point(50, 64, 9)));
-        assertEquals(Refusal.NO_ROUTE, DriveAutopilot.refusal(null, 0, lane));
+        Assertions.assertNull(DriveAutopilot.refusal(route, 50, lane));
+        Assertions.assertEquals(Refusal.OFF_ROAD, DriveAutopilot.refusal(route, 50, new Point(50, 64, 9)));
+        Assertions.assertEquals(Refusal.NO_ROUTE, DriveAutopilot.refusal(null, 0, lane));
     }
 }

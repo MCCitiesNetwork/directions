@@ -29,6 +29,7 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Vehicle;
 import org.bukkit.util.BoundingBox;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /** Autopilots for the Vehicles plugin. Load it only when that plugin has them: see {@link Autopilots#find()}. */
@@ -41,13 +42,13 @@ final class VehicleAutopilots implements Autopilots {
     private static final double LONGEST = 24;
 
     @Override
-    public boolean allowed(Player player) {
+    public boolean allowed(@NotNull Player player) {
         VehicleRef vehicle = api().drivenBy(player);
         return vehicle != null && vehicle.allowsAutopilot();
     }
 
     @Override
-    public @Nullable Refusal refusal(Player player, DriveGuide guide) {
+    public @Nullable Refusal refusal(@NotNull Player player, @NotNull DriveGuide guide) {
         VehicleRef vehicle = api().drivenBy(player);
         if (vehicle == null) {
             return Refusal.NOT_DRIVING;
@@ -62,7 +63,7 @@ final class VehicleAutopilots implements Autopilots {
     }
 
     @Override
-    public @Nullable Drive start(Player player, DriveGuide guide, Consumer<@Nullable Stop> ended) {
+    public @Nullable Drive start(@NotNull Player player, @NotNull DriveGuide guide, Consumer<@Nullable Stop> ended) {
         VehiclesApi api = api();
         VehicleRef vehicle = api.drivenBy(player);
         if (vehicle == null) {
@@ -72,15 +73,15 @@ final class VehicleAutopilots implements Autopilots {
         return vehicle.engageAutopilot(driver) ? driver : null;
     }
 
-    private static VehiclesApi api() {
+    private static @NotNull VehiclesApi api() {
         return Objects.requireNonNull(Bukkit.getServicesManager().load(VehiclesApi.class), "Vehicles is not enabled");
     }
 
-    private static Point point(Location at) {
+    private static @NotNull Point point(@NotNull Location at) {
         return new Point(at.getX(), at.getY(), at.getZ());
     }
 
-    private static Point facing(VehicleRef vehicle) {
+    private static @NotNull Point facing(@NotNull VehicleRef vehicle) {
         double yaw = Math.toRadians(vehicle.yaw());
         return new Point(-Math.sin(yaw), 0, Math.cos(yaw));
     }
@@ -96,7 +97,8 @@ final class VehicleAutopilots implements Autopilots {
         private int ticks;
         private long nanos;
 
-        Driver(VehiclesApi api, VehicleRef vehicle, DriveGuide guide, Consumer<@Nullable Stop> ended) {
+        Driver(@NotNull VehiclesApi api, @NotNull VehicleRef vehicle, @NotNull DriveGuide guide,
+                Consumer<@Nullable Stop> ended) {
             this.api = api;
             this.vehicle = vehicle;
             this.size = vehicle.size();
@@ -108,7 +110,7 @@ final class VehicleAutopilots implements Autopilots {
         }
 
         @Override
-        public Controls controls() {
+        public @NotNull Controls controls() {
             long began = System.nanoTime();
             if (pilot.done()) {
                 release();
@@ -125,7 +127,7 @@ final class VehicleAutopilots implements Autopilots {
             return new Controls(controls.throttle(), controls.steer());
         }
 
-        private List<Obstacle> look(World world) {
+        private @NotNull List<Obstacle> look(@NotNull World world) {
             Line lane = pilot.lane();
             double to = pilot.along() + size.ahead() + pilot.sight() + LOOK_TICKS;
             BoundingBox box = null;
@@ -151,7 +153,7 @@ final class VehicleAutopilots implements Autopilots {
         }
 
         @Override
-        public void ended(End reason) {
+        public void ended(@NotNull End reason) {
             ended.accept(switch (reason) {
                 case DRIVER_INPUT -> Stop.TAKEN_OVER;
                 case NO_ENGINE -> Stop.NO_ENGINE;
@@ -162,7 +164,7 @@ final class VehicleAutopilots implements Autopilots {
         }
 
         @Override
-        public void follow(DriveGuide guide) {
+        public void follow(@NotNull DriveGuide guide) {
             RoadRoute next = guide.route();
             if (next == route) {
                 return;
@@ -176,7 +178,7 @@ final class VehicleAutopilots implements Autopilots {
         }
 
         @Override
-        public void finish(Stop why) {
+        public void finish(@NotNull Stop why) {
             pilot.finish(why);
         }
 
@@ -194,7 +196,7 @@ final class VehicleAutopilots implements Autopilots {
     }
 
     /** Anyone on foot or any creature, and boats and minecarts. Armour stands are what vehicles are built on. */
-    private static boolean isInTheWay(Entity entity) {
+    private static boolean isInTheWay(@NotNull Entity entity) {
         return (entity instanceof LivingEntity || entity instanceof Vehicle) && !(entity instanceof ArmorStand)
                 && !entity.isInsideVehicle()
                 && !(entity instanceof Player player && player.getGameMode() == GameMode.SPECTATOR);

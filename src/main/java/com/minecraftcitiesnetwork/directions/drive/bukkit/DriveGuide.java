@@ -13,6 +13,7 @@ import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -27,8 +28,9 @@ public final class DriveGuide {
     private final DrivePolicy policy;
 
     /** @param walking finds the street a building opens on to; without it the nearest roads are used */
-    public DriveGuide(RoadNetworks networks, RoadNetworks.Roads roads, World world, Goal goal,
-                      DriveSettings settings, @Nullable WalkSearchService walking) {
+    public DriveGuide(@NotNull RoadNetworks networks, RoadNetworks.@NotNull Roads roads, @NotNull World world,
+            @NotNull Goal goal,
+                      @NotNull DriveSettings settings, @Nullable WalkSearchService walking) {
         this.world = world;
         this.settings = settings;
         this.policy = new DrivePolicy(roads.network(), goal.bounds(), networks::searched);
@@ -39,11 +41,11 @@ public final class DriveGuide {
         }
     }
 
-    public World world() {
+    public @NotNull World world() {
         return world;
     }
 
-    public void tick(Player player) {
+    public void tick(@NotNull Player player) {
         policy.tick(System.currentTimeMillis(), point(player.getLocation()));
     }
 
@@ -57,23 +59,23 @@ public final class DriveGuide {
         return policy.along();
     }
 
-    public DrivePolicy.State state() {
+    public DrivePolicy.@NotNull State state() {
         return policy.state();
     }
 
     /** @param direct the distance to the destination in a straight line */
-    public DriveReadout readout(Player player, Location target, double direct) {
+    public @NotNull DriveReadout readout(@NotNull Player player, @NotNull Location target, double direct) {
         Location at = player.getLocation();
         Vector facing = at.getDirection();
         return DriveReadout.of(policy, settings, point(at), new Point(facing.getX(), 0, facing.getZ()), point(target), direct);
     }
 
-    public Location arrowTarget(Location target) {
+    public @NotNull Location arrowTarget(@NotNull Location target) {
         Point to = DriveReadout.arrow(policy, point(target));
         return new Location(world, to.x(), to.y(), to.z());
     }
 
-    public TrailRenderer.Trail trail() {
+    public TrailRenderer.@NotNull Trail trail() {
         DriveReadout.Trail trail = DriveReadout.trail(policy, settings);
         List<Vector> points = trail.points().stream()
                 .map(p -> new Vector(p.x(), p.y() + TRAIL_HEIGHT, p.z())).toList();
@@ -81,7 +83,7 @@ public final class DriveGuide {
     }
 
     /** What to say in chat this tick, or null. */
-    public DriveCues.@Nullable Cue cue(DriveCues cues, DriveReadout readout) {
+    public DriveCues.@Nullable Cue cue(@NotNull DriveCues cues, @NotNull DriveReadout readout) {
         return cues.next(System.currentTimeMillis(), policy, readout);
     }
 
@@ -89,7 +91,7 @@ public final class DriveGuide {
         return policy.takeNoRouteMessage();
     }
 
-    private static Point point(Location at) {
+    private static @NotNull Point point(@NotNull Location at) {
         return new Point(at.getX(), at.getY(), at.getZ());
     }
 }

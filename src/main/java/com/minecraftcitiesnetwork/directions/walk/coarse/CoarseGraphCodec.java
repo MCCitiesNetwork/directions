@@ -1,5 +1,6 @@
 package com.minecraftcitiesnetwork.directions.walk.coarse;
 
+import org.jetbrains.annotations.NotNull;
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 import java.io.DataInputStream;
@@ -23,13 +24,14 @@ public final class CoarseGraphCodec {
     private static final int VERSION = 2;
     private static final int MAX_EDGES = 0xFFFF;
 
-    public record Loaded(UUID world, CoarseGraph graph, BuildProgress progress) {
+    public record Loaded(@NotNull UUID world, @NotNull CoarseGraph graph, @NotNull BuildProgress progress) {
     }
 
     private CoarseGraphCodec() {
     }
 
-    public static void write(UUID world, CoarseGraph graph, BuildProgress progress, OutputStream out)
+    public static void write(@NotNull UUID world, @NotNull CoarseGraph graph, @NotNull BuildProgress progress,
+            @NotNull OutputStream out)
             throws IOException {
         GZIPOutputStream gzip = new GZIPOutputStream(out);
         DataOutputStream data = new DataOutputStream(new BufferedOutputStream(gzip));
@@ -68,7 +70,7 @@ public final class CoarseGraphCodec {
         gzip.finish();
     }
 
-    private static void writeNode(DataOutputStream data, CoarseNode node) throws IOException {
+    private static void writeNode(@NotNull DataOutputStream data, @NotNull CoarseNode node) throws IOException {
         ComponentId id = node.id();
         data.writeInt(id.chunkX());
         data.writeInt(id.chunkZ());
@@ -91,7 +93,7 @@ public final class CoarseGraphCodec {
         }
     }
 
-    public static Loaded read(InputStream in) throws IOException {
+    public static @NotNull Loaded read(@NotNull InputStream in) throws IOException {
         DataInputStream data = new DataInputStream(new BufferedInputStream(new GZIPInputStream(in)));
         byte[] magic = new byte[MAGIC.length];
         data.readFully(magic);
@@ -122,7 +124,8 @@ public final class CoarseGraphCodec {
         return new Loaded(world, CoarseGraph.of(chunks), progress);
     }
 
-    private static CoarseNode readNode(DataInputStream data, Map<ComponentId, ComponentId> ids) throws IOException {
+    private static @NotNull CoarseNode readNode(@NotNull DataInputStream data,
+            @NotNull Map<ComponentId, ComponentId> ids) throws IOException {
         ComponentId id = readId(data, ids);
         int minY = data.readShort();
         int maxY = data.readShort();
@@ -134,7 +137,8 @@ public final class CoarseGraphCodec {
         return new CoarseNode(id, minY, maxY, edges);
     }
 
-    private static ComponentId readId(DataInputStream data, Map<ComponentId, ComponentId> ids) throws IOException {
+    private static @NotNull ComponentId readId(@NotNull DataInputStream data,
+            @NotNull Map<ComponentId, ComponentId> ids) throws IOException {
         ComponentId id = new ComponentId(data.readInt(), data.readInt(), data.readInt(), data.readInt(), data.readInt());
         ComponentId known = ids.putIfAbsent(id, id);
         return known != null ? known : id;

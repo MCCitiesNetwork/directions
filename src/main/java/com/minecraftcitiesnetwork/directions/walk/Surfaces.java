@@ -1,5 +1,7 @@
 package com.minecraftcitiesnetwork.directions.walk;
 
+import org.jetbrains.annotations.NotNull;
+
 /**
  * A walkable surface packed into one {@code int}: the feet height (low 16 bits, signed), the
  * footing, the free blocks above the feet (capped at {@link #MAX_HEADROOM}), whether a door is in
@@ -16,7 +18,7 @@ public final class Surfaces {
     private Surfaces() {
     }
 
-    public static int pack(int y, Footing footing, int headroom, boolean door, boolean halfSupport) {
+    public static int pack(int y, @NotNull Footing footing, int headroom, boolean door, boolean halfSupport) {
         return (y & 0xFFFF)
                 | (footing.ordinal() << FOOTING_SHIFT)
                 | (Math.min(headroom, MAX_HEADROOM) << HEADROOM_SHIFT)
@@ -28,7 +30,7 @@ public final class Surfaces {
         return (short) (surface & 0xFFFF);
     }
 
-    public static Footing footing(int surface) {
+    public static @NotNull Footing footing(int surface) {
         return FOOTINGS[(surface >>> FOOTING_SHIFT) & 0x3];
     }
 

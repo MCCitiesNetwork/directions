@@ -2,10 +2,8 @@ package com.minecraftcitiesnetwork.directions.walk;
 
 import com.minecraftcitiesnetwork.directions.walk.WalkSimulation.City;
 import com.minecraftcitiesnetwork.directions.walk.WalkSimulation.Report;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Whole walks through {@link GuidePolicy} and {@link WindowSearch}: the trail must keep leading
@@ -41,10 +39,10 @@ class GuideSimulationTest {
                 Report report = walk(OPEN_FIELD, window, coarse);
                 String context = label(coarse) + ", window " + window + ": " + report;
                 if (coarse) {
-                    assertTrue(report.guidedRoutes() > 0, context);
+                    Assertions.assertTrue(report.guidedRoutes() > 0, context);
                 }
-                assertTrue(report.arrived(), context);
-                assertEquals(0, report.reversals(), context);
+                Assertions.assertTrue(report.arrived(), context);
+                Assertions.assertEquals(0, report.reversals(), context);
             }
         }
     }
@@ -56,10 +54,10 @@ class GuideSimulationTest {
                 Report report = walk(GRID_CITY, window, coarse);
                 String context = label(coarse) + ", window " + window + ": " + report;
                 if (coarse) {
-                    assertTrue(report.guidedRoutes() > 0, context);
+                    Assertions.assertTrue(report.guidedRoutes() > 0, context);
                 }
-                assertTrue(report.arrived(), context);
-                assertEquals(0, report.reversals(), context);
+                Assertions.assertTrue(report.arrived(), context);
+                Assertions.assertEquals(0, report.reversals(), context);
             }
         }
     }
@@ -70,11 +68,11 @@ class GuideSimulationTest {
             Report report = walk(STRAIGHT_ROAD, SMALL_WINDOW, coarse);
             String context = label(coarse) + ": " + report;
             if (coarse) {
-                assertTrue(report.guidedRoutes() > 0, context);
+                Assertions.assertTrue(report.guidedRoutes() > 0, context);
             }
-            assertTrue(report.arrived(), context);
-            assertEquals(0, report.reversals(), context);
-            assertEquals(0, report.noRouteResults(), context);
+            Assertions.assertTrue(report.arrived(), context);
+            Assertions.assertEquals(0, report.reversals(), context);
+            Assertions.assertEquals(0, report.noRouteResults(), context);
         }
     }
 
@@ -84,10 +82,10 @@ class GuideSimulationTest {
             Report report = walk(RIVER_WITH_BRIDGE, FULL_WINDOW, coarse);
             String context = label(coarse) + ": " + report;
             if (coarse) {
-                assertTrue(report.guidedRoutes() > 0, context);
+                Assertions.assertTrue(report.guidedRoutes() > 0, context);
             }
-            assertEquals(0, report.reversals(), context);
-            assertEquals(0, report.noRouteResults(), context);
+            Assertions.assertEquals(0, report.reversals(), context);
+            Assertions.assertEquals(0, report.noRouteResults(), context);
         }
     }
 
@@ -97,32 +95,32 @@ class GuideSimulationTest {
         for (boolean coarse : MODES) {
             Report report = walk(DEAD_END_WITH_BRANCH, FULL_WINDOW, coarse);
             String context = label(coarse) + ": " + report;
-            assertEquals(1, report.reversals(), context);
-            assertEquals(0, report.noRouteResults(), context);
-            assertTrue(report.z() >= 200, "should have reached the parallel road: " + context);
+            Assertions.assertEquals(1, report.reversals(), context);
+            Assertions.assertEquals(0, report.noRouteResults(), context);
+            Assertions.assertTrue(report.z() >= 200, "should have reached the parallel road: " + context);
         }
     }
 
     @Test
     void withTheGraphTheRiverWalkerHeadsForTheBridge() {
         Report report = walk(RIVER_WITH_BRIDGE, FULL_WINDOW, true);
-        assertTrue(report.arrived(), report.toString());
-        assertEquals(0, report.reversals(), report.toString());
-        assertTrue(report.guidedRoutes() > 0, report.toString());
+        Assertions.assertTrue(report.arrived(), report.toString());
+        Assertions.assertEquals(0, report.reversals(), report.toString());
+        Assertions.assertTrue(report.guidedRoutes() > 0, report.toString());
         double minZ = report.trail().stream().mapToDouble(p -> p[1]).min().orElseThrow();
-        assertTrue(minZ >= -20, "should not have followed the bank away from the bridge, min z " + minZ + ": " + report);
+        Assertions.assertTrue(minZ >= -20, "should not have followed the bank away from the bridge, min z " + minZ + ": " + report);
     }
 
     @Test
     void withTheGraphTheDeadEndIsNeverEntered() {
         Report report = WalkSimulation.walk(DEAD_END_WITH_BRANCH, FULL_WINDOW, START_X, START_Z, PARALLEL_ROAD,
                 SECONDS, true);
-        assertTrue(report.arrived(), report.toString());
-        assertEquals(0, report.reversals(), report.toString());
-        assertTrue(report.guidedRoutes() > 0, report.toString());
+        Assertions.assertTrue(report.arrived(), report.toString());
+        Assertions.assertEquals(0, report.reversals(), report.toString());
+        Assertions.assertTrue(report.guidedRoutes() > 0, report.toString());
         double maxXOnFirstRoad = report.trail().stream().filter(p -> p[1] < 100).mapToDouble(p -> p[0]).max()
                 .orElseThrow();
-        assertTrue(maxXOnFirstRoad < 50,
+        Assertions.assertTrue(maxXOnFirstRoad < 50,
                 "should not have walked into the dead end, max x " + maxXOnFirstRoad + ": " + report);
     }
 
@@ -138,9 +136,9 @@ class GuideSimulationTest {
             Report report = WalkSimulation.walk(RIVER_WITH_BRIDGE, FULL_WINDOW, startX, START_Z, acrossTheRiver,
                     SECONDS, true);
             String context = "start x " + startX + ": " + report;
-            assertTrue(report.arrived(), context);
-            assertEquals(0, report.reversals(), context);
-            assertTrue(report.guidedRoutes() > 0, context);
+            Assertions.assertTrue(report.arrived(), context);
+            Assertions.assertEquals(0, report.reversals(), context);
+            Assertions.assertTrue(report.guidedRoutes() > 0, context);
         }
     }
 

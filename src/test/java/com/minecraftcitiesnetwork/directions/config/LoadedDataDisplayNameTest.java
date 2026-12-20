@@ -5,13 +5,12 @@ import com.minecraftcitiesnetwork.directions.model.Line;
 import com.minecraftcitiesnetwork.directions.model.Stop;
 import com.minecraftcitiesnetwork.directions.drive.DriveSettings;
 import com.minecraftcitiesnetwork.directions.walk.WalkSettings;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class LoadedDataDisplayNameTest {
     @Test
@@ -34,8 +33,8 @@ class LoadedDataDisplayNameTest {
                 DriveSettings.DEFAULTS
         );
 
-        assertEquals("Churchill Line", data.displayLine("reveille_metro_line_churchill"));
-        assertEquals("Capital Station", data.displayStop("rev-train-capital"));
+        Assertions.assertEquals("Churchill Line", data.displayLine("reveille_metro_line_churchill"));
+        Assertions.assertEquals("Capital Station", data.displayStop("rev-train-capital"));
     }
 
     @Test
@@ -58,7 +57,7 @@ class LoadedDataDisplayNameTest {
                 DriveSettings.DEFAULTS
         );
 
-        assertEquals("Reveille Metro Line Bondi", data.displayLine("reveille_metro_line_bondi"));
-        assertEquals("Rev Train Capital", data.displayStop("rev-train-capital"));
+        Assertions.assertEquals("Reveille Metro Line Bondi", data.displayLine("reveille_metro_line_bondi"));
+        Assertions.assertEquals("Rev Train Capital", data.displayStop("rev-train-capital"));
     }
 }

@@ -1,5 +1,6 @@
 package com.minecraftcitiesnetwork.directions.drive;
 
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -16,14 +17,15 @@ import java.util.stream.Collectors;
  */
 public final class RoadSearch {
     /** A route and its cost, in blocks of driving. */
-    public record Found(RoadRoute route, double cost) {
+    public record Found(@NotNull RoadRoute route, double cost) {
     }
 
     private record Entry(double cost, int road) {
     }
 
     /** The end of a route: its last road, and the road before that (-1 when the route starts on the last road). */
-    private record Best(double cost, DirectedRoad last, int before, @Nullable RoadPosition start, RoadEnd end) {
+    private record Best(double cost, @NotNull DirectedRoad last, int before, @Nullable RoadPosition start,
+            @NotNull RoadEnd end) {
     }
 
     private static final double START_RADIUS = 24;
@@ -45,7 +47,8 @@ public final class RoadSearch {
      *
      * @param heading which way they are moving, or null when they are not; kept to when any road allows it
      */
-    public static List<RoadPosition> starts(RoadNetwork network, Point player, @Nullable Point heading) {
+    public static @NotNull List<RoadPosition> starts(@NotNull RoadNetwork network, @NotNull Point player,
+            @Nullable Point heading) {
         List<RoadPosition> near = network.near(player.x(), player.z(), START_RADIUS).stream()
                 .filter(p -> isLevel(p.point(), player)).toList();
         // On a road, the others nearby are not a way to start: the player would have to leave it to reach them.
@@ -69,12 +72,13 @@ public final class RoadSearch {
     }
 
     /** Whether a player at that height can be on the road there, and not on one above or below it. */
-    static boolean isLevel(Point road, Point player) {
+    static boolean isLevel(@NotNull Point road, @NotNull Point player) {
         return Math.abs(road.y() - player.y()) <= START_HEIGHT;
     }
 
     /** The cheapest route from any start to any end, or null when there is none. */
-    public static @Nullable Found find(RoadNetwork network, List<RoadPosition> starts, List<RoadEnd> ends) {
+    public static @Nullable Found find(@NotNull RoadNetwork network, @NotNull List<RoadPosition> starts,
+            @NotNull List<RoadEnd> ends) {
         int n = network.directed().size();
         double[] cost = new double[n];
         Arrays.fill(cost, Double.POSITIVE_INFINITY);
@@ -135,7 +139,7 @@ public final class RoadSearch {
     }
 
     /** Whether there is any way on but turning back or driving into what closes a road. */
-    private static boolean otherOpen(List<DirectedRoad> ways, DirectedRoad back) {
+    private static boolean otherOpen(@NotNull List<DirectedRoad> ways, @NotNull DirectedRoad back) {
         for (DirectedRoad way : ways) {
             if (way != back && !way.road().closed()) {
                 return true;
@@ -144,23 +148,24 @@ public final class RoadSearch {
         return false;
     }
 
-    private static Best better(@Nullable Best best, Best other) {
+    private static @NotNull Best better(@Nullable Best best, @NotNull Best other) {
         return best == null || other.cost() < best.cost() ? other : best;
     }
 
-    private static double rate(DirectedRoad road) {
+    private static double rate(@NotNull DirectedRoad road) {
         if (road.road().closed()) {
             return CLOSED_RATE;
         }
         return road.road().guessed() ? GUESSED_RATE : 1;
     }
 
-    private static boolean sharp(DirectedRoad from, DirectedRoad to) {
+    private static boolean sharp(@NotNull DirectedRoad from, @NotNull DirectedRoad to) {
         return Math.abs(Angles.between(from.line().heading(from.length() - MEASURE, from.length()),
                 to.line().heading(0, MEASURE))) >= SHARP;
     }
 
-    private static Found found(RoadNetwork network, Best best, int[] parent, RoadPosition[] startOf) {
+    private static @NotNull Found found(@NotNull RoadNetwork network, @NotNull Best best, int @NotNull [] parent,
+            RoadPosition @NotNull [] startOf) {
         List<DirectedRoad> roads = new ArrayList<>(List.of(best.last()));
         RoadPosition start = best.start();
         for (int at = best.before(); at >= 0; at = parent[at]) {

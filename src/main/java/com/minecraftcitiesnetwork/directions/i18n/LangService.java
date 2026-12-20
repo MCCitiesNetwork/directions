@@ -9,20 +9,20 @@ import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.jetbrains.annotations.NotNull;
 
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.util.Locale;
 
-public class LangService {
+public final class LangService {
     private final JavaPlugin plugin;
     private final MiniMessage miniMessage = MiniMessage.miniMessage();
     private YamlConfiguration lang;
 
-    public LangService(JavaPlugin plugin) {
+    public LangService(@NotNull JavaPlugin plugin) {
         this.plugin = plugin;
     }
 
@@ -51,7 +51,7 @@ public class LangService {
         load();
     }
 
-    public String raw(String key) {
+    public @NotNull String raw(@NotNull String key) {
         if (lang == null) {
             load();
         }
@@ -59,39 +59,42 @@ public class LangService {
         return value != null ? value : "<red>Missing lang key: " + key + "</red>";
     }
 
-    public Component message(String key, TagResolver... placeholders) {
+    public @NotNull Component message(@NotNull String key, @NotNull TagResolver... placeholders) {
         return miniMessage.deserialize(raw(key), placeholders);
     }
 
-    public Component deserialize(String template, TagResolver... placeholders) {
+    public @NotNull Component deserialize(@NotNull String template, @NotNull TagResolver... placeholders) {
         return miniMessage.deserialize(template, placeholders);
     }
 
-    public void send(CommandSender sender, String key, TagResolver... placeholders) {
+    public void send(@NotNull CommandSender sender, @NotNull String key, @NotNull TagResolver... placeholders) {
         sender.sendMessage(message(key, placeholders));
     }
 
     /** Placeholder for names.yml display names (MiniMessage allowed). */
-    public TagResolver namedDisplay(String key, String value) {
+    public @NotNull TagResolver namedDisplay(@NotNull String key, @NotNull String value) {
         return placeholderRaw(key, value);
     }
 
-    public TagResolver stopName(String key, ConfigLoader.LoadedData data, String stopId) {
+    public @NotNull TagResolver stopName(@NotNull String key, ConfigLoader.@NotNull LoadedData data,
+            @NotNull String stopId) {
         return namedDisplay(key, data.displayStop(stopId));
     }
 
-    public TagResolver lineNames(String key, String lineText) {
+    public @NotNull TagResolver lineNames(@NotNull String key, @NotNull String lineText) {
         return namedDisplay(key, lineText);
     }
 
-    public TagResolver waypointLabel(String key, ConfigLoader.LoadedData data, Waypoint waypoint) {
+    public @NotNull TagResolver waypointLabel(@NotNull String key, ConfigLoader.@NotNull LoadedData data,
+            @NotNull Waypoint waypoint) {
         return switch (waypoint) {
             case Waypoint.Coordinates coords -> placeholder(key, coords.displayLabel(data));
             case Waypoint.Region region -> regionDestination(key, data, region.id());
         };
     }
 
-    public TagResolver regionDestination(String key, ConfigLoader.LoadedData data, String regionId) {
+    public @NotNull TagResolver regionDestination(@NotNull String key, ConfigLoader.@NotNull LoadedData data,
+            @NotNull String regionId) {
         if (data.hasNamedStopDisplay(regionId)) {
             return namedDisplay(key, data.displayStop(regionId));
         }
@@ -99,16 +102,16 @@ public class LangService {
     }
 
     /** Placeholder with user-supplied text escaped so it cannot inject MiniMessage tags. */
-    public TagResolver placeholder(String key, String value) {
+    public @NotNull TagResolver placeholder(@NotNull String key, @NotNull String value) {
         return Placeholder.parsed(key, escape(value));
     }
 
     /** Placeholder for trusted MiniMessage (e.g. values loaded from lang.yml). */
-    public TagResolver placeholderRaw(String key, String value) {
+    public @NotNull TagResolver placeholderRaw(@NotNull String key, @NotNull String value) {
         return Placeholder.parsed(key, value);
     }
 
-    private static String escape(String value) {
+    private static @NotNull String escape(@NotNull String value) {
         return value
                 .replace("\\", "\\\\")
                 .replace("<", "&lt;")

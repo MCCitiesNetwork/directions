@@ -1,5 +1,6 @@
 package com.minecraftcitiesnetwork.directions.drive;
 
+import org.jetbrains.annotations.NotNull;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
@@ -13,12 +14,12 @@ public final class LandVehicles<P> {
     private final Consumer<String> warn;
     private boolean available = true;
 
-    public LandVehicles(Predicate<P> vehicles, Consumer<String> warn) {
+    public LandVehicles(@NotNull Predicate<P> vehicles, @NotNull Consumer<String> warn) {
         this.vehicles = vehicles;
         this.warn = warn;
     }
 
-    public boolean carries(P player) {
+    public boolean carries(@NotNull P player) {
         if (!available) {
             return false;
         }

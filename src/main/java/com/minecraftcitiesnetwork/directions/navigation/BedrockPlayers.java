@@ -2,6 +2,7 @@ package com.minecraftcitiesnetwork.directions.navigation;
 
 import org.bukkit.Bukkit;
 import org.geysermc.floodgate.api.FloodgateApi;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.UUID;
 import java.util.function.Predicate;
@@ -12,7 +13,7 @@ final class BedrockPlayers {
     }
 
     /** Matches Bedrock players' UUIDs; matches nobody when Floodgate is not installed. */
-    static Predicate<UUID> detect() {
+    static @NotNull Predicate<UUID> detect() {
         if (!Bukkit.getPluginManager().isPluginEnabled("floodgate")) {
             return id -> false;
         }
@@ -21,7 +22,7 @@ final class BedrockPlayers {
 
     /** Only loaded once Floodgate is known to be present, so its classes are never needed without it. */
     private static final class Floodgate {
-        static Predicate<UUID> bedrockPlayers() {
+        static @NotNull Predicate<UUID> bedrockPlayers() {
             FloodgateApi api = FloodgateApi.getInstance();
             return api::isFloodgatePlayer;
         }

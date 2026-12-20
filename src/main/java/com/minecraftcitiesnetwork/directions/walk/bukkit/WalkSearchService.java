@@ -22,6 +22,8 @@ import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.event.HandlerList;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Map;
@@ -57,7 +59,7 @@ public final class WalkSearchService {
     private final GuidedSearch search;
     private volatile boolean running;
 
-    public WalkSearchService(JavaPlugin plugin, WalkSettings settings, CoarseGraphs graphs) {
+    public WalkSearchService(@NotNull JavaPlugin plugin, @NotNull WalkSettings settings, @NotNull CoarseGraphs graphs) {
         this.plugin = plugin;
         this.settings = settings;
         this.graphs = graphs;
@@ -95,11 +97,11 @@ public final class WalkSearchService {
         linkExecutor.shutdownNow();
     }
 
-    public WalkSettings settings() {
+    public @NotNull WalkSettings settings() {
         return settings;
     }
 
-    public WalkStats stats() {
+    public @NotNull WalkStats stats() {
         return stats;
     }
 
@@ -108,7 +110,7 @@ public final class WalkSearchService {
     }
 
     /** Main thread. A fresh view of the captured terrain; do not keep it across ticks. */
-    public Terrain terrain(World world) {
+    public @NotNull Terrain terrain(@NotNull World world) {
         return store.terrain(world.getUID());
     }
 
@@ -118,7 +120,8 @@ public final class WalkSearchService {
      *
      * @param routeEnd the end of the route the player is following, or null when they have none
      */
-    public CompletableFuture<SearchResult> plan(World world, double x, double y, double z, Goal goal, Cell routeEnd) {
+    public @NotNull CompletableFuture<SearchResult> plan(@NotNull World world, double x, double y, double z,
+            @NotNull Goal goal, @Nullable Cell routeEnd) {
         CompletableFuture<SearchResult> result = new CompletableFuture<>();
         if (!running) {
             result.complete(SearchResult.failed(SearchResult.Status.NO_ROUTE, 0, 0));
@@ -158,7 +161,8 @@ public final class WalkSearchService {
      * Main thread. Finds on the pool where to leave the road for a destination, and completes the returned
      * future on the main thread. Never completes exceptionally: without a walk, the nearest roads are used.
      */
-    public CompletableFuture<List<RoadEnd>> roadEnds(World world, RoadEnds roads, Goal goal) {
+    public @NotNull CompletableFuture<List<RoadEnd>> roadEnds(@NotNull World world, @NotNull RoadEnds roads,
+            @NotNull Goal goal) {
         CompletableFuture<List<RoadEnd>> result = new CompletableFuture<>();
         if (!running) {
             result.complete(roads.nearest(goal.bounds()));
@@ -179,7 +183,7 @@ public final class WalkSearchService {
      * Main thread. Brings the graph's nodes for a freshly captured chunk up to date, on the pool.
      * Only a graph that already exists is updated: a world gets one from a build, never from captures.
      */
-    private void captured(UUID world, int chunkX, int chunkZ) {
+    private void captured(@NotNull UUID world, int chunkX, int chunkZ) {
         if (!running || !settings.coarse().enabled()) {
             return;
         }
@@ -198,7 +202,8 @@ public final class WalkSearchService {
     }
 
     /** Link thread. */
-    private void link(CoarseGraph graph, ComponentCache cache, UUID world, int chunkX, int chunkZ) {
+    private void link(@NotNull CoarseGraph graph, @NotNull ComponentCache cache, @NotNull UUID world, int chunkX,
+            int chunkZ) {
         try {
             Terrain terrain = store.terrain(world);
             ChunkEdges.Linked linked;
@@ -219,7 +224,7 @@ public final class WalkSearchService {
         }
     }
 
-    private void toMain(Runnable task) {
+    private void toMain(@NotNull Runnable task) {
         if (plugin.isEnabled()) {
             Bukkit.getScheduler().runTask(plugin, task);
         }

@@ -1,6 +1,7 @@
 package com.minecraftcitiesnetwork.directions.walk.coarse;
 
 import com.minecraftcitiesnetwork.directions.walk.Goal;
+import org.jetbrains.annotations.NotNull;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -15,11 +16,11 @@ public final class CoarseSearch {
     public sealed interface Result permits Found, Failure {}
 
     /** The path runs from the start to a goal component, both inclusive; length is the sum of its edge costs. */
-    public record Found(List<ComponentId> path, double length) implements Result {}
+    public record Found(@NotNull List<ComponentId> path, double length) implements Result {}
 
     public enum Failure implements Result { NO_PATH, BUDGET }
 
-    private record Entry(double f, double h, ComponentId id, double g) {}
+    private record Entry(double f, double h, @NotNull ComponentId id, double g) {}
 
     private static final Comparator<ComponentId> ID_ORDER = Comparator
             .comparingInt(ComponentId::chunkX)
@@ -39,7 +40,8 @@ public final class CoarseSearch {
     private CoarseSearch() {}
 
     /** As {@link #search(CoarseGraph, ComponentId, Set, Goal, int, long)} with no deadline. */
-    public static Result search(CoarseGraph graph, ComponentId start, Set<ComponentId> goals, Goal goal,
+    public static @NotNull Result search(@NotNull CoarseGraph graph, @NotNull ComponentId start,
+            @NotNull Set<ComponentId> goals, @NotNull Goal goal,
             int maxExpansions) {
         return search(graph, start, goals, goal, maxExpansions, Long.MAX_VALUE);
     }
@@ -48,7 +50,8 @@ public final class CoarseSearch {
      * @param deadlineNanos {@link System#nanoTime()} value after which the search gives up with
      *                      BUDGET; read every 256 expansions
      */
-    public static Result search(CoarseGraph graph, ComponentId start, Set<ComponentId> goals, Goal goal,
+    public static @NotNull Result search(@NotNull CoarseGraph graph, @NotNull ComponentId start,
+            @NotNull Set<ComponentId> goals, @NotNull Goal goal,
             int maxExpansions, long deadlineNanos) {
         if (goals.isEmpty() || graph.node(start) == null) {
             return Failure.NO_PATH;
@@ -98,14 +101,15 @@ public final class CoarseSearch {
     }
 
     /** The cost of the edge between two components: the distance between their representative cells. */
-    public static double distance(ComponentId a, ComponentId b) {
+    public static double distance(@NotNull ComponentId a, @NotNull ComponentId b) {
         double dx = a.x() - b.x();
         double dy = a.y() - b.y();
         double dz = a.z() - b.z();
         return Math.sqrt(dx * dx + dy * dy + dz * dz);
     }
 
-    private static List<ComponentId> pathTo(ComponentId end, Map<ComponentId, ComponentId> parents) {
+    private static @NotNull List<ComponentId> pathTo(@NotNull ComponentId end,
+            @NotNull Map<ComponentId, ComponentId> parents) {
         List<ComponentId> path = new ArrayList<>();
         for (ComponentId at = end; at != null; at = parents.get(at)) {
             path.add(at);

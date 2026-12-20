@@ -1,5 +1,6 @@
 package com.minecraftcitiesnetwork.directions.walk.coarse;
 
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -9,25 +10,20 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
 class RegionHeadersTest {
     @TempDir
     Path dir;
 
     @Test
     void parsesRegionCoordinatesFromTheFileName() {
-        assertEquals(new ChunkPos(-3, 7), RegionHeaders.regionOf("r.-3.7.mca"));
+        Assertions.assertEquals(new ChunkPos(-3, 7), RegionHeaders.regionOf("r.-3.7.mca"));
     }
 
     @Test
     void unrelatedFileNamesAreIgnored() {
-        assertNull(RegionHeaders.regionOf("r.1.mca"));
-        assertNull(RegionHeaders.regionOf("level.dat"));
-        assertNull(RegionHeaders.regionOf("r.a.b.mca"));
+        Assertions.assertNull(RegionHeaders.regionOf("r.1.mca"));
+        Assertions.assertNull(RegionHeaders.regionOf("level.dat"));
+        Assertions.assertNull(RegionHeaders.regionOf("r.a.b.mca"));
     }
 
     @Test
@@ -38,7 +34,7 @@ class RegionHeadersTest {
         Path file = dir.resolve("r.-1.2.mca");
         Files.write(file, data.array());
 
-        assertEquals(List.of(new ChunkPos(5 - 32, 64), new ChunkPos(31 - 32, 31 + 64)), RegionHeaders.chunksIn(file));
+        Assertions.assertEquals(List.of(new ChunkPos(5 - 32, 64), new ChunkPos(31 - 32, 31 + 64)), RegionHeaders.chunksIn(file));
     }
 
     @Test
@@ -46,12 +42,12 @@ class RegionHeadersTest {
         Path file = dir.resolve("r.0.0.mca");
         Files.write(file, new byte[100]);
 
-        IOException error = assertThrows(IOException.class, () -> RegionHeaders.chunksIn(file));
-        assertTrue(error.getMessage().contains("r.0.0.mca"));
+        IOException error = Assertions.assertThrows(IOException.class, () -> RegionHeaders.chunksIn(file));
+        Assertions.assertTrue(error.getMessage().contains("r.0.0.mca"));
     }
 
     @Test
     void unrelatedFileNameIsRejected() {
-        assertThrows(IllegalArgumentException.class, () -> RegionHeaders.chunksIn(dir.resolve("level.dat")));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> RegionHeaders.chunksIn(dir.resolve("level.dat")));
     }
 }

@@ -1,5 +1,7 @@
 package com.minecraftcitiesnetwork.directions.walk;
 
+import org.jetbrains.annotations.NotNull;
+
 /** Where a walking leg ends. Implementations are immutable and thread-safe. */
 public interface Goal {
     /** Whether a player whose feet are in this cell has arrived. */
@@ -9,8 +11,8 @@ public interface Goal {
     double estimate(int x, int y, int z);
 
     /** False only when no goal cell can lie inside the window. */
-    boolean mayOverlap(Window window);
+    boolean mayOverlap(@NotNull Window window);
 
     /** A box, bounds inclusive, holding every goal cell. */
-    Bounds bounds();
+    @NotNull Bounds bounds();
 }

@@ -1,5 +1,7 @@
 package com.minecraftcitiesnetwork.directions.walk.coarse;
 
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -20,7 +22,7 @@ public final class BuildRows {
     private final Map<ChunkPos, Integer> order = new HashMap<>();
 
     /** Opens the next region in build order, with the chunks of it still to do. */
-    public void open(int regionX, int regionZ, List<ChunkPos> chunks) {
+    public void open(int regionX, int regionZ, @NotNull List<ChunkPos> chunks) {
         ChunkPos region = new ChunkPos(regionX, regionZ);
         int index = opened.size();
         opened.add(region);
@@ -34,7 +36,7 @@ public final class BuildRows {
      * Records a finished chunk of an opened region. Returns the progress to save when that completed
      * one or more rows (row 31 once the region has no rows left), or null when nothing new is complete.
      */
-    public BuildProgress finish(ChunkPos chunk) {
+    public @Nullable BuildProgress finish(@NotNull ChunkPos chunk) {
         Integer index = order.get(new ChunkPos(Math.floorDiv(chunk.x(), REGION_WIDTH), Math.floorDiv(chunk.z(), REGION_WIDTH)));
         if (index == null) {
             throw new IllegalArgumentException("Chunk " + chunk + " is not in an opened region");
@@ -51,7 +53,7 @@ public final class BuildRows {
         return advanced;
     }
 
-    private static int key(int regionIndex, ChunkPos chunk) {
+    private static int key(int regionIndex, @NotNull ChunkPos chunk) {
         return regionIndex * REGION_WIDTH + Math.floorMod(chunk.z(), REGION_WIDTH);
     }
 }

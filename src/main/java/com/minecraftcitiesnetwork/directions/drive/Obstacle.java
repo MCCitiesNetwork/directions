@@ -1,12 +1,14 @@
 package com.minecraftcitiesnetwork.directions.drive;
 
+import org.jetbrains.annotations.NotNull;
 import java.util.ArrayList;
 import java.util.List;
 
 /** Something round in the way of an autopilot. */
-public record Obstacle(Point at, double radius) {
+public record Obstacle(@NotNull Point at, double radius) {
     /** Another vehicle, as circles as wide as it is from its tail to its nose. */
-    public static List<Obstacle> vehicle(Point at, Point facing, double ahead, double behind, double halfWidth) {
+    public static @NotNull List<Obstacle> vehicle(@NotNull Point at, @NotNull Point facing, double ahead, double behind,
+            double halfWidth) {
         double length = Math.hypot(facing.x(), facing.z());
         double first = Math.min(halfWidth - behind, 0);
         double last = Math.max(ahead - halfWidth, 0);

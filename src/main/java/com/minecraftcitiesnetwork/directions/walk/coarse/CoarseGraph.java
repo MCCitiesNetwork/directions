@@ -1,5 +1,7 @@
 package com.minecraftcitiesnetwork.directions.walk.coarse;
 
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -11,7 +13,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class CoarseGraph {
     /** The smallest box of chunk coordinates, inclusive, that holds every chunk the graph has. */
     public record ChunkBounds(int minX, int minZ, int maxX, int maxZ) {
-        ChunkBounds including(int x, int z) {
+        @NotNull ChunkBounds including(int x, int z) {
             return new ChunkBounds(Math.min(minX, x), Math.min(minZ, z), Math.max(maxX, x), Math.max(maxZ, z));
         }
     }
@@ -21,7 +23,7 @@ public final class CoarseGraph {
     private volatile ChunkBounds bounds;
 
     /** A graph of the given nodes as they are; edges are not made to share their targets' id instances. */
-    public static CoarseGraph of(Map<Long, List<CoarseNode>> source) {
+    public static @NotNull CoarseGraph of(@NotNull Map<Long, List<CoarseNode>> source) {
         CoarseGraph graph = new CoarseGraph();
         source.forEach((key, nodes) -> {
             graph.chunks.put(key, List.copyOf(nodes));
@@ -30,11 +32,11 @@ public final class CoarseGraph {
         return graph;
     }
 
-    public List<CoarseNode> nodesOf(int chunkX, int chunkZ) {
+    public @NotNull List<CoarseNode> nodesOf(int chunkX, int chunkZ) {
         return chunks.getOrDefault(ChunkKeys.key(chunkX, chunkZ), List.of());
     }
 
-    public CoarseNode node(ComponentId id) {
+    public @Nullable CoarseNode node(@NotNull ComponentId id) {
         for (CoarseNode node : nodesOf(id.chunkX(), id.chunkZ())) {
             if (node.id().equals(id)) {
                 return node;
@@ -44,7 +46,7 @@ public final class CoarseGraph {
     }
 
     /** The chunk extent of the graph, or null when it has no chunk. */
-    public ChunkBounds bounds() {
+    public @Nullable ChunkBounds bounds() {
         return bounds;
     }
 
@@ -79,7 +81,7 @@ public final class CoarseGraph {
         return chunks.size();
     }
 
-    public synchronized Map<Long, List<CoarseNode>> snapshot() {
+    public synchronized @NotNull Map<Long, List<CoarseNode>> snapshot() {
         return new HashMap<>(chunks);
     }
 
@@ -88,7 +90,8 @@ public final class CoarseGraph {
      * chunk is rewritten to match; on any other side the old edges of nodes with the same id are kept.
      * Edges to nodes that do not exist are dropped, so edges stay symmetric.
      */
-    public synchronized void replace(int chunkX, int chunkZ, List<CoarseNode> nodes, Set<Side> recomputedSides) {
+    public synchronized void replace(int chunkX, int chunkZ, @NotNull List<CoarseNode> nodes,
+            @NotNull Set<Side> recomputedSides) {
         List<CoarseNode> old = nodesOf(chunkX, chunkZ);
         List<CoarseNode> rebuilt = new ArrayList<>();
         for (CoarseNode node : nodes) {
@@ -155,12 +158,13 @@ public final class CoarseGraph {
      * The id instance of the existing node equal to {@code id}, or null when there is none. Edges
      * hold that instance rather than an equal copy, so an edge costs a reference and no object.
      */
-    private ComponentId canonical(ComponentId id) {
+    private @Nullable ComponentId canonical(@NotNull ComponentId id) {
         CoarseNode node = node(id);
         return node == null ? null : node.id();
     }
 
-    private static boolean hasEdgeBack(List<CoarseNode> nodes, ComponentId target, ComponentId source) {
+    private static boolean hasEdgeBack(@NotNull List<CoarseNode> nodes, @NotNull ComponentId target,
+            @NotNull ComponentId source) {
         for (CoarseNode node : nodes) {
             if (node.id().equals(target)) {
                 return node.edges().contains(source);

@@ -1,5 +1,6 @@
 package com.minecraftcitiesnetwork.directions.walk;
 
+import org.jetbrains.annotations.NotNull;
 import java.util.List;
 
 /**
@@ -18,7 +19,7 @@ public final class Route {
     private final boolean complete;
     private final double endEstimate;
 
-    private Route(int[] xs, int[] ys, int[] zs, boolean complete, double endEstimate) {
+    private Route(int @NotNull [] xs, int @NotNull [] ys, int @NotNull [] zs, boolean complete, double endEstimate) {
         this.xs = xs;
         this.ys = ys;
         this.zs = zs;
@@ -37,7 +38,7 @@ public final class Route {
      * @param complete    whether the route reaches the goal
      * @param endEstimate for a partial route, the goal's estimate from its last cell; 0 when complete
      */
-    public static Route of(List<Cell> cells, boolean complete, double endEstimate) {
+    public static @NotNull Route of(@NotNull List<Cell> cells, boolean complete, double endEstimate) {
         if (cells.isEmpty()) {
             throw new IllegalArgumentException("a route needs at least one cell");
         }
@@ -55,7 +56,7 @@ public final class Route {
     }
 
     /** The same cells as a partial route whose goal is {@code endEstimate} beyond its end. */
-    public Route asPartial(double endEstimate) {
+    public @NotNull Route asPartial(double endEstimate) {
         return new Route(xs, ys, zs, false, endEstimate);
     }
 
@@ -75,11 +76,11 @@ public final class Route {
         return zs[i];
     }
 
-    public Cell cell(int i) {
+    public @NotNull Cell cell(int i) {
         return new Cell(xs[i], ys[i], zs[i]);
     }
 
-    public Cell end() {
+    public @NotNull Cell end() {
         return cell(xs.length - 1);
     }
 
@@ -136,7 +137,7 @@ public final class Route {
      * The first of {@code count} cells from {@code from} that the terrain no longer has a surface at,
      * or −1. Cells in unknown columns are assumed still walkable.
      */
-    public int firstMissing(Terrain terrain, int from, int count) {
+    public int firstMissing(@NotNull Terrain terrain, int from, int count) {
         int end = Math.min(size(), from + count);
         for (int i = Math.max(0, from); i < end; i++) {
             int[] column = terrain.surfaces(xs[i], zs[i]);

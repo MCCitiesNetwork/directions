@@ -4,12 +4,8 @@ import java.io.Reader;
 import java.io.StringReader;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RoadNetworkReaderTest {
     private static final String NODES = "\"nodes\":[[1,0,64,0],[2,100,64,0]]";
@@ -24,29 +20,29 @@ class RoadNetworkReaderTest {
     private static String file(String road) { return "{\"version\":1," + NODES + ",\"roads\":[" + road + "]}"; }
 
     private static void rejects(String json, String reason) {
-        var e = assertThrows(RoadNetworkReader.RoadFileException.class, () -> read(json));
-        assertTrue(e.getMessage().contains(reason), e.getMessage());
+        var e = Assertions.assertThrows(RoadNetworkReader.RoadFileException.class, () -> read(json));
+        Assertions.assertTrue(e.getMessage().contains(reason), e.getMessage());
     }
 
     @Test
     void readsEveryFieldAndIgnoresUnknownOnes() throws Exception {
         Road road = read(file(ROAD)).roads().getFirst();
-        assertEquals(7, road.id());
-        assertTrue(road.oneway() && road.highway() && road.guessed());
-        assertEquals(8, road.width());
-        assertEquals(100, road.line().length(), 1e-9);
+        Assertions.assertEquals(7, road.id());
+        Assertions.assertTrue(road.oneway() && road.highway() && road.guessed());
+        Assertions.assertEquals(8, road.width());
+        Assertions.assertEquals(100, road.line().length(), 1e-9);
     }
 
     @Test
     void aRoadIsOpenUnlessItSaysClosed() throws Exception {
-        assertFalse(read(file(ROAD)).roads().getFirst().closed());
-        assertTrue(read(file(ROAD.replace("\"name\"", "\"closed\":true,\"name\""))).roads().getFirst().closed());
+        Assertions.assertFalse(read(file(ROAD)).roads().getFirst().closed());
+        Assertions.assertTrue(read(file(ROAD.replace("\"name\"", "\"closed\":true,\"name\""))).roads().getFirst().closed());
         rejects(file(ROAD.replace("\"name\"", "\"closed\":1,\"name\"")), "road 7: no closed");
     }
 
     @Test
     void unmeasuredWidthReadsAsSix() throws Exception {
-        assertEquals(6, read(file(ROAD.replace("\"width\":8", "\"width\":0"))).roads().getFirst().width());
+        Assertions.assertEquals(6, read(file(ROAD.replace("\"width\":8", "\"width\":0"))).roads().getFirst().width());
     }
 
     @Test
@@ -75,7 +71,7 @@ class RoadNetworkReaderTest {
     @Test
     void reveilleLoads() throws Exception {
         try (Reader in = Files.newBufferedReader(Path.of("road-network/Reveille.json"))) {
-            assertEquals(1390, RoadNetworkReader.read(in).roads().size());
+            Assertions.assertEquals(1390, RoadNetworkReader.read(in).roads().size());
         }
     }
 }

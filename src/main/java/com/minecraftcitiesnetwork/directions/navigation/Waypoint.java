@@ -53,7 +53,7 @@ public sealed interface Waypoint permits Waypoint.Region, Waypoint.Coordinates {
             return distSq <= radius * radius;
         }
 
-        private static String format(double value) {
+        private static @NotNull String format(double value) {
             if (Math.rint(value) == value) {
                 return String.valueOf((long) value);
             }

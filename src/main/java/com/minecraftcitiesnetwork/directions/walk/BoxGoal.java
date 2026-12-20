@@ -1,5 +1,7 @@
 package com.minecraftcitiesnetwork.directions.walk;
 
+import org.jetbrains.annotations.NotNull;
+
 /** A cuboid of cells, bounds inclusive: a WorldGuard cuboid region. */
 public record BoxGoal(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) implements Goal {
     @Override
@@ -16,12 +18,12 @@ public record BoxGoal(int minX, int minY, int minZ, int maxX, int maxY, int maxZ
     }
 
     @Override
-    public boolean mayOverlap(Window w) {
+    public boolean mayOverlap(@NotNull Window w) {
         return maxX >= w.minX() && minX <= w.maxX() && maxZ >= w.minZ() && minZ <= w.maxZ();
     }
 
     @Override
-    public Bounds bounds() {
+    public @NotNull Bounds bounds() {
         return new Bounds(minX, minY, minZ, maxX, maxY, maxZ);
     }
 

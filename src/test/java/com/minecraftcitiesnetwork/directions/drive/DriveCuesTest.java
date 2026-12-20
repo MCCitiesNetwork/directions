@@ -1,15 +1,11 @@
 package com.minecraftcitiesnetwork.directions.drive;
 
 import com.minecraftcitiesnetwork.directions.walk.Bounds;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DriveCuesTest {
     /** East for 400, right for 30, left for 400: two turns close together. Side roads make both real junctions. */
@@ -43,13 +39,13 @@ class DriveCuesTest {
     @Test
     void saysTheRouteEachTurnAndTheEndOnce() {
         drive();
-        assertEquals(4, said.size(), said.toString());
-        assertTrue(assertInstanceOf(DriveCues.Cue.Route.class, said.get(0)).first());
-        DriveCues.Cue.Coming right = assertInstanceOf(DriveCues.Cue.Coming.class, said.get(1));
-        assertEquals(TurnKind.TURN_RIGHT, right.turn().kind());
-        DriveCues.Cue.Coming left = assertInstanceOf(DriveCues.Cue.Coming.class, said.get(2));
-        assertEquals(TurnKind.TURN_LEFT, left.turn().kind());
-        assertInstanceOf(DriveCues.Cue.Arriving.class, said.get(3));
+        Assertions.assertEquals(4, said.size(), said.toString());
+        Assertions.assertTrue(Assertions.assertInstanceOf(DriveCues.Cue.Route.class, said.get(0)).first());
+        DriveCues.Cue.Coming right = Assertions.assertInstanceOf(DriveCues.Cue.Coming.class, said.get(1));
+        Assertions.assertEquals(TurnKind.TURN_RIGHT, right.turn().kind());
+        DriveCues.Cue.Coming left = Assertions.assertInstanceOf(DriveCues.Cue.Coming.class, said.get(2));
+        Assertions.assertEquals(TurnKind.TURN_LEFT, left.turn().kind());
+        Assertions.assertInstanceOf(DriveCues.Cue.Arriving.class, said.get(3));
     }
 
     @Test
@@ -57,11 +53,11 @@ class DriveCuesTest {
         policy.ends(List.of(new RoadEnd(net.roads().get(2), 295, 10)));
         tick(new Point(370, 65, 0));
         tick(new Point(371, 65, 0));
-        assertEquals(2, said.size(), said.toString());
+        Assertions.assertEquals(2, said.size(), said.toString());
         for (int i = 0; i < 25; i++) {
             tick(new Point(371, 65, -20));                        // beside the road: searches again after a second
         }
-        assertEquals(2, said.size(), said.toString());
+        Assertions.assertEquals(2, said.size(), said.toString());
     }
 
     @Test
@@ -71,12 +67,12 @@ class DriveCuesTest {
         for (int i = 0; i < 400; i++) {
             tick(new Point(50, 65, -18));
         }
-        assertEquals(1, said.size(), said.toString());
+        Assertions.assertEquals(1, said.size(), said.toString());
         // Nor is it further along the same way.
         for (int i = 0; i < 400; i++) {
             tick(new Point(200, 65, -18));
         }
-        assertEquals(1, said.size(), said.toString());
+        Assertions.assertEquals(1, said.size(), said.toString());
     }
 
     @Test
@@ -85,7 +81,7 @@ class DriveCuesTest {
         tick(new Point(50, 65, 0));
         now += 6000;
         tick(new Point(450, 65, 0));                             // a teleport to another road, so a new route
-        assertEquals(2, said.size(), said.toString());
-        assertFalse(assertInstanceOf(DriveCues.Cue.Route.class, said.get(1)).first());
+        Assertions.assertEquals(2, said.size(), said.toString());
+        Assertions.assertFalse(Assertions.assertInstanceOf(DriveCues.Cue.Route.class, said.get(1)).first());
     }
 }

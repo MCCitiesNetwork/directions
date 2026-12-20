@@ -1,5 +1,7 @@
 package com.minecraftcitiesnetwork.directions.walk.coarse;
 
+import org.jetbrains.annotations.NotNull;
+
 /** One of the four edges of a chunk. */
 public enum Side {
     WEST(-1, 0), EAST(1, 0), NORTH(0, -1), SOUTH(0, 1);
@@ -20,7 +22,7 @@ public enum Side {
         return dz;
     }
 
-    public Side opposite() {
+    public @NotNull Side opposite() {
         return switch (this) {
             case WEST -> EAST;
             case EAST -> WEST;

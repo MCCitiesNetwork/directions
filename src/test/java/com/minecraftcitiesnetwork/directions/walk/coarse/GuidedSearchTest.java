@@ -11,16 +11,12 @@ import com.minecraftcitiesnetwork.directions.walk.WalkRules;
 import com.minecraftcitiesnetwork.directions.walk.WalkerProfile;
 import com.minecraftcitiesnetwork.directions.walk.Window;
 import com.minecraftcitiesnetwork.directions.walk.WindowSearch;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class GuidedSearchTest {
     private static final WalkRules RULES = new WalkRules(WalkerProfile.DEFAULT);
@@ -80,9 +76,9 @@ class GuidedSearchTest {
     void goalInsideTheWindowIsReachedDirectly() {
         SearchResult result = GUIDED.search(NEAR_START, request(new BoxGoal(40, 65, 24, 40, 65, 24)), GRAPH,
                 COARSE_MAX_EXPANSIONS, BUDGET);
-        assertEquals(SearchResult.Status.COMPLETE, result.status());
-        assertFalse(result.coarse());
-        assertTrue(result.route().complete());
+        Assertions.assertEquals(SearchResult.Status.COMPLETE, result.status());
+        Assertions.assertFalse(result.coarse());
+        Assertions.assertTrue(result.route().complete());
     }
 
     @Test
@@ -90,15 +86,15 @@ class GuidedSearchTest {
         WindowSearch.Start start = WindowSearch.snap(NEAR_START, START_X + 0.5, 65, START_Z + 0.5, WINDOW);
         CoarsePlanner.Plan plan = CoarsePlanner.plan(GRAPH, NEAR_START, RULES, start, FAR_GOAL, WINDOW,
                 COARSE_MAX_EXPANSIONS);
-        assertNotNull(plan);
+        Assertions.assertNotNull(plan);
 
         SearchResult result = GUIDED.search(NEAR_START, request(FAR_GOAL), GRAPH, COARSE_MAX_EXPANSIONS, BUDGET);
-        assertEquals(SearchResult.Status.PARTIAL, result.status());
-        assertTrue(result.coarse());
-        assertFalse(result.route().complete());
-        assertEquals(plan.remaining(), result.route().endEstimate(), 1e-9);
+        Assertions.assertEquals(SearchResult.Status.PARTIAL, result.status());
+        Assertions.assertTrue(result.coarse());
+        Assertions.assertFalse(result.route().complete());
+        Assertions.assertEquals(plan.remaining(), result.route().endEstimate(), 1e-9);
         var end = result.route().end();
-        assertTrue(plan.goal().contains(end.x(), end.y(), end.z()), end::toString);
+        Assertions.assertTrue(plan.goal().contains(end.x(), end.y(), end.z()), end::toString);
     }
 
     @Test
@@ -106,14 +102,14 @@ class GuidedSearchTest {
         // The graph still says chunk column 3 is open floor; the terrain now has a wall across it.
         Terrain walled = nearStart(world().fill(60, 65, 0, 63, 72, 47, BlockKind.SOLID).terrain());
         WindowSearch.Start start = WindowSearch.snap(walled, START_X + 0.5, 65, START_Z + 0.5, WINDOW);
-        assertNotNull(CoarsePlanner.plan(GRAPH, walled, RULES, start, FAR_GOAL, WINDOW, COARSE_MAX_EXPANSIONS),
+        Assertions.assertNotNull(CoarsePlanner.plan(GRAPH, walled, RULES, start, FAR_GOAL, WINDOW, COARSE_MAX_EXPANSIONS),
                 "the graph should still give a plan beyond the wall");
 
         SearchResult result = GUIDED.search(walled, request(FAR_GOAL), GRAPH, COARSE_MAX_EXPANSIONS, BUDGET);
         SearchResult exitSearch = WINDOW_SEARCH.search(walled, request(FAR_GOAL));
-        assertEquals(SearchResult.Status.PARTIAL, result.status());
-        assertFalse(result.coarse());
-        assertEquals(exitSearch.route().end(), result.route().end());
+        Assertions.assertEquals(SearchResult.Status.PARTIAL, result.status());
+        Assertions.assertFalse(result.coarse());
+        Assertions.assertEquals(exitSearch.route().end(), result.route().end());
     }
 
     @Test
@@ -123,9 +119,9 @@ class GuidedSearchTest {
         SearchRequest stale = new SearchRequest(START_X + 0.5, 65, START_Z + 0.5, FAR_GOAL, WINDOW, null, 1_000_000,
                 Long.MIN_VALUE);
         SearchResult result = GUIDED.search(NEAR_START, stale, GRAPH, COARSE_MAX_EXPANSIONS, 10_000_000_000L);
-        assertEquals(SearchResult.Status.PARTIAL, result.status());
-        assertTrue(result.coarse());
-        assertTrue(result.coarseNanos() > 0, "the coarse search time is reported");
+        Assertions.assertEquals(SearchResult.Status.PARTIAL, result.status());
+        Assertions.assertTrue(result.coarse());
+        Assertions.assertTrue(result.coarseNanos() > 0, "the coarse search time is reported");
     }
 
     @Test
@@ -136,10 +132,10 @@ class GuidedSearchTest {
         Terrain walled = nearStart(world().fill(60, 65, 0, 63, 72, 47, BlockKind.SOLID).terrain());
         SearchResult plain = WINDOW_SEARCH.search(walled, request(behindTheWall));
         SearchResult guided = GUIDED.search(walled, request(behindTheWall), GRAPH, COARSE_MAX_EXPANSIONS, BUDGET);
-        assertEquals(plain.status(), guided.status());
-        assertFalse(guided.coarse());
+        Assertions.assertEquals(plain.status(), guided.status());
+        Assertions.assertFalse(guided.coarse());
         if (plain.found()) {
-            assertEquals(plain.route().end(), guided.route().end());
+            Assertions.assertEquals(plain.route().end(), guided.route().end());
         }
     }
 
@@ -148,9 +144,9 @@ class GuidedSearchTest {
         for (Goal goal : List.of(FAR_GOAL, new BoxGoal(40, 65, 24, 40, 65, 24))) {
             SearchResult alone = WINDOW_SEARCH.search(NEAR_START, request(goal));
             SearchResult guided = GUIDED.search(NEAR_START, request(goal), null, COARSE_MAX_EXPANSIONS, BUDGET);
-            assertEquals(alone.status(), guided.status());
-            assertEquals(alone.route().end(), guided.route().end());
-            assertFalse(guided.coarse());
+            Assertions.assertEquals(alone.status(), guided.status());
+            Assertions.assertEquals(alone.route().end(), guided.route().end());
+            Assertions.assertFalse(guided.coarse());
         }
     }
 }

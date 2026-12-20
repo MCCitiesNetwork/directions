@@ -8,6 +8,7 @@ import com.minecraftcitiesnetwork.directions.walk.coarse.CoarseNode;
 import com.minecraftcitiesnetwork.directions.walk.coarse.CoarsePlanner;
 import com.minecraftcitiesnetwork.directions.walk.coarse.CoarseSearch;
 import com.minecraftcitiesnetwork.directions.walk.coarse.ComponentId;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -27,25 +28,25 @@ import java.util.function.ToDoubleFunction;
  */
 public final class RoadEnds {
     /** A block of a road. */
-    private record Sample(double along, Point at) {
+    private record Sample(double along, @NotNull Point at) {
     }
 
     /** Where a road passes through one chunk. A road that comes back to a chunk has another step there. */
-    private record Step(Track track, int number, int chunkX, int chunkZ, List<Sample> samples) {
+    private record Step(@NotNull Track track, int number, int chunkX, int chunkZ, @NotNull List<Sample> samples) {
         /** Whether a player standing on the road here could be on the node. */
-        boolean mayBe(CoarseNode node) {
+        boolean mayBe(@NotNull CoarseNode node) {
             return samples.stream().anyMatch(s -> s.at().y() + 1 >= node.minY() - 1 && s.at().y() + 1 <= node.maxY() + 1);
         }
 
-        Sample closest(ToDoubleFunction<Point> distance) {
+        @NotNull Sample closest(@NotNull ToDoubleFunction<Point> distance) {
             return samples.stream().min(Comparator.comparingDouble(s -> distance.applyAsDouble(s.at()))).orElseThrow();
         }
     }
 
-    private record Track(Road road, List<Step> steps) {
+    private record Track(@NotNull Road road, @NotNull List<Step> steps) {
     }
 
-    private record Entry(double cost, CoarseNode node, @Nullable ComponentId from, double fromCost) {
+    private record Entry(double cost, @NotNull CoarseNode node, @Nullable ComponentId from, double fromCost) {
     }
 
     private static final double MAX_WALK = 400;
@@ -60,7 +61,7 @@ public final class RoadEnds {
     private final List<Track> tracks = new ArrayList<>();
     private final Map<Long, List<Step>> byChunk = new HashMap<>();
 
-    public RoadEnds(RoadNetwork network) {
+    public RoadEnds(@NotNull RoadNetwork network) {
         for (Road road : network.roads()) {
             Track track = new Track(road, new ArrayList<>());
             for (int i = 0; i <= Math.ceil(road.line().length()); i++) {
@@ -84,14 +85,15 @@ public final class RoadEnds {
      * The roads that are the shortest walk from a destination, best first. Without a graph, or when no road
      * can be walked to, the nearest roads on the map.
      */
-    public List<RoadEnd> find(@Nullable CoarseGraph graph, Goal goal, int maxExpansions, long deadlineNanos) {
+    public @NotNull List<RoadEnd> find(@Nullable CoarseGraph graph, @NotNull Goal goal, int maxExpansions,
+            long deadlineNanos) {
         List<RoadEnd> ends = graph == null ? List.of()
                 : choose(walk(graph, goal, maxExpansions, deadlineNanos));
         return ends.isEmpty() ? nearest(goal.bounds()) : ends;
     }
 
     /** The roads nearest to a destination on the map, best first. */
-    public List<RoadEnd> nearest(Bounds destination) {
+    public @NotNull List<RoadEnd> nearest(@NotNull Bounds destination) {
         List<RoadEnd> ends = new ArrayList<>();
         for (Track track : tracks) {
             RoadEnd best = null;
@@ -108,13 +110,14 @@ public final class RoadEnds {
     }
 
     /** Horizontal distance from a place to the nearest edge of a box of cells. */
-    static double distance(Bounds box, Point p) {
+    static double distance(@NotNull Bounds box, @NotNull Point p) {
         return Math.hypot(Math.max(0, Math.max(box.minX() - p.x(), p.x() - box.maxX() - 1)),
                 Math.max(0, Math.max(box.minZ() - p.z(), p.z() - box.maxZ() - 1)));
     }
 
     /** Walks outward from the destination until it has met the closest roads. */
-    private Collection<RoadEnd> walk(CoarseGraph graph, Goal goal, int maxExpansions, long deadlineNanos) {
+    private @NotNull Collection<RoadEnd> walk(@NotNull CoarseGraph graph, @NotNull Goal goal, int maxExpansions,
+            long deadlineNanos) {
         Map<Integer, RoadEnd> ends = new HashMap<>();
         Map<Integer, List<Set<ComponentId>>> grounds = new HashMap<>();
         Map<ComponentId, Double> best = new HashMap<>();
@@ -164,7 +167,7 @@ public final class RoadEnds {
     }
 
     /** The end for a road met at a step, measured from where the walk came into its chunk. */
-    private static RoadEnd reached(Step step, Entry entry, Goal goal) {
+    private static @NotNull RoadEnd reached(@NotNull Step step, @NotNull Entry entry, @NotNull Goal goal) {
         ComponentId from = entry.from();
         ToDoubleFunction<Point> walk = from == null
                 ? p -> goal.estimate((int) Math.floor(p.x()), (int) Math.floor(p.y()) + 1, (int) Math.floor(p.z()))
@@ -177,7 +180,7 @@ public final class RoadEnds {
      * For each step of a road, the nodes that are the road's own ground. Several nodes of a chunk can be at
      * the road's height; the road is the one that carries on from chunk to chunk along it.
      */
-    private static List<Set<ComponentId>> ground(Track track, CoarseGraph graph) {
+    private static @NotNull List<Set<ComponentId>> ground(@NotNull Track track, @NotNull CoarseGraph graph) {
         List<List<CoarseNode>> candidates = new ArrayList<>();
         for (Step step : track.steps()) {
             candidates.add(graph.nodesOf(step.chunkX(), step.chunkZ()).stream().filter(step::mayBe).toList());
@@ -204,7 +207,7 @@ public final class RoadEnds {
     }
 
     /** For each candidate, how many steps in a row can be walked along the road to reach it, itself included. */
-    private static List<int[]> runs(List<List<CoarseNode>> candidates) {
+    private static @NotNull List<int[]> runs(@NotNull List<List<CoarseNode>> candidates) {
         List<int[]> runs = new ArrayList<>();
         for (int i = 0; i < candidates.size(); i++) {
             List<CoarseNode> nodes = candidates.get(i);
@@ -223,7 +226,7 @@ public final class RoadEnds {
     }
 
     /** Whether two nodes touch, directly or through one between them, as when a road cuts a chunk's corner. */
-    private static boolean linked(CoarseNode a, CoarseNode b) {
+    private static boolean linked(@NotNull CoarseNode a, @NotNull CoarseNode b) {
         if (a.edges().contains(b.id())) {
             return true;
         }
@@ -233,7 +236,7 @@ public final class RoadEnds {
         return a.edges().stream().anyMatch(b.edges()::contains);
     }
 
-    private static List<RoadEnd> choose(Collection<RoadEnd> found) {
+    private static @NotNull List<RoadEnd> choose(@NotNull Collection<RoadEnd> found) {
         // Nobody can stop on a highway, and a closed road has something across it, so each is only used when
         // there is nothing better.
         List<RoadEnd> ordinary = found.stream().filter(end -> !end.road().highway()).toList();

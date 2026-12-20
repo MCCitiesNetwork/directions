@@ -1,5 +1,6 @@
 package com.minecraftcitiesnetwork.directions.drive;
 
+import org.jetbrains.annotations.NotNull;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -7,14 +8,14 @@ import java.util.List;
 /** A line through points, measured horizontally from its start. */
 public final class Line {
     /** The nearest point of a line: how far along it is, and how far away. */
-    public record Near(double along, double distance, Point point) {
+    public record Near(double along, double distance, @NotNull Point point) {
     }
 
     private final List<Point> points;
     private final double[] alongs;
 
     /** @param points at least one */
-    public Line(List<Point> points) {
+    public Line(@NotNull List<Point> points) {
         if (points.isEmpty()) {
             throw new IllegalArgumentException("a line needs a point");
         }
@@ -26,7 +27,7 @@ public final class Line {
         }
     }
 
-    public static Line join(List<Line> lines) {
+    public static @NotNull Line join(@NotNull List<Line> lines) {
         List<Point> joined = new ArrayList<>();
         for (Line line : lines) {
             for (Point point : line.points) {
@@ -38,7 +39,7 @@ public final class Line {
         return new Line(joined);
     }
 
-    public List<Point> points() {
+    public @NotNull List<Point> points() {
         return points;
     }
 
@@ -58,7 +59,7 @@ public final class Line {
     }
 
     /** The point that far along, or the end it is past. */
-    public Point at(double along) {
+    public @NotNull Point at(double along) {
         if (along <= 0) {
             return points.getFirst();
         }
@@ -74,14 +75,14 @@ public final class Line {
     }
 
     /** The direction from one place on the line to another. */
-    public Point heading(double from, double to) {
+    public @NotNull Point heading(double from, double to) {
         Point a = at(from);
         Point b = at(to);
         return new Point(b.x() - a.x(), 0, b.z() - a.z());
     }
 
     /** The nearest point between two places on the line. */
-    public Near nearest(double x, double z, double from, double to) {
+    public @NotNull Near nearest(double x, double z, double from, double to) {
         double low = Math.clamp(from, 0, length());
         double high = Math.clamp(to, low, length());
         Point start = at(low);
@@ -105,7 +106,7 @@ public final class Line {
         return best;
     }
 
-    public Line part(double from, double to) {
+    public @NotNull Line part(double from, double to) {
         List<Point> part = new ArrayList<>();
         part.add(at(from));
         for (int i = 0; i < alongs.length; i++) {
@@ -117,11 +118,11 @@ public final class Line {
         return new Line(part);
     }
 
-    public Line reversed() {
+    public @NotNull Line reversed() {
         return new Line(points.reversed());
     }
 
-    private Point between(int i, double t) {
+    private @NotNull Point between(int i, double t) {
         Point a = points.get(i - 1);
         Point b = points.get(i);
         return new Point(a.x() + (b.x() - a.x()) * t, a.y() + (b.y() - a.y()) * t, a.z() + (b.z() - a.z()) * t);

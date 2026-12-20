@@ -9,6 +9,7 @@ import com.minecraftcitiesnetwork.directions.i18n.LangService;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.Locale;
 
@@ -20,7 +21,7 @@ public final class DriveLabel {
 
     private final LangService lang;
 
-    public DriveLabel(LangService lang) {
+    public DriveLabel(@NotNull LangService lang) {
         this.lang = lang;
     }
 
@@ -28,14 +29,14 @@ public final class DriveLabel {
      * @param readout anything but STRAIGHT, which has the ordinary label
      * @param stop    the destination's name, as {@code <stop>}
      */
-    public Component text(DriveReadout readout, TagResolver stop) {
+    public @NotNull Component text(@NotNull DriveReadout readout, @NotNull TagResolver stop) {
         String layout = readout.kind() == DriveReadout.Kind.ARRIVING ? "label-end" : "label";
         return lang.message(KEYS + layout, Placeholder.component("line", line(readout)), stop,
                 distance("left", readout.left()));
     }
 
     /** How far up or down the destination is, or nothing for 0. */
-    public Component height(int blocks) {
+    public @NotNull Component height(int blocks) {
         if (blocks == 0) {
             return Component.empty();
         }
@@ -44,7 +45,7 @@ public final class DriveLabel {
     }
 
     /** What to say in chat. */
-    public Component chat(DriveCues.Cue cue, TagResolver stop) {
+    public @NotNull Component chat(DriveCues.@NotNull Cue cue, @NotNull TagResolver stop) {
         TagResolver prefix = Placeholder.parsed("prefix", lang.raw("prefix"));
         return switch (cue) {
             case DriveCues.Cue.Route route -> lang.message(CHAT + (route.first() ? "route" : "new-route"), prefix, stop,
@@ -56,7 +57,7 @@ public final class DriveLabel {
         };
     }
 
-    private Component line(DriveReadout readout) {
+    private @NotNull Component line(@NotNull DriveReadout readout) {
         TagResolver distance = distance("distance", readout.distance());
         return switch (readout.kind()) {
             case STRAIGHT -> Component.empty();
@@ -68,16 +69,16 @@ public final class DriveLabel {
         };
     }
 
-    private TagResolver turn(Turn turn) {
+    private @NotNull TagResolver turn(@NotNull Turn turn) {
         return Placeholder.component("turn", lang.message(KEYS + "turn." + turn.kind().key(),
                 Placeholder.unparsed("exit", String.valueOf(turn.exit()))));
     }
 
-    private Component side(Bearing bearing, double distance) {
+    private @NotNull Component side(@NotNull Bearing bearing, double distance) {
         return lang.message(KEYS + "side." + bearing.name().toLowerCase(Locale.ROOT), distance("distance", distance));
     }
 
-    private static TagResolver distance(String name, double blocks) {
+    private static @NotNull TagResolver distance(@NotNull String name, double blocks) {
         return Placeholder.unparsed(name, Distances.text(blocks));
     }
 }

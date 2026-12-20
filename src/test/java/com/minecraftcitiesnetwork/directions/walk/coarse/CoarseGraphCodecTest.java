@@ -1,9 +1,5 @@
 package com.minecraftcitiesnetwork.directions.walk.coarse;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
@@ -14,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.zip.GZIPOutputStream;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 class CoarseGraphCodecTest {
@@ -48,11 +45,11 @@ class CoarseGraphCodecTest {
 
         CoarseGraphCodec.Loaded loaded = CoarseGraphCodec.read(new ByteArrayInputStream(write(world, graph, progress)));
 
-        assertEquals(world, loaded.world());
-        assertEquals(progress, loaded.progress());
-        assertEquals(graph.snapshot(), loaded.graph().snapshot());
-        assertTrue(loaded.graph().contains(9, 9));
-        assertEquals(4, loaded.graph().size());
+        Assertions.assertEquals(world, loaded.world());
+        Assertions.assertEquals(progress, loaded.progress());
+        Assertions.assertEquals(graph.snapshot(), loaded.graph().snapshot());
+        Assertions.assertTrue(loaded.graph().contains(9, 9));
+        Assertions.assertEquals(4, loaded.graph().size());
         CoarseGraphTest.assertInterned(loaded.graph());
     }
 
@@ -63,9 +60,9 @@ class CoarseGraphCodecTest {
 
         CoarseGraphCodec.Loaded loaded = CoarseGraphCodec.read(new ByteArrayInputStream(bytes));
 
-        assertEquals(world, loaded.world());
-        assertEquals(BuildProgress.NONE, loaded.progress());
-        assertEquals(0, loaded.graph().chunkCount());
+        Assertions.assertEquals(world, loaded.world());
+        Assertions.assertEquals(BuildProgress.NONE, loaded.progress());
+        Assertions.assertEquals(0, loaded.graph().chunkCount());
     }
 
     @Test
@@ -73,32 +70,32 @@ class CoarseGraphCodecTest {
         byte[] bytes = write(UUID.randomUUID(), sampleGraph(), new BuildProgress(0, 0, 1, true));
         byte[] half = Arrays.copyOf(bytes, bytes.length / 2);
 
-        assertThrows(IOException.class, () -> CoarseGraphCodec.read(new ByteArrayInputStream(half)));
+        Assertions.assertThrows(IOException.class, () -> CoarseGraphCodec.read(new ByteArrayInputStream(half)));
     }
 
     @Test
     void wrongMagicIsRejected() throws IOException {
         byte[] bytes = header("DCGX", 1);
 
-        IOException e = assertThrows(IOException.class, () -> CoarseGraphCodec.read(new ByteArrayInputStream(bytes)));
-        assertTrue(e.getMessage().contains("magic"));
+        IOException e = Assertions.assertThrows(IOException.class, () -> CoarseGraphCodec.read(new ByteArrayInputStream(bytes)));
+        Assertions.assertTrue(e.getMessage().contains("magic"));
     }
 
     @Test
     void newerVersionIsRejected() throws IOException {
         byte[] bytes = header("DCG1", 3);
 
-        IOException e = assertThrows(IOException.class, () -> CoarseGraphCodec.read(new ByteArrayInputStream(bytes)));
-        assertTrue(e.getMessage().contains("version"));
+        IOException e = Assertions.assertThrows(IOException.class, () -> CoarseGraphCodec.read(new ByteArrayInputStream(bytes)));
+        Assertions.assertTrue(e.getMessage().contains("version"));
     }
 
     @Test
     void versionOneIsRejectedWithARebuildHint() throws IOException {
         byte[] bytes = header("DCG1", 1);
 
-        IOException e = assertThrows(IOException.class, () -> CoarseGraphCodec.read(new ByteArrayInputStream(bytes)));
-        assertTrue(e.getMessage().contains("version"), e.getMessage());
-        assertTrue(e.getMessage().contains("rebuild with /directions walk build"), e.getMessage());
+        IOException e = Assertions.assertThrows(IOException.class, () -> CoarseGraphCodec.read(new ByteArrayInputStream(bytes)));
+        Assertions.assertTrue(e.getMessage().contains("version"), e.getMessage());
+        Assertions.assertTrue(e.getMessage().contains("rebuild with /directions walk build"), e.getMessage());
     }
 
     @Test
@@ -111,7 +108,7 @@ class CoarseGraphCodecTest {
         CoarseGraph graph = CoarseGraph.of(Map.of(ChunkKeys.key(0, 0), List.of(new CoarseNode(hub, 0, 300, edges))));
         CoarseGraphCodec.Loaded loaded = CoarseGraphCodec.read(new ByteArrayInputStream(
                 write(UUID.randomUUID(), graph, BuildProgress.NONE)));
-        assertEquals(300, loaded.graph().node(hub).edges().size());
+        Assertions.assertEquals(300, loaded.graph().node(hub).edges().size());
     }
 
     @Test
@@ -122,7 +119,7 @@ class CoarseGraphCodecTest {
         }
         CoarseGraph graph = CoarseGraph.of(Map.of(ChunkKeys.key(0, 0),
                 List.of(new CoarseNode(id(0, 0, 8, 64, 8), 64, 64, edges))));
-        assertThrows(IllegalStateException.class, () -> write(UUID.randomUUID(), graph, BuildProgress.NONE));
+        Assertions.assertThrows(IllegalStateException.class, () -> write(UUID.randomUUID(), graph, BuildProgress.NONE));
     }
 
     private static byte[] header(String magic, int version) throws IOException {

@@ -4,6 +4,8 @@ import com.minecraftcitiesnetwork.directions.walk.Cell;
 import com.minecraftcitiesnetwork.directions.walk.Surfaces;
 import com.minecraftcitiesnetwork.directions.walk.Terrain;
 import com.minecraftcitiesnetwork.directions.walk.WalkRules;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -27,7 +29,8 @@ public final class ChunkComponents {
     }
 
     /** Components in ascending order of representative key; throws if a column of the chunk is unknown. */
-    public static List<Component> of(Terrain terrain, int chunkX, int chunkZ, WalkRules rules) {
+    public static @NotNull List<Component> of(@NotNull Terrain terrain, int chunkX, int chunkZ,
+            @NotNull WalkRules rules) {
         Map<Long, List<Long>> moves = moves(terrain, chunkX, chunkZ, rules);
         List<Component> components = new ArrayList<>();
         Set<Long> seen = new HashSet<>();
@@ -46,8 +49,9 @@ public final class ChunkComponents {
     }
 
     /** The component holding the given cell, or null when it is not a surface cell of that chunk. */
-    public static ComponentId componentOf(Terrain terrain, int chunkX, int chunkZ, int x, int y, int z,
-                                          WalkRules rules) {
+    public static @Nullable ComponentId componentOf(@NotNull Terrain terrain, int chunkX, int chunkZ, int x, int y,
+            int z,
+                                          @NotNull WalkRules rules) {
         Map<Long, List<Long>> moves = moves(terrain, chunkX, chunkZ, rules);
         long key = Cell.key(x, y, z);
         if (!moves.containsKey(key)) {
@@ -57,7 +61,8 @@ public final class ChunkComponents {
     }
 
     /** Every cell key of the component; empty when the id is not a surface cell of its chunk. */
-    public static Set<Long> cellsOf(Terrain terrain, ComponentId id, WalkRules rules) {
+    public static @NotNull Set<Long> cellsOf(@NotNull Terrain terrain, @NotNull ComponentId id,
+            @NotNull WalkRules rules) {
         Map<Long, List<Long>> moves = moves(terrain, id.chunkX(), id.chunkZ(), rules);
         long start = Cell.key(id.x(), id.y(), id.z());
         Set<Long> keys = new HashSet<>();
@@ -73,7 +78,8 @@ public final class ChunkComponents {
      * Every surface cell of the chunk with the cells it is connected to by a legal move inside the
      * chunk, in either direction: each move is recorded both ways.
      */
-    private static Map<Long, List<Long>> moves(Terrain terrain, int chunkX, int chunkZ, WalkRules rules) {
+    private static @NotNull Map<Long, List<Long>> moves(@NotNull Terrain terrain, int chunkX, int chunkZ,
+            @NotNull WalkRules rules) {
         Map<Long, Integer> surfaces = surfacesOf(terrain, chunkX, chunkZ);
         Map<Long, List<Long>> moves = new HashMap<>();
         for (long key : surfaces.keySet()) {
@@ -97,7 +103,7 @@ public final class ChunkComponents {
         return moves;
     }
 
-    private static Map<Long, Integer> surfacesOf(Terrain terrain, int chunkX, int chunkZ) {
+    private static @NotNull Map<Long, Integer> surfacesOf(@NotNull Terrain terrain, int chunkX, int chunkZ) {
         Map<Long, Integer> surfaces = new HashMap<>();
         for (int x = chunkX * 16; x < chunkX * 16 + 16; x++) {
             for (int z = chunkZ * 16; z < chunkZ * 16 + 16; z++) {
@@ -115,7 +121,7 @@ public final class ChunkComponents {
         return surfaces;
     }
 
-    private static List<Cell> flood(Map<Long, List<Long>> moves, long startKey) {
+    private static @NotNull List<Cell> flood(@NotNull Map<Long, List<Long>> moves, long startKey) {
         List<Cell> found = new ArrayList<>();
         Set<Long> visited = new HashSet<>();
         ArrayDeque<Long> queue = new ArrayDeque<>();
@@ -133,7 +139,7 @@ public final class ChunkComponents {
         return found;
     }
 
-    private static Component describe(int chunkX, int chunkZ, List<Cell> cells) {
+    private static @NotNull Component describe(int chunkX, int chunkZ, @NotNull List<Cell> cells) {
         int centreX = chunkX * 16 + 8;
         int centreZ = chunkZ * 16 + 8;
         Cell best = null;

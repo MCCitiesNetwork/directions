@@ -2,6 +2,8 @@ package com.minecraftcitiesnetwork.directions.config;
 
 import com.minecraftcitiesnetwork.directions.walk.ParticleSpec;
 import com.minecraftcitiesnetwork.directions.walk.WalkSettings;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Locale;
 import java.util.function.Consumer;
@@ -13,7 +15,8 @@ public final class WalkSettingsParser {
     private WalkSettingsParser() {
     }
 
-    public static WalkSettings parse(ConfigLoader.WalkingPathsSection s, Consumer<String> warn) {
+    public static @NotNull WalkSettings parse(ConfigLoader.@NotNull WalkingPathsSection s,
+            @NotNull Consumer<String> warn) {
         WalkSettings d = WalkSettings.DEFAULTS;
         ConfigLoader.ParticlesSection particles = s.particles == null ? new ConfigLoader.ParticlesSection() : s.particles;
         return new WalkSettings(
@@ -41,7 +44,8 @@ public final class WalkSettingsParser {
                 coarse(s.coarse == null ? new ConfigLoader.CoarseSection() : s.coarse, warn));
     }
 
-    private static WalkSettings.CoarseSettings coarse(ConfigLoader.CoarseSection c, Consumer<String> warn) {
+    private static WalkSettings.@NotNull CoarseSettings coarse(ConfigLoader.@NotNull CoarseSection c,
+            @NotNull Consumer<String> warn) {
         WalkSettings.CoarseSettings d = WalkSettings.CoarseSettings.DEFAULTS;
         return new WalkSettings.CoarseSettings(
                 c.enabled,
@@ -49,7 +53,8 @@ public final class WalkSettingsParser {
                 intIn(warn, "coarse.max-expansions", c.maxExpansions, 1_000, 1_000_000, d.maxExpansions()));
     }
 
-    private static int intIn(Consumer<String> warn, String key, int value, int min, int max, int fallback) {
+    private static int intIn(@NotNull Consumer<String> warn, @NotNull String key, int value, int min, int max,
+            int fallback) {
         if (value < min || value > max) {
             warn.accept(String.format(Locale.ROOT, "%s%s must be between %d and %d; using %d", PREFIX, key, min, max, fallback));
             return fallback;
@@ -57,7 +62,8 @@ public final class WalkSettingsParser {
         return value;
     }
 
-    private static long longIn(Consumer<String> warn, String key, long value, long min, long max, long fallback) {
+    private static long longIn(@NotNull Consumer<String> warn, @NotNull String key, long value, long min, long max,
+            long fallback) {
         if (value < min || value > max) {
             warn.accept(String.format(Locale.ROOT, "%s%s must be between %d and %d; using %d", PREFIX, key, min, max, fallback));
             return fallback;
@@ -65,7 +71,8 @@ public final class WalkSettingsParser {
         return value;
     }
 
-    private static double doubleIn(Consumer<String> warn, String key, double value, double min, double max, double fallback) {
+    private static double doubleIn(@NotNull Consumer<String> warn, @NotNull String key, double value, double min,
+            double max, double fallback) {
         if (!(value >= min && value <= max)) {
             warn.accept(String.format(Locale.ROOT, "%s%s must be between %s and %s; using %s", PREFIX, key, min, max, fallback));
             return fallback;
@@ -73,7 +80,8 @@ public final class WalkSettingsParser {
         return value;
     }
 
-    static ParticleSpec particle(ConfigLoader.ParticleSection section, ParticleSpec fallback) {
+    static @NotNull ParticleSpec particle(ConfigLoader.@Nullable ParticleSection section,
+            @NotNull ParticleSpec fallback) {
         if (section == null || section.type == null || section.type.isBlank()) {
             return fallback;
         }

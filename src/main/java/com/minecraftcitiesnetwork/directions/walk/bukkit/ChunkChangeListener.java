@@ -20,6 +20,7 @@ import org.bukkit.event.entity.EntityChangeBlockEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.world.ChunkUnloadEvent;
 import org.bukkit.event.world.StructureGrowEvent;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 
@@ -27,67 +28,67 @@ import java.util.List;
 final class ChunkChangeListener implements Listener {
     private final ChunkColumnCache cache;
 
-    ChunkChangeListener(ChunkColumnCache cache) {
+    ChunkChangeListener(@NotNull ChunkColumnCache cache) {
         this.cache = cache;
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onPlace(BlockPlaceEvent event) {
+    public void onPlace(@NotNull BlockPlaceEvent event) {
         mark(event.getBlock());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onBreak(BlockBreakEvent event) {
+    public void onBreak(@NotNull BlockBreakEvent event) {
         mark(event.getBlock());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onBurn(BlockBurnEvent event) {
+    public void onBurn(@NotNull BlockBurnEvent event) {
         mark(event.getBlock());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onFade(BlockFadeEvent event) {
+    public void onFade(@NotNull BlockFadeEvent event) {
         mark(event.getBlock());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onForm(BlockFormEvent event) {
+    public void onForm(@NotNull BlockFormEvent event) {
         mark(event.getBlock());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onFlow(BlockFromToEvent event) {
+    public void onFlow(@NotNull BlockFromToEvent event) {
         mark(event.getToBlock());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onEntityChange(EntityChangeBlockEvent event) {
+    public void onEntityChange(@NotNull EntityChangeBlockEvent event) {
         mark(event.getBlock());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onSpread(BlockSpreadEvent event) {
+    public void onSpread(@NotNull BlockSpreadEvent event) {
         mark(event.getBlock());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onLeavesDecay(LeavesDecayEvent event) {
+    public void onLeavesDecay(@NotNull LeavesDecayEvent event) {
         mark(event.getBlock());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onEntityExplode(EntityExplodeEvent event) {
+    public void onEntityExplode(@NotNull EntityExplodeEvent event) {
         markAll(event.blockList());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onBlockExplode(BlockExplodeEvent event) {
+    public void onBlockExplode(@NotNull BlockExplodeEvent event) {
         markAll(event.blockList());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onPistonExtend(BlockPistonExtendEvent event) {
+    public void onPistonExtend(@NotNull BlockPistonExtendEvent event) {
         mark(event.getBlock());
         for (Block moved : event.getBlocks()) {
             mark(moved);
@@ -96,7 +97,7 @@ final class ChunkChangeListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onPistonRetract(BlockPistonRetractEvent event) {
+    public void onPistonRetract(@NotNull BlockPistonRetractEvent event) {
         mark(event.getBlock());
         for (Block moved : event.getBlocks()) {
             mark(moved);
@@ -105,24 +106,24 @@ final class ChunkChangeListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onGrow(StructureGrowEvent event) {
+    public void onGrow(@NotNull StructureGrowEvent event) {
         for (BlockState state : event.getBlocks()) {
             cache.markDirty(state.getWorld(), state.getX() >> 4, state.getZ() >> 4);
         }
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
-    public void onUnload(ChunkUnloadEvent event) {
+    public void onUnload(@NotNull ChunkUnloadEvent event) {
         cache.evict(event.getWorld(), event.getChunk().getX(), event.getChunk().getZ());
     }
 
-    private void markAll(List<Block> blocks) {
+    private void markAll(@NotNull List<Block> blocks) {
         for (Block block : blocks) {
             mark(block);
         }
     }
 
-    private void mark(Block block) {
+    private void mark(@NotNull Block block) {
         cache.markDirty(block.getWorld(), block.getX() >> 4, block.getZ() >> 4);
     }
 }

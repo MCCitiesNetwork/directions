@@ -1,5 +1,6 @@
 package com.minecraftcitiesnetwork.directions.walk;
 
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 import java.util.Comparator;
@@ -8,11 +9,6 @@ import java.util.Map;
 import java.util.PriorityQueue;
 import java.util.Random;
 import java.util.concurrent.atomic.AtomicLong;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class WindowSearchTest {
     private static final WalkRules RULES = new WalkRules(WalkerProfile.DEFAULT);
@@ -48,27 +44,27 @@ class WindowSearchTest {
     @Test
     void straightLineOnOpenFloor() {
         SearchResult r = SEARCH.search(flat(40, 40).terrain(), request(0.5, 65, 0.5, at(10, 65, 0), new Window(0, 0, 39, 39)));
-        assertEquals(SearchResult.Status.COMPLETE, r.status());
-        assertEquals(10.0, r.cost(), EPS);
-        assertEquals(11, r.route().size());
-        assertEquals(new Cell(10, 65, 0), r.route().end());
-        assertTrue(r.route().complete());
+        Assertions.assertEquals(SearchResult.Status.COMPLETE, r.status());
+        Assertions.assertEquals(10.0, r.cost(), EPS);
+        Assertions.assertEquals(11, r.route().size());
+        Assertions.assertEquals(new Cell(10, 65, 0), r.route().end());
+        Assertions.assertTrue(r.route().complete());
     }
 
     @Test
     void diagonalsCostTheirLength() {
         SearchResult r = SEARCH.search(flat(40, 40).terrain(), request(0.5, 65, 0.5, at(5, 65, 5), new Window(0, 0, 39, 39)));
-        assertEquals(5 * Math.sqrt(2), r.cost(), EPS);
+        Assertions.assertEquals(5 * Math.sqrt(2), r.cost(), EPS);
     }
 
     @Test
     void walksAroundAWall() {
         BlockWorld world = flat(40, 40).fill(5, 65, 0, 5, 66, 30, BlockKind.SOLID);
         SearchResult r = SEARCH.search(world.terrain(), request(0.5, 65, 0.5, at(10, 65, 0), new Window(0, 0, 39, 39)));
-        assertEquals(SearchResult.Status.COMPLETE, r.status());
-        assertTrue(r.cost() > 10.0);
+        Assertions.assertEquals(SearchResult.Status.COMPLETE, r.status());
+        Assertions.assertTrue(r.cost() > 10.0);
         for (int i = 0; i < r.route().size(); i++) {
-            assertFalse(r.route().x(i) == 5 && r.route().z(i) <= 30, "route crosses the wall at " + r.route().cell(i));
+            Assertions.assertFalse(r.route().x(i) == 5 && r.route().z(i) <= 30, "route crosses the wall at " + r.route().cell(i));
         }
     }
 
@@ -76,25 +72,25 @@ class WindowSearchTest {
     void regionGoalReachesItsNearestCell() {
         SearchResult r = SEARCH.search(flat(40, 40).terrain(),
                 request(0.5, 65, 0.5, new BoxGoal(10, 65, 0, 20, 65, 10), new Window(0, 0, 39, 39)));
-        assertEquals(new Cell(10, 65, 0), r.route().end());
-        assertEquals(10.0, r.cost(), EPS);
+        Assertions.assertEquals(new Cell(10, 65, 0), r.route().end());
+        Assertions.assertEquals(10.0, r.cost(), EPS);
     }
 
     @Test
     void startInsideTheGoalIsCompleteAtOnce() {
         SearchResult r = SEARCH.search(flat(10, 10).terrain(), request(3.5, 65, 3.5, new BoxGoal(0, 60, 0, 9, 70, 9), new Window(0, 0, 9, 9)));
-        assertEquals(SearchResult.Status.COMPLETE, r.status());
-        assertEquals(1, r.route().size());
-        assertEquals(0.0, r.cost(), EPS);
+        Assertions.assertEquals(SearchResult.Status.COMPLETE, r.status());
+        Assertions.assertEquals(1, r.route().size());
+        Assertions.assertEquals(0.0, r.cost(), EPS);
     }
 
     @Test
     void goalOutsideTheWindowEndsOnTheBorder() {
         SearchResult r = SEARCH.search(field().terrain(), request(0.5, 65, 0.5, at(35, 65, 0), Window.around(0, 0, 20)));
-        assertEquals(SearchResult.Status.PARTIAL, r.status());
-        assertEquals(new Cell(20, 65, 0), r.route().end());
-        assertFalse(r.route().complete());
-        assertEquals(15.0, r.route().endEstimate(), EPS);
+        Assertions.assertEquals(SearchResult.Status.PARTIAL, r.status());
+        Assertions.assertEquals(new Cell(20, 65, 0), r.route().end());
+        Assertions.assertFalse(r.route().complete());
+        Assertions.assertEquals(15.0, r.route().endEstimate(), EPS);
     }
 
     @Test
@@ -104,10 +100,10 @@ class WindowSearchTest {
         Window window = new Window(0, 0, 20, 20);
         Goal goal = at(35, 65, 10);
         SearchResult r = SEARCH.search(t, request(2.5, 65, 10.5, goal, window));
-        assertEquals(SearchResult.Status.PARTIAL, r.status());
-        assertTrue(r.route().end().x() < 10, "exit must be on this side of the wall: " + r.route().end());
+        Assertions.assertEquals(SearchResult.Status.PARTIAL, r.status());
+        Assertions.assertTrue(r.route().end().x() < 10, "exit must be on this side of the wall: " + r.route().end());
         WindowSearch.Start start = WindowSearch.snap(t, 2.5, 65, 10.5, window);
-        assertEquals(bestExit(t, start, goal, window), r.cost() + r.route().endEstimate(), EPS);
+        Assertions.assertEquals(bestExit(t, start, goal, window), r.cost() + r.route().endEstimate(), EPS);
     }
 
     @Test
@@ -118,8 +114,8 @@ class WindowSearchTest {
         SearchRequest req = new SearchRequest(0.5, 65, 0.5, at(35, 65, 0), Window.around(0, 0, 20),
                 new Cell(-20, 65, 0), 1_000_000, Long.MAX_VALUE);
         SearchResult r = SEARCH.search(allKnown(road), req);
-        assertEquals(SearchResult.Status.PARTIAL, r.status());
-        assertEquals(-20, r.route().end().x(), "turned back: " + r.route().end());
+        Assertions.assertEquals(SearchResult.Status.PARTIAL, r.status());
+        Assertions.assertEquals(-20, r.route().end().x(), "turned back: " + r.route().end());
     }
 
     @Test
@@ -128,8 +124,8 @@ class WindowSearchTest {
         SearchRequest req = new SearchRequest(5.5, 65, 10.5, at(35, 65, 10), new Window(0, 0, 20, 20),
                 new Cell(20, 65, 10), 1_000_000, Long.MAX_VALUE);
         SearchResult r = SEARCH.search(allKnown(world), req);
-        assertEquals(SearchResult.Status.PARTIAL, r.status());
-        assertTrue(r.route().end().x() < 10, "exit must be on this side of the wall: " + r.route().end());
+        Assertions.assertEquals(SearchResult.Status.PARTIAL, r.status());
+        Assertions.assertTrue(r.route().end().x() < 10, "exit must be on this side of the wall: " + r.route().end());
     }
 
     @Test
@@ -137,8 +133,8 @@ class WindowSearchTest {
         Terrain base = field().terrain();
         Terrain clipped = (x, z) -> x > 10 ? null : base.surfaces(x, z);
         SearchResult r = SEARCH.search(clipped, request(0.5, 65, 0.5, at(35, 65, 0), new Window(-20, -20, 39, 20)));
-        assertEquals(SearchResult.Status.PARTIAL, r.status());
-        assertEquals(10, r.route().end().x());
+        Assertions.assertEquals(SearchResult.Status.PARTIAL, r.status());
+        Assertions.assertEquals(10, r.route().end().x());
     }
 
     @Test
@@ -150,9 +146,9 @@ class WindowSearchTest {
         SearchRequest req = request(0.5, 65, 0.5, at(35, 65, 0), new Window(-20, -20, 39, 20));
         SearchResult full = SEARCH.search(clipped, req);
         SearchResult onward = SEARCH.searchOnward(clipped, req);
-        assertEquals(SearchResult.Status.PARTIAL, onward.status());
-        assertEquals(full.route().end(), onward.route().end());
-        assertEquals(full.expansions(), onward.expansions());
+        Assertions.assertEquals(SearchResult.Status.PARTIAL, onward.status());
+        Assertions.assertEquals(full.route().end(), onward.route().end());
+        Assertions.assertEquals(full.expansions(), onward.expansions());
     }
 
     @Test
@@ -160,14 +156,14 @@ class WindowSearchTest {
         SearchRequest req = request(0.5, 65, 0.5, at(35, 65, 0), Window.around(0, 0, 20));
         SearchResult full = SEARCH.search(field().terrain(), req);
         SearchResult onward = SEARCH.searchOnward(field().terrain(), req);
-        assertEquals(full.status(), onward.status());
-        assertEquals(full.route().end(), onward.route().end());
+        Assertions.assertEquals(full.status(), onward.status());
+        Assertions.assertEquals(full.route().end(), onward.route().end());
     }
 
     @Test
     void expansionCapReportsBudget() {
         SearchRequest req = new SearchRequest(0.5, 65, 0.5, at(0, 200, 0), new Window(0, 0, 39, 39), null, 5, Long.MAX_VALUE);
-        assertEquals(SearchResult.Status.BUDGET, SEARCH.search(flat(40, 40).terrain(), req).status());
+        Assertions.assertEquals(SearchResult.Status.BUDGET, SEARCH.search(flat(40, 40).terrain(), req).status());
     }
 
     @Test
@@ -175,57 +171,57 @@ class WindowSearchTest {
         AtomicLong clock = new AtomicLong();
         WindowSearch slow = new WindowSearch(RULES, () -> clock.addAndGet(1_000_000));
         SearchRequest req = new SearchRequest(0.5, 65, 0.5, at(0, 200, 0), new Window(0, 0, 39, 39), null, 1_000_000, 1);
-        assertEquals(SearchResult.Status.BUDGET, slow.search(flat(40, 40).terrain(), req).status());
+        Assertions.assertEquals(SearchResult.Status.BUDGET, slow.search(flat(40, 40).terrain(), req).status());
     }
 
     @Test
     void unreachableGoalInsideFullyKnownTerrainIsNoRoute() {
         SearchResult r = SEARCH.search(allKnown(flat(40, 40)), request(0.5, 65, 0.5, at(0, 200, 0), new Window(0, 0, 39, 39)));
-        assertEquals(SearchResult.Status.NO_ROUTE, r.status());
+        Assertions.assertEquals(SearchResult.Status.NO_ROUTE, r.status());
     }
 
     @Test
     void unreachableGoalNextToUnknownTerrainLeadsTowardIt() {
         SearchResult r = SEARCH.search(flat(40, 40).terrain(), request(5.5, 65, 5.5, at(5, 200, 5), new Window(0, 0, 39, 39)));
-        assertEquals(SearchResult.Status.PARTIAL, r.status());
+        Assertions.assertEquals(SearchResult.Status.PARTIAL, r.status());
         Cell end = r.route().end();
-        assertTrue(end.x() == 0 || end.z() == 0, "should end beside the undecoded chunks at x < 0 or z < 0: " + end);
+        Assertions.assertTrue(end.x() == 0 || end.z() == 0, "should end beside the undecoded chunks at x < 0 or z < 0: " + end);
     }
 
     @Test
     void startOnTheBorderIsNotAnExit() {
         SearchResult r = SEARCH.search(field().terrain(), request(0.5, 65, 0.5, at(35, 65, 0), new Window(0, -20, 20, 20)));
-        assertEquals(SearchResult.Status.PARTIAL, r.status());
-        assertTrue(r.route().size() > 1);
+        Assertions.assertEquals(SearchResult.Status.PARTIAL, r.status());
+        Assertions.assertTrue(r.route().size() > 1);
     }
 
     @Test
     void startInMidAirIsInvalid() {
         SearchResult r = SEARCH.search(flat(10, 10).terrain(), request(0.5, 80, 0.5, at(5, 65, 0), new Window(0, 0, 9, 9)));
-        assertEquals(SearchResult.Status.INVALID_START, r.status());
+        Assertions.assertEquals(SearchResult.Status.INVALID_START, r.status());
     }
 
     @Test
     void startOnAnUncapturedColumnIsReportedAsUncaptured() {
         SearchResult r = SEARCH.search(flat(10, 10).terrain(), request(50.5, 65, 50.5, at(5, 65, 0), new Window(0, 0, 60, 60)));
-        assertEquals(SearchResult.Status.UNCAPTURED_START, r.status());
+        Assertions.assertEquals(SearchResult.Status.UNCAPTURED_START, r.status());
     }
 
     @Test
     void negativeCoordinatesWork() {
         BlockWorld world = new BlockWorld(64).fill(-30, 64, -30, -1, 64, -1, BlockKind.SOLID);
         SearchResult r = SEARCH.search(world.terrain(), request(-0.5, 65, -0.5, at(-20, 65, -1), new Window(-30, -30, -1, -1)));
-        assertEquals(SearchResult.Status.COMPLETE, r.status());
-        assertEquals(new Cell(-1, 65, -1), r.route().cell(0));
-        assertEquals(19.0, r.cost(), EPS);
+        Assertions.assertEquals(SearchResult.Status.COMPLETE, r.status());
+        Assertions.assertEquals(new Cell(-1, 65, -1), r.route().cell(0));
+        Assertions.assertEquals(19.0, r.cost(), EPS);
     }
 
     @Test
     void startOnSlabSnapsOntoIt() {
         BlockWorld world = flat(10, 10).set(0, 65, 0, BlockKind.HALF);
         SearchResult r = SEARCH.search(world.terrain(), request(0.5, 65.5, 0.5, at(5, 65, 0), new Window(0, 0, 9, 9)));
-        assertEquals(SearchResult.Status.COMPLETE, r.status());
-        assertEquals(new Cell(0, 66, 0), r.route().cell(0));
+        Assertions.assertEquals(SearchResult.Status.COMPLETE, r.status());
+        Assertions.assertEquals(new Cell(0, 66, 0), r.route().cell(0));
     }
 
     @Test
@@ -235,8 +231,8 @@ class WindowSearchTest {
                 .fill(3, 64, 0, 9, 64, 9, BlockKind.SOLID)
                 .fill(0, 64, 3, 2, 64, 9, BlockKind.SOLID);
         SearchResult r = SEARCH.search(world.terrain(), request(0.5, 64.3, 0.5, at(6, 65, 0), new Window(0, 0, 9, 9)));
-        assertEquals(SearchResult.Status.COMPLETE, r.status());
-        assertEquals(new Cell(0, 64, 0), r.route().cell(0));
+        Assertions.assertEquals(SearchResult.Status.COMPLETE, r.status());
+        Assertions.assertEquals(new Cell(0, 64, 0), r.route().cell(0));
     }
 
     @Test
@@ -254,13 +250,13 @@ class WindowSearchTest {
             double expected = bestGoal(t, start, goal, window);
             SearchResult r = SEARCH.search(t, request(0.5, 66, 0.5, goal, window));
             if (Double.isInfinite(expected)) {
-                assertEquals(SearchResult.Status.NO_ROUTE, r.status(), "seed " + seed);
+                Assertions.assertEquals(SearchResult.Status.NO_ROUTE, r.status(), "seed " + seed);
             } else {
-                assertEquals(SearchResult.Status.COMPLETE, r.status(), "seed " + seed);
-                assertEquals(expected, r.cost(), EPS, "seed " + seed);
+                Assertions.assertEquals(SearchResult.Status.COMPLETE, r.status(), "seed " + seed);
+                Assertions.assertEquals(expected, r.cost(), EPS, "seed " + seed);
             }
         }
-        assertTrue(checked >= 150, "only " + checked + " seeds had a valid start");
+        Assertions.assertTrue(checked >= 150, "only " + checked + " seeds had a valid start");
     }
 
     @Test
@@ -276,11 +272,11 @@ class WindowSearchTest {
             double expected = bestExit(t, start, goal, window);
             SearchResult r = SEARCH.search(t, request(7.5, 66, 7.5, goal, window));
             if (Double.isInfinite(expected)) {
-                assertEquals(SearchResult.Status.NO_ROUTE, r.status(), "seed " + seed);
+                Assertions.assertEquals(SearchResult.Status.NO_ROUTE, r.status(), "seed " + seed);
             } else {
-                assertEquals(SearchResult.Status.PARTIAL, r.status(), "seed " + seed);
-                assertNotNull(r.route());
-                assertEquals(expected, r.cost() + r.route().endEstimate(), EPS, "seed " + seed);
+                Assertions.assertEquals(SearchResult.Status.PARTIAL, r.status(), "seed " + seed);
+                Assertions.assertNotNull(r.route());
+                Assertions.assertEquals(expected, r.cost() + r.route().endEstimate(), EPS, "seed " + seed);
             }
         }
     }

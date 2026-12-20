@@ -1,5 +1,6 @@
 package com.minecraftcitiesnetwork.directions;
 
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -9,8 +10,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.stream.Stream;
-
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * The walking and driving cores (walk/ and drive/ except their bukkit packages) must stay testable
@@ -31,7 +30,7 @@ class CorePackagePurityTest {
                     .filter(CorePackagePurityTest::importsServerApi)
                     .map(p -> dir.relativize(p).toString())
                     .toList();
-            assertTrue(offenders.isEmpty(), "server imports in " + name + "/: " + offenders);
+            Assertions.assertTrue(offenders.isEmpty(), "server imports in " + name + "/: " + offenders);
         }
     }
 

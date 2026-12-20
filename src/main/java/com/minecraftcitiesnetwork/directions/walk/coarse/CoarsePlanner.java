@@ -7,6 +7,8 @@ import com.minecraftcitiesnetwork.directions.walk.Terrain;
 import com.minecraftcitiesnetwork.directions.walk.WalkRules;
 import com.minecraftcitiesnetwork.directions.walk.Window;
 import com.minecraftcitiesnetwork.directions.walk.WindowSearch;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.HashSet;
 import java.util.List;
@@ -25,12 +27,13 @@ public final class CoarsePlanner {
      * @param remaining the coarse length from the waypoint to the path's end, plus the goal's
      *                  estimate from that end
      */
-    public record Plan(ComponentId waypoint, CellSetGoal goal, double remaining) {
+    public record Plan(@NotNull ComponentId waypoint, @NotNull CellSetGoal goal, double remaining) {
     }
 
     /** As {@link #plan(CoarseGraph, Terrain, WalkRules, WindowSearch.Start, Goal, Window, int, long)} with no deadline. */
-    public static Plan plan(CoarseGraph graph, Terrain terrain, WalkRules rules, WindowSearch.Start start,
-                            Goal goal, Window window, int maxExpansions) {
+    public static @Nullable Plan plan(@NotNull CoarseGraph graph, @NotNull Terrain terrain, @NotNull WalkRules rules,
+            WindowSearch.@NotNull Start start,
+                            @NotNull Goal goal, @NotNull Window window, int maxExpansions) {
         return plan(graph, terrain, rules, start, goal, window, maxExpansions, Long.MAX_VALUE);
     }
 
@@ -39,8 +42,9 @@ public final class CoarsePlanner {
      *
      * @param deadlineNanos {@link System#nanoTime()} value after which the coarse search gives up
      */
-    public static Plan plan(CoarseGraph graph, Terrain terrain, WalkRules rules, WindowSearch.Start start,
-                            Goal goal, Window window, int maxExpansions, long deadlineNanos) {
+    public static @Nullable Plan plan(@NotNull CoarseGraph graph, @NotNull Terrain terrain, @NotNull WalkRules rules,
+            WindowSearch.@NotNull Start start,
+                            @NotNull Goal goal, @NotNull Window window, int maxExpansions, long deadlineNanos) {
         ComponentId startId;
         try {
             startId = ChunkComponents.componentOf(terrain, start.x() >> 4, start.z() >> 4,
@@ -90,7 +94,7 @@ public final class CoarsePlanner {
      * coarse path ends on the goal rather than beside it. Only chunks the graph has are visited, so
      * a goal the size of the world costs no more than the graph.
      */
-    public static Set<ComponentId> goalNodes(CoarseGraph graph, Goal goal) {
+    public static @NotNull Set<ComponentId> goalNodes(@NotNull CoarseGraph graph, @NotNull Goal goal) {
         CoarseGraph.ChunkBounds extent = graph.bounds();
         if (extent == null) {
             return Set.of();

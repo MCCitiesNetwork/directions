@@ -12,6 +12,7 @@ import com.sk89q.worldedit.math.BlockVector3;
 import com.sk89q.worldguard.protection.managers.RegionManager;
 import com.sk89q.worldguard.protection.regions.ProtectedPolygonalRegion;
 import com.sk89q.worldguard.protection.regions.ProtectedRegion;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -26,14 +27,16 @@ public final class WalkGoals {
     private WalkGoals() {
     }
 
-    public static @Nullable Goal forWaypoint(Waypoint waypoint, RegionManager regions, ConfigLoader.LoadedData data) {
+    public static @Nullable Goal forWaypoint(@NotNull Waypoint waypoint, @NotNull RegionManager regions,
+            ConfigLoader.@NotNull LoadedData data) {
         return switch (waypoint) {
             case Waypoint.Coordinates c -> new PointGoal(c.x(), c.y(), c.z(), data.coordinateArrivalRadius(), c.includeY());
             case Waypoint.Region r -> forRegion(r.id(), regions, data);
         };
     }
 
-    private static @Nullable Goal forRegion(String id, RegionManager regions, ConfigLoader.LoadedData data) {
+    private static @Nullable Goal forRegion(@NotNull String id, @NotNull RegionManager regions,
+            ConfigLoader.@NotNull LoadedData data) {
         ProtectedRegion region = regions.getRegion(id);
         if (region == null) {
             return null;

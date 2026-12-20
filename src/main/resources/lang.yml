@@ -7,7 +7,6 @@ command:
   started-navigation: "<prefix><white>Navigation started to <green><destination></green>."
   usage: "<prefix><red>Usage: /directions <region> | /directions stop | /directions reload"
   only-player: "<prefix><red>Only players can run this command."
-  no-permission: "<prefix><red>You do not have permission."
 
 gps:
   started: "<prefix><white>GPS set to <green><destination></green>. Follow the arrow."
@@ -23,10 +22,6 @@ errors:
   region-manager-unavailable: "<prefix><red>WorldGuard region manager is unavailable for this world."
   region-not-found: "<prefix><red><region> is not a valid destination in this world."
   already-in-region: "<prefix><green>You are already in <region>."
-  destination-unavailable: "<prefix><red>Destination parent/target region is unavailable."
-  no-stops-in-world: "<prefix><red>No stops are available in this world."
-  no-destination-stop: "<prefix><red>No destination-side stop found in this world."
-  no-route: "<prefix><red>No route found to <region>."
   invalid-coordinates: "<prefix><red>Invalid coordinates."
   already-at-coordinates: "<prefix><green>You are already at <destination>."
 

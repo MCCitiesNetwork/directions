@@ -5,9 +5,10 @@ import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.util.BoundingBox;
+import org.jetbrains.annotations.NotNull;
 
 /** The blocks of a world as vehicles meet them: by collision shape. Never loads a chunk. */
-record WorldBlocks(World world) implements RoadBlocks {
+record WorldBlocks(@NotNull World world) implements RoadBlocks {
     @Override
     public double height(int x, int y, int z) {
         if (!world.isChunkLoaded(x >> 4, z >> 4)) {

@@ -2,6 +2,7 @@ package com.minecraftcitiesnetwork.directions.drive;
 
 import java.util.ArrayList;
 import java.util.List;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -54,7 +55,7 @@ final class LanePath {
     private int looked = -1;
     private int wall = -1;
 
-    LanePath(RoadRoute route, double from, AutopilotVehicle vehicle, RoadBlocks blocks) {
+    LanePath(@NotNull RoadRoute route, double from, @NotNull AutopilotVehicle vehicle, @NotNull RoadBlocks blocks) {
         this.vehicle = vehicle;
         this.fitter = new LaneFitter(blocks, vehicle.halfWidth());
         this.turnBack = route.turnBackFrom(from);
@@ -80,7 +81,7 @@ final class LanePath {
      *                and not where the vehicle is, which is mostly the lane for the other way
      * @return how far along the line the vehicle is now
      */
-    double look(double along, Point at, boolean again, boolean turning) {
+    double look(double along, @NotNull Point at, boolean again, boolean turning) {
         int here = first + line.pointAt(along);
         if (looked >= 0 && !again && here < looked + LOOK_EVERY) {
             return along;
@@ -146,7 +147,7 @@ final class LanePath {
         return end < lane.size() ? Double.POSITIVE_INFINITY : line.length() - along;
     }
 
-    private static List<Point> rounded(List<Point> lane) {
+    private static @NotNull List<Point> rounded(@NotNull List<Point> lane) {
         List<Point> rounded = new ArrayList<>(lane.size());
         for (int i = 0; i < lane.size(); i++) {
             // As many each side, so that both ends stay where they are.
@@ -166,7 +167,7 @@ final class LanePath {
     }
 
     /** The speed to be down to at each step: what its bend allows, and no more than can be braked off by the next. */
-    private double[] speeds(int n) {
+    private double @NotNull [] speeds(int n) {
         double[] speeds = new double[n];
         speeds[n - 1] = end < lane.size() ? vehicle.speed() : 0;
         double turn = Math.toRadians(vehicle.turnRate()) * LOCK;
@@ -192,17 +193,17 @@ final class LanePath {
     }
 
     /** The speed from which the brakes get down to {@code speed} within {@code distance}. */
-    static double braked(double speed, double distance, AutopilotVehicle vehicle) {
+    static double braked(double speed, double distance, @NotNull AutopilotVehicle vehicle) {
         return Math.sqrt(speed * speed + 2 * vehicle.braking() * BRAKES * Math.max(0, distance));
     }
 
     /** The part near the vehicle. */
-    Line line() {
+    @NotNull Line line() {
         return line;
     }
 
     /** Where to steer for, that far along: straight on past the end, so that a vehicle does not circle it. */
-    Point aim(double along) {
+    @NotNull Point aim(double along) {
         double past = along - line.length();
         if (past <= 0) {
             return line.at(along);

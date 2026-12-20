@@ -3,16 +3,11 @@ package com.minecraftcitiesnetwork.directions.walk;
 import com.minecraftcitiesnetwork.directions.walk.GuidePolicy.Observation;
 import com.minecraftcitiesnetwork.directions.walk.GuidePolicy.Reason;
 import com.minecraftcitiesnetwork.directions.walk.GuidePolicy.SearchOrder;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class GuidePolicyTest {
     private static final GuidePolicy.Tuning TUNING = new GuidePolicy.Tuning(48, 6, 2000);
@@ -53,62 +48,62 @@ class GuidePolicyTest {
     @Test
     void firstTickOrdersTheInitialSearch() {
         SearchOrder order = new GuidePolicy(TUNING).tick(at(0, 0));
-        assertNotNull(order);
-        assertEquals(Reason.INITIAL, order.reason());
-        assertEquals(0, order.generation());
-        assertNull(order.routeEnd());
+        Assertions.assertNotNull(order);
+        Assertions.assertEquals(Reason.INITIAL, order.reason());
+        Assertions.assertEquals(0, order.generation());
+        Assertions.assertNull(order.routeEnd());
     }
 
     @Test
     void onlyOneSearchIsInFlight() {
         GuidePolicy p = new GuidePolicy(TUNING);
         p.tick(at(0, 0));
-        assertNull(p.tick(at(5000, 0)));
+        Assertions.assertNull(p.tick(at(5000, 0)));
     }
 
     @Test
     void completeRouteIsFollowedWithoutReplanning() {
         GuidePolicy p = following(straight(0, 100, true, 0));
-        assertNull(p.tick(at(5000, 10)));
-        assertNotNull(p.route());
-        assertEquals(10, p.cursor());
+        Assertions.assertNull(p.tick(at(5000, 10)));
+        Assertions.assertNotNull(p.route());
+        Assertions.assertEquals(10, p.cursor());
     }
 
     @Test
     void strayingReplansAfterTheCooldown() {
         GuidePolicy p = following(straight(0, 100, true, 0));
-        assertNull(p.tick(new Observation(1000, 10.5, 65, 10.5, true, false)));
+        Assertions.assertNull(p.tick(new Observation(1000, 10.5, 65, 10.5, true, false)));
         SearchOrder order = p.tick(new Observation(2500, 10.5, 65, 10.5, true, false));
-        assertNotNull(order);
-        assertEquals(Reason.OFF_ROUTE, order.reason());
+        Assertions.assertNotNull(order);
+        Assertions.assertEquals(Reason.OFF_ROUTE, order.reason());
     }
 
     @Test
     void partialRouteIsExtendedNearItsEndTowardThatEnd() {
         GuidePolicy p = following(straight(0, 100, false, 50));
-        assertNull(p.tick(at(3000, 40)));
+        Assertions.assertNull(p.tick(at(3000, 40)));
         SearchOrder order = p.tick(at(3000, 60));
-        assertNotNull(order);
-        assertEquals(Reason.EXTEND, order.reason());
-        assertEquals(new Cell(100, 65, 0), order.routeEnd());
+        Assertions.assertNotNull(order);
+        Assertions.assertEquals(Reason.EXTEND, order.reason());
+        Assertions.assertEquals(new Cell(100, 65, 0), order.routeEnd());
     }
 
     @Test
     void blockedRouteReplansWithoutWaitingForTheCooldown() {
         GuidePolicy p = following(straight(0, 100, true, 0));
-        assertNull(p.tick(new Observation(100, 5.5, 65, 0.5, true, true)));
+        Assertions.assertNull(p.tick(new Observation(100, 5.5, 65, 0.5, true, true)));
         SearchOrder order = p.tick(new Observation(300, 5.5, 65, 0.5, true, true));
-        assertNotNull(order);
-        assertEquals(Reason.BLOCKED, order.reason());
+        Assertions.assertNotNull(order);
+        Assertions.assertEquals(Reason.BLOCKED, order.reason());
     }
 
     @Test
     void notOnFootSuppressesStrayingButNotBlocking() {
         GuidePolicy p = following(straight(0, 100, true, 0));
-        assertNull(p.tick(new Observation(5000, 10.5, 70, 10.5, false, false)));
+        Assertions.assertNull(p.tick(new Observation(5000, 10.5, 70, 10.5, false, false)));
         SearchOrder order = p.tick(new Observation(5000, 10.5, 70, 10.5, false, true));
-        assertNotNull(order);
-        assertEquals(Reason.BLOCKED, order.reason());
+        Assertions.assertNotNull(order);
+        Assertions.assertEquals(Reason.BLOCKED, order.reason());
     }
 
     @Test
@@ -116,21 +111,21 @@ class GuidePolicyTest {
         GuidePolicy p = new GuidePolicy(TUNING);
         SearchOrder first = p.tick(at(0, 0));
         p.onResult(first.generation(), noRoute(), 0);
-        assertTrue(p.failed());
-        assertNull(p.route());
-        assertTrue(p.takeNoRouteMessage());
-        assertFalse(p.takeNoRouteMessage());
+        Assertions.assertTrue(p.failed());
+        Assertions.assertNull(p.route());
+        Assertions.assertTrue(p.takeNoRouteMessage());
+        Assertions.assertFalse(p.takeNoRouteMessage());
 
-        assertNull(p.tick(at(5000, 0)));
+        Assertions.assertNull(p.tick(at(5000, 0)));
         SearchOrder retry = p.tick(at(10_000, 0));
-        assertNotNull(retry);
-        assertEquals(Reason.RETRY, retry.reason());
+        Assertions.assertNotNull(retry);
+        Assertions.assertEquals(Reason.RETRY, retry.reason());
         p.onResult(retry.generation(), noRoute(), 10_000);
-        assertFalse(p.takeNoRouteMessage());
+        Assertions.assertFalse(p.takeNoRouteMessage());
 
         SearchOrder moved = p.tick(at(11_000, 20));
-        assertNotNull(moved);
-        assertEquals(Reason.RETRY, moved.reason());
+        Assertions.assertNotNull(moved);
+        Assertions.assertEquals(Reason.RETRY, moved.reason());
     }
 
     @Test
@@ -138,18 +133,18 @@ class GuidePolicyTest {
         GuidePolicy p = following(straight(0, 100, false, 50));
         SearchOrder order = p.tick(at(3000, 60));
         p.onResult(order.generation(), noRoute(), 3000);
-        assertNotNull(p.route());
-        assertFalse(p.failed());
+        Assertions.assertNotNull(p.route());
+        Assertions.assertFalse(p.failed());
     }
 
     @Test
     void teleportFarFromTheRouteStartsAgain() {
         GuidePolicy p = following(straight(0, 100, true, 0));
         SearchOrder order = p.tick(at(5000, 500));
-        assertNotNull(order);
-        assertEquals(Reason.INITIAL, order.reason());
-        assertEquals(1, order.generation());
-        assertNull(p.route());
+        Assertions.assertNotNull(order);
+        Assertions.assertEquals(Reason.INITIAL, order.reason());
+        Assertions.assertEquals(1, order.generation());
+        Assertions.assertNull(p.route());
     }
 
     @Test
@@ -157,12 +152,12 @@ class GuidePolicyTest {
         GuidePolicy p = new GuidePolicy(TUNING);
         SearchOrder old = p.tick(at(0, 0));
         p.reset();
-        assertNull(p.tick(at(500, 0)));
+        Assertions.assertNull(p.tick(at(500, 0)));
         p.onResult(old.generation(), found(straight(0, 10, true, 0)), 500);
-        assertNull(p.route());
+        Assertions.assertNull(p.route());
         SearchOrder fresh = p.tick(at(1000, 0));
-        assertNotNull(fresh);
-        assertEquals(1, fresh.generation());
+        Assertions.assertNotNull(fresh);
+        Assertions.assertEquals(1, fresh.generation());
     }
 
     @Test
@@ -172,17 +167,17 @@ class GuidePolicyTest {
         p.onResult(extend.generation(), noRoute(), 3000);
         p.reset();
         SearchOrder order = p.tick(at(4000, 60));
-        assertNotNull(order);
-        assertNull(order.routeEnd());
+        Assertions.assertNotNull(order);
+        Assertions.assertNull(order.routeEnd());
     }
 
     @Test
     void notOnFootSuppressesInitialSearch() {
         GuidePolicy p = new GuidePolicy(TUNING);
-        assertNull(p.tick(at(0, 0, false)));
+        Assertions.assertNull(p.tick(at(0, 0, false)));
         SearchOrder order = p.tick(at(0, 0, true));
-        assertNotNull(order);
-        assertEquals(Reason.INITIAL, order.reason());
+        Assertions.assertNotNull(order);
+        Assertions.assertEquals(Reason.INITIAL, order.reason());
     }
 
     @Test
@@ -190,12 +185,12 @@ class GuidePolicyTest {
         GuidePolicy p = new GuidePolicy(TUNING);
         SearchOrder first = p.tick(at(0, 0));
         p.onResult(first.generation(), noRoute(), 0);
-        assertTrue(p.failed());
+        Assertions.assertTrue(p.failed());
 
-        assertNull(p.tick(at(10_000, 0, false)));
+        Assertions.assertNull(p.tick(at(10_000, 0, false)));
         SearchOrder retry = p.tick(at(10_000, 0, true));
-        assertNotNull(retry);
-        assertEquals(Reason.RETRY, retry.reason());
+        Assertions.assertNotNull(retry);
+        Assertions.assertEquals(Reason.RETRY, retry.reason());
     }
 
     @Test
@@ -205,9 +200,9 @@ class GuidePolicyTest {
         p.onResult(first.generation(), noRoute(), 3000);
 
         SearchOrder second = p.tick(at(5000, 60));
-        assertNotNull(second);
-        assertEquals(Reason.EXTEND, second.reason());
-        assertEquals(new Cell(100, 65, 0), second.routeEnd());
+        Assertions.assertNotNull(second);
+        Assertions.assertEquals(Reason.EXTEND, second.reason());
+        Assertions.assertEquals(new Cell(100, 65, 0), second.routeEnd());
     }
 
     @Test
@@ -215,12 +210,12 @@ class GuidePolicyTest {
         GuidePolicy p = new GuidePolicy(TUNING);
         SearchOrder first = p.tick(at(0, 0));
         p.onResult(first.generation(), SearchResult.failed(SearchResult.Status.UNCAPTURED_START, 0, 1000), 0);
-        assertFalse(p.failed());
-        assertFalse(p.takeNoRouteMessage());
-        assertNull(p.route());
-        assertNull(p.tick(at(500, 0)));
+        Assertions.assertFalse(p.failed());
+        Assertions.assertFalse(p.takeNoRouteMessage());
+        Assertions.assertNull(p.route());
+        Assertions.assertNull(p.tick(at(500, 0)));
         SearchOrder again = p.tick(at(1000, 0));
-        assertNotNull(again);
-        assertEquals(Reason.INITIAL, again.reason());
+        Assertions.assertNotNull(again);
+        Assertions.assertEquals(Reason.INITIAL, again.reason());
     }
 }

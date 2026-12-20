@@ -4,6 +4,7 @@ import com.minecraftcitiesnetwork.directions.walk.Cell;
 import com.minecraftcitiesnetwork.directions.walk.Surfaces;
 import com.minecraftcitiesnetwork.directions.walk.Terrain;
 import com.minecraftcitiesnetwork.directions.walk.WalkRules;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -24,11 +25,11 @@ public final class ChunkEdges {
      * Only those sides can have edges. An edge exists when a legal move crosses the border in either
      * direction.
      */
-    public record Linked(List<CoarseNode> nodes, Set<Side> sides) {
+    public record Linked(@NotNull List<CoarseNode> nodes, @NotNull Set<Side> sides) {
     }
 
-    public static Linked compute(Terrain terrain, WalkRules rules, int chunkX, int chunkZ,
-                                 List<Component> components) {
+    public static @NotNull Linked compute(@NotNull Terrain terrain, @NotNull WalkRules rules, int chunkX, int chunkZ,
+                                 @NotNull List<Component> components) {
         return compute(terrain, rules, chunkX, chunkZ, components,
                 (x, z) -> ChunkComponents.of(terrain, x, z, rules));
     }
@@ -38,9 +39,9 @@ public final class ChunkEdges {
      * components from {@code neighbourComponents} (a {@link ComponentCache}, say) instead of
      * flooding the neighbour again.
      */
-    public static Linked compute(Terrain terrain, WalkRules rules, int chunkX, int chunkZ,
-                                 List<Component> components,
-                                 BiFunction<Integer, Integer, List<Component>> neighbourComponents) {
+    public static @NotNull Linked compute(@NotNull Terrain terrain, @NotNull WalkRules rules, int chunkX, int chunkZ,
+                                 @NotNull List<Component> components,
+                                 @NotNull BiFunction<Integer, Integer, List<Component>> neighbourComponents) {
         Map<ComponentId, Set<ComponentId>> edges = new HashMap<>();
         for (Component component : components) {
             edges.put(component.id(), new HashSet<>());
@@ -84,8 +85,9 @@ public final class ChunkEdges {
         return new Linked(nodes, sides);
     }
 
-    private static void linkFrom(Terrain terrain, WalkRules rules, long key, Map<Long, ComponentId> facing,
-                                 Set<ComponentId> found) {
+    private static void linkFrom(@NotNull Terrain terrain, @NotNull WalkRules rules, long key,
+            @NotNull Map<Long, ComponentId> facing,
+                                 @NotNull Set<ComponentId> found) {
         Cell cell = Cell.fromKey(key);
         int x = cell.x();
         int z = cell.z();
@@ -102,7 +104,7 @@ public final class ChunkEdges {
         }
     }
 
-    private static boolean isCaptured(Terrain terrain, int chunkX, int chunkZ) {
+    private static boolean isCaptured(@NotNull Terrain terrain, int chunkX, int chunkZ) {
         for (int x = chunkX * 16; x < chunkX * 16 + 16; x++) {
             for (int z = chunkZ * 16; z < chunkZ * 16 + 16; z++) {
                 if (terrain.surfaces(x, z) == null) {

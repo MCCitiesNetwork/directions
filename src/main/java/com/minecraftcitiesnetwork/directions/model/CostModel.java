@@ -1,5 +1,7 @@
 package com.minecraftcitiesnetwork.directions.model;
 
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -20,7 +22,7 @@ public enum CostModel {
      * Parses the config value. {@code null} yields {@link #DEFAULT}; an unrecognised value yields
      * {@link Optional#empty()} so the caller can report it.
      */
-    public static Optional<CostModel> fromConfig(String raw) {
+    public static @NotNull Optional<CostModel> fromConfig(@Nullable String raw) {
         if (raw == null) {
             return Optional.of(DEFAULT);
         }

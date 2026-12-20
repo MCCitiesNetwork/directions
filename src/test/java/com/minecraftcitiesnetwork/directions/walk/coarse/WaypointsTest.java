@@ -2,13 +2,11 @@ package com.minecraftcitiesnetwork.directions.walk.coarse;
 
 import com.minecraftcitiesnetwork.directions.walk.Terrain;
 import com.minecraftcitiesnetwork.directions.walk.Window;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 
 class WaypointsTest {
     /** Chunks 0..3 lie fully inside; chunk 4 (x 64..79) is cut at x 72. */
@@ -29,13 +27,13 @@ class WaypointsTest {
 
     @Test
     void picksTheLastFullyInsideCapturedChunk() {
-        assertEquals(chunk(3), Waypoints.pick(path(), WINDOW, CAPTURED));
+        Assertions.assertEquals(chunk(3), Waypoints.pick(path(), WINDOW, CAPTURED));
     }
 
     @Test
     void skipsUncapturedChunks() {
         Terrain chunkThreeUnknown = (x, z) -> (x >> 4) == 3 ? null : new int[0];
-        assertEquals(chunk(2), Waypoints.pick(path(), WINDOW, chunkThreeUnknown));
+        Assertions.assertEquals(chunk(2), Waypoints.pick(path(), WINDOW, chunkThreeUnknown));
     }
 
     @Test
@@ -47,23 +45,23 @@ class WaypointsTest {
         path.add(new ComponentId(3, 2, 56, 65, 40));
         path.add(chunk(3));
         path.add(chunk(4));
-        assertEquals(chunk(2), Waypoints.pick(path, WINDOW, CAPTURED));
+        Assertions.assertEquals(chunk(2), Waypoints.pick(path, WINDOW, CAPTURED));
     }
 
     @Test
     void stopsAtTheFirstUncapturedChunkEvenIfLaterOnesAreCaptured() {
         Terrain chunkTwoUnknown = (x, z) -> (x >> 4) == 2 ? null : new int[0];
-        assertEquals(chunk(1), Waypoints.pick(path(), WINDOW, chunkTwoUnknown));
+        Assertions.assertEquals(chunk(1), Waypoints.pick(path(), WINDOW, chunkTwoUnknown));
     }
 
     @Test
     void theStartMayStraddleTheWindowEdge() {
         List<ComponentId> path = List.of(new ComponentId(-1, 0, -8, 65, 8), chunk(0), chunk(1));
-        assertEquals(chunk(1), Waypoints.pick(path, WINDOW, CAPTURED));
+        Assertions.assertEquals(chunk(1), Waypoints.pick(path, WINDOW, CAPTURED));
     }
 
     @Test
     void nullWhenOnlyTheStartQualifies() {
-        assertNull(Waypoints.pick(path(), new Window(-8, -8, 24, 24), CAPTURED));
+        Assertions.assertNull(Waypoints.pick(path(), new Window(-8, -8, 24, 24), CAPTURED));
     }
 }

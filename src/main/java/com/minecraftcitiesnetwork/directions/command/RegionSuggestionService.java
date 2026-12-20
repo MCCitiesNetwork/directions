@@ -4,6 +4,7 @@ import com.sk89q.worldedit.bukkit.BukkitAdapter;
 import com.sk89q.worldguard.WorldGuard;
 import com.sk89q.worldguard.protection.managers.RegionManager;
 import org.bukkit.entity.Player;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -12,7 +13,7 @@ import java.util.List;
 import java.util.Locale;
 
 final class RegionSuggestionService {
-    List<String> rootSuggestions(String prefix) {
+    @NotNull List<String> rootSuggestions(@NotNull String prefix) {
         List<String> out = new ArrayList<>();
         for (String option : List.of("start", "stop", "reload")) {
             if (option.startsWith(prefix)) {
@@ -23,7 +24,7 @@ final class RegionSuggestionService {
         return out;
     }
 
-    List<String> regionSuggestions(Player player, String prefix) {
+    @NotNull List<String> regionSuggestions(@NotNull Player player, @NotNull String prefix) {
         List<String> out = new ArrayList<>();
         for (String id : worldRegionIds(player)) {
             if (id.toLowerCase(Locale.ROOT).startsWith(prefix)) {
@@ -34,7 +35,7 @@ final class RegionSuggestionService {
         return out;
     }
 
-    private Collection<String> worldRegionIds(Player player) {
+    private @NotNull Collection<String> worldRegionIds(@NotNull Player player) {
         RegionManager regionManager = WorldGuard.getInstance().getPlatform().getRegionContainer()
                 .get(BukkitAdapter.adapt(player.getWorld()));
         if (regionManager == null) {

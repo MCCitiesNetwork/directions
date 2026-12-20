@@ -1,5 +1,6 @@
 package com.minecraftcitiesnetwork.directions.walk.coarse;
 
+import org.jetbrains.annotations.NotNull;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -21,7 +22,8 @@ public final class BuildOrder {
      * none for a region before the saved one (or when the build is done), the rows after
      * {@code progress.row()} for the saved region, and all of them for a later region.
      */
-    public static List<ChunkPos> after(List<ChunkPos> chunksOfRegion, BuildProgress progress, int regionX, int regionZ) {
+    public static @NotNull List<ChunkPos> after(@NotNull List<ChunkPos> chunksOfRegion, @NotNull BuildProgress progress,
+            int regionX, int regionZ) {
         if (progress.done()) {
             return List.of();
         }
@@ -51,7 +53,8 @@ public final class BuildOrder {
      * built, in the order the chunks are done. A resumed build decodes these first (without changing
      * the graph) so its first chunks link across the point where the earlier build stopped.
      */
-    public static List<ChunkPos> builtNeighbours(List<ChunkPos> toDo, Predicate<ChunkPos> builtBefore) {
+    public static @NotNull List<ChunkPos> builtNeighbours(@NotNull List<ChunkPos> toDo,
+            @NotNull Predicate<ChunkPos> builtBefore) {
         Set<ChunkPos> neighbours = new LinkedHashSet<>();
         for (ChunkPos chunk : toDo) {
             ChunkPos west = new ChunkPos(chunk.x() - 1, chunk.z());

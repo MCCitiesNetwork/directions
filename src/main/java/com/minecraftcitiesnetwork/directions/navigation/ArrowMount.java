@@ -18,6 +18,7 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSe
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSpawnEntity;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.Arrays;
 import java.util.Map;
@@ -59,14 +60,14 @@ final class ArrowMount implements PacketListener {
      * Records {@code arrow} as riding {@code owner}. Call before the owner's client is sent the entity:
      * the owner's client is told it rides as soon as the entity reaches them.
      */
-    void add(Player owner, Entity arrow) {
+    void add(@NotNull Player owner, @NotNull Entity arrow) {
         realPassengersByOwner.put(owner.getUniqueId(), owner.getPassengers().stream().mapToInt(Entity::getEntityId).toArray());
         arrowsByOwner.merge(owner.getUniqueId(), new int[]{arrow.getEntityId()},
                 (existing, added) -> IntStream.concat(Arrays.stream(existing), Arrays.stream(added)).toArray());
     }
 
     /** Drops the record of {@code arrow}, for when it is removed. */
-    void remove(UUID ownerId, Entity arrow) {
+    void remove(@NotNull UUID ownerId, @NotNull Entity arrow) {
         arrowsByOwner.computeIfPresent(ownerId, (id, existing) -> {
             int[] kept = Arrays.stream(existing).filter(entityId -> entityId != arrow.getEntityId()).toArray();
             return kept.length == 0 ? null : kept;
@@ -77,7 +78,7 @@ final class ArrowMount implements PacketListener {
     }
 
     @Override
-    public void onPacketSend(PacketSendEvent event) {
+    public void onPacketSend(@NotNull PacketSendEvent event) {
         User user = event.getUser();
         if (user == null || user.getUUID() == null) {
             return;
@@ -112,7 +113,7 @@ final class ArrowMount implements PacketListener {
     }
 
     /** The entity a movement packet moves, or -1 for any other packet. */
-    private static int movedEntityId(PacketSendEvent event) {
+    private static int movedEntityId(@NotNull PacketSendEvent event) {
         PacketTypeCommon type = event.getPacketType();
         if (type == PacketType.Play.Server.ENTITY_TELEPORT) {
             return new WrapperPlayServerEntityTeleport(event).getEntityId();
@@ -130,7 +131,7 @@ final class ArrowMount implements PacketListener {
         return -1;
     }
 
-    private void sendPassengers(User user, int ownerEntityId) {
+    private void sendPassengers(@NotNull User user, int ownerEntityId) {
         int[] arrows = arrowsByOwner.get(user.getUUID());
         if (arrows == null) {
             return;
@@ -139,11 +140,11 @@ final class ArrowMount implements PacketListener {
         user.sendPacketSilently(new WrapperPlayServerSetPassengers(ownerEntityId, withArrows(real, arrows)));
     }
 
-    private static int[] withArrows(int[] real, int[] arrows) {
+    private static int @NotNull [] withArrows(int @NotNull [] real, int @NotNull [] arrows) {
         return IntStream.concat(Arrays.stream(real), Arrays.stream(arrows)).toArray();
     }
 
-    private static boolean contains(int[] ids, int id) {
+    private static boolean contains(int @NotNull [] ids, int id) {
         for (int candidate : ids) {
             if (candidate == id) {
                 return true;

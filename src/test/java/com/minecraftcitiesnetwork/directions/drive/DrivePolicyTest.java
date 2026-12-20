@@ -3,14 +3,10 @@ package com.minecraftcitiesnetwork.directions.drive;
 import com.minecraftcitiesnetwork.directions.walk.Bounds;
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DrivePolicyTest {
     /** Road 0 runs east from (0,0) to (600,0). Road 1 goes south from its end to (600,600). */
@@ -36,19 +32,19 @@ class DrivePolicyTest {
     @Test
     void waitsForTheEnds() {
         tick(50, 0);
-        assertEquals(DrivePolicy.State.WAITING, policy.state());
+        Assertions.assertEquals(DrivePolicy.State.WAITING, policy.state());
         ends();
         tick(50, 0);
-        assertEquals(DrivePolicy.State.FOLLOWING, policy.state());
-        assertEquals(550 + 300, policy.route().length(), 1e-9);
+        Assertions.assertEquals(DrivePolicy.State.FOLLOWING, policy.state());
+        Assertions.assertEquals(550 + 300, policy.route().length(), 1e-9);
     }
 
     @Test
     void measuresSpeedOverHalfASecond() {
         ends();
         move(50, 0, 70, 0);
-        assertEquals(20, policy.speed(), 0.1);
-        assertEquals(20, policy.along(), 1.1);
+        Assertions.assertEquals(20, policy.speed(), 0.1);
+        Assertions.assertEquals(20, policy.along(), 1.1);
     }
 
     @Test
@@ -56,7 +52,7 @@ class DrivePolicyTest {
         ends();
         tick(50, 0);
         move(50, 12, 150, 12);
-        assertEquals(1, searches.size());
+        Assertions.assertEquals(1, searches.size());
     }
 
     @Test
@@ -64,9 +60,9 @@ class DrivePolicyTest {
         ends();
         move(50, 0, 100, 0);
         for (int i = 0; i < 19; i++) tick(100, 20);
-        assertEquals(1, searches.size());
+        Assertions.assertEquals(1, searches.size());
         for (int i = 0; i < 3; i++) tick(100, 20);
-        assertEquals(2, searches.size());
+        Assertions.assertEquals(2, searches.size());
     }
 
     @Test
@@ -74,9 +70,9 @@ class DrivePolicyTest {
         ends();
         move(50, 0, 200, 0);
         move(200, 0, 180, 0);
-        assertEquals(1, searches.size());
+        Assertions.assertEquals(1, searches.size());
         move(180, 0, 150, 0);
-        assertEquals(2, searches.size());
+        Assertions.assertEquals(2, searches.size());
     }
 
     /** Out along a dead end 600 long and back to near its start. */
@@ -98,27 +94,27 @@ class DrivePolicyTest {
             for (int i = 0; i < 60; i++) there.tick(now += 50, new Point(400 + i, 65, 2));
         }
         RoadRoute route = there.route();
-        assertEquals(2, route.stretches().size());
+        Assertions.assertEquals(2, route.stretches().size());
         int searched = searches.size();
         double turn = route.turns().getFirst().at();
         double before = there.along();
         int from = (int) Math.round(600 - (turn - before));
         for (int x = from; x <= turnsAt; x++) {
             there.tick(now += 50, new Point(x, 65, 2));
-            assertTrue(there.along() >= before && there.along() <= turn, "jumped to " + there.along() + " at " + x);
-            assertEquals(TurnKind.U_TURN, route.nextTurn(there.along()).kind());
+            Assertions.assertTrue(there.along() >= before && there.along() <= turn, "jumped to " + there.along() + " at " + x);
+            Assertions.assertEquals(TurnKind.U_TURN, route.nextTurn(there.along()).kind());
             before = there.along();
         }
         for (int i = 0; i < 40; i++) there.tick(now += 50, new Point(turnsAt, 65, 2 - i * 0.1));
         for (int x = turnsAt; x >= 120; x--) {
             there.tick(now += 50, new Point(x, 65, -2));
             if (x < turnsAt - 10) {
-                assertEquals(turn + 600 - x, there.along(), 1e-6);
-                assertNull(route.nextTurn(there.along()));
+                Assertions.assertEquals(turn + 600 - x, there.along(), 1e-6);
+                Assertions.assertNull(route.nextTurn(there.along()));
             }
         }
-        assertEquals(searched, searches.size());
-        assertEquals(DrivePolicy.State.FOLLOWING, there.state());
+        Assertions.assertEquals(searched, searches.size());
+        Assertions.assertEquals(DrivePolicy.State.FOLLOWING, there.state());
     }
 
     @Test
@@ -129,11 +125,11 @@ class DrivePolicyTest {
         DrivePolicy above = new DrivePolicy(decks, new Bounds(610, 60, 290, 620, 70, 310), n -> searches.add(now));
         above.ends(List.of(new RoadEnd(decks.roads().get(1), 300, 10)));
         for (int i = 0; i < 60; i++) above.tick(now += 50, new Point(50 + i, 65, 0));
-        assertEquals(1, searches.size());
+        Assertions.assertEquals(1, searches.size());
         for (int i = 0; i < 19; i++) above.tick(now += 50, new Point(110 + i, 77, 2));
-        assertEquals(1, searches.size());
+        Assertions.assertEquals(1, searches.size());
         for (int i = 0; i < 3; i++) above.tick(now += 50, new Point(130 + i, 77, 2));
-        assertEquals(2, searches.size());
+        Assertions.assertEquals(2, searches.size());
     }
 
     @Test
@@ -141,7 +137,7 @@ class DrivePolicyTest {
         ends();
         move(50, 0, 100, 0);
         for (int i = 0; i < 200; i++) tick(100 + i % 2 * 5, 20);
-        for (int i = 1; i < searches.size(); i++) assertTrue(searches.get(i) - searches.get(i - 1) >= 1000);
+        for (int i = 1; i < searches.size(); i++) Assertions.assertTrue(searches.get(i) - searches.get(i - 1) >= 1000);
     }
 
     @Test
@@ -149,43 +145,43 @@ class DrivePolicyTest {
         ends();
         tick(50, 0);
         tick(400, 0);
-        assertEquals(2, searches.size());
-        assertEquals(200 + 300, policy.route().length(), 1e-9);
+        Assertions.assertEquals(2, searches.size());
+        Assertions.assertEquals(200 + 300, policy.route().length(), 1e-9);
     }
 
     @Test
     void offTheNetworkItNamesTheNearestRoadAndStartsWhenClose() {
         ends();
         tick(300, 60);
-        assertEquals(DrivePolicy.State.OFF_NETWORK, policy.state());
-        assertEquals(60, policy.nearestRoad().offset(), 1e-9);
+        Assertions.assertEquals(DrivePolicy.State.OFF_NETWORK, policy.state());
+        Assertions.assertEquals(60, policy.nearestRoad().offset(), 1e-9);
         move(300, 60, 300, 20);
-        assertEquals(DrivePolicy.State.FOLLOWING, policy.state());
+        Assertions.assertEquals(DrivePolicy.State.FOLLOWING, policy.state());
     }
 
     @Test
     void finishesNearTheEndAndLetsThePlayerLookForASpace() {
         ends();
         move(600, 200, 600, 284);
-        assertEquals(DrivePolicy.State.FOLLOWING, policy.state());
+        Assertions.assertEquals(DrivePolicy.State.FOLLOWING, policy.state());
         move(600, 284, 600, 286);
-        assertEquals(DrivePolicy.State.FINISHED, policy.state());
+        Assertions.assertEquals(DrivePolicy.State.FINISHED, policy.state());
         int before = searches.size();
         move(600, 286, 600, 480);
         move(600, 480, 600, 120);
-        assertEquals(before, searches.size());
-        assertNull(policy.route());
+        Assertions.assertEquals(before, searches.size());
+        Assertions.assertNull(policy.route());
         move(600, 120, 600, 90);
-        assertEquals(before + 1, searches.size());
-        assertEquals(DrivePolicy.State.FOLLOWING, policy.state());
+        Assertions.assertEquals(before + 1, searches.size());
+        Assertions.assertEquals(DrivePolicy.State.FOLLOWING, policy.state());
     }
 
     @Test
     void veryCloseNeedsNoRoad() {
         ends();
         tick(600, 280);
-        assertEquals(DrivePolicy.State.CLOSE, policy.state());
-        assertTrue(searches.isEmpty());
+        Assertions.assertEquals(DrivePolicy.State.CLOSE, policy.state());
+        Assertions.assertTrue(searches.isEmpty());
     }
 
     @Test
@@ -195,11 +191,11 @@ class DrivePolicyTest {
         DrivePolicy stuck = new DrivePolicy(split, new Bounds(610, 60, 390, 620, 70, 410), n -> searches.add(now));
         stuck.ends(List.of(new RoadEnd(split.roads().get(1), 200, 10)));
         for (int i = 0; i < 190; i++) stuck.tick(now += 50, new Point(50, 65, 0));
-        assertEquals(DrivePolicy.State.NO_ROUTE, stuck.state());
-        assertEquals(1, searches.size());
-        assertTrue(stuck.takeNoRouteMessage());
+        Assertions.assertEquals(DrivePolicy.State.NO_ROUTE, stuck.state());
+        Assertions.assertEquals(1, searches.size());
+        Assertions.assertTrue(stuck.takeNoRouteMessage());
         for (int i = 0; i < 20; i++) stuck.tick(now += 50, new Point(50, 65, 0));
-        assertEquals(2, searches.size());                         // ten seconds later
-        assertFalse(stuck.takeNoRouteMessage());
+        Assertions.assertEquals(2, searches.size());                         // ten seconds later
+        Assertions.assertFalse(stuck.takeNoRouteMessage());
     }
 }

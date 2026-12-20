@@ -3,6 +3,7 @@ package com.minecraftcitiesnetwork.directions.walk.bukkit;
 import com.minecraftcitiesnetwork.directions.walk.WalkSettings;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -21,7 +22,8 @@ public final class TrailRenderer {
      * @param end        where to draw the end marker, or null when the end is not in this stretch
      * @param farSighted drawn past the 32 blocks at which clients usually stop drawing particles
      */
-    public record Trail(List<Vector> points, int accentFrom, int accentTo, @Nullable Vector end, boolean farSighted) {
+    public record Trail(@NotNull List<Vector> points, int accentFrom, int accentTo, @Nullable Vector end,
+            boolean farSighted) {
     }
 
     private static final int END_COUNT = 6;
@@ -29,13 +31,13 @@ public final class TrailRenderer {
     private final TrailStyle style;
     private final WalkSettings settings;
 
-    public TrailRenderer(TrailStyle style, WalkSettings settings) {
+    public TrailRenderer(@NotNull TrailStyle style, @NotNull WalkSettings settings) {
         this.style = style;
         this.settings = settings;
     }
 
     /** Call every tick; draws every {@code trail-refresh-ticks}, and only then asks for the trail. */
-    public void render(Player player, Supplier<Trail> source, long tick) {
+    public void render(@NotNull Player player, @NotNull Supplier<Trail> source, long tick) {
         if (tick % settings.trailRefreshTicks() != 0) {
             return;
         }
@@ -55,7 +57,8 @@ public final class TrailRenderer {
         }
     }
 
-    private static void draw(ParticleStyle particle, Player player, Vector at, int count, boolean farSighted) {
+    private static void draw(@NotNull ParticleStyle particle, @NotNull Player player, @NotNull Vector at, int count,
+            boolean farSighted) {
         particle.spawn(player, at.getX(), at.getY(), at.getZ(), count, farSighted);
     }
 }

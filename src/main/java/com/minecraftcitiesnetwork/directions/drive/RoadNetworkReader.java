@@ -5,6 +5,8 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.io.Reader;
 import java.util.ArrayList;
@@ -20,7 +22,7 @@ public final class RoadNetworkReader {
 
     /** Why a file was rejected. */
     public static final class RoadFileException extends Exception {
-        RoadFileException(String message) {
+        RoadFileException(@NotNull String message) {
             super(message);
         }
     }
@@ -28,7 +30,7 @@ public final class RoadNetworkReader {
     private RoadNetworkReader() {
     }
 
-    public static RoadNetwork read(Reader json) throws RoadFileException {
+    public static @NotNull RoadNetwork read(@NotNull Reader json) throws RoadFileException {
         JsonElement root;
         try {
             root = JsonParser.parseReader(json);
@@ -73,7 +75,7 @@ public final class RoadNetworkReader {
         return new RoadNetwork(roads);
     }
 
-    private static Road road(JsonObject road, Set<Integer> nodes) throws RoadFileException {
+    private static @NotNull Road road(@NotNull JsonObject road, @NotNull Set<Integer> nodes) throws RoadFileException {
         int id = whole(road, "id", "road");
         String where = "road " + id;
         int from = whole(road, "from", where);
@@ -101,7 +103,7 @@ public final class RoadNetworkReader {
                 road.has("closed") && flag(road, "closed", where), new Line(points));
     }
 
-    private static Point point(JsonElement json, String where) throws RoadFileException {
+    private static @NotNull Point point(@NotNull JsonElement json, @NotNull String where) throws RoadFileException {
         if (json.isJsonArray() && json.getAsJsonArray().size() == 3) {
             JsonArray p = json.getAsJsonArray();
             if (isFinite(p.get(0)) && isFinite(p.get(1)) && isFinite(p.get(2))) {
@@ -111,18 +113,21 @@ public final class RoadNetworkReader {
         throw new RoadFileException(where + ": bad point " + json);
     }
 
-    private static JsonArray list(JsonObject in, String key, String where) throws RoadFileException {
+    private static @NotNull JsonArray list(@NotNull JsonObject in, @NotNull String key,
+            @NotNull String where) throws RoadFileException {
         if (!(in.get(key) instanceof JsonArray list)) {
             throw new RoadFileException(where + ": no " + key);
         }
         return list;
     }
 
-    private static int whole(JsonObject in, String key, String where) throws RoadFileException {
+    private static int whole(@NotNull JsonObject in, @NotNull String key,
+            @NotNull String where) throws RoadFileException {
         return (int) number(in, key, where);
     }
 
-    private static double number(JsonObject in, String key, String where) throws RoadFileException {
+    private static double number(@NotNull JsonObject in, @NotNull String key,
+            @NotNull String where) throws RoadFileException {
         JsonElement value = in.get(key);
         if (!isFinite(value)) {
             throw new RoadFileException(where + ": no " + key);
@@ -130,7 +135,8 @@ public final class RoadNetworkReader {
         return value.getAsDouble();
     }
 
-    private static boolean flag(JsonObject in, String key, String where) throws RoadFileException {
+    private static boolean flag(@NotNull JsonObject in, @NotNull String key,
+            @NotNull String where) throws RoadFileException {
         JsonElement value = in.get(key);
         if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isBoolean()) {
             throw new RoadFileException(where + ": no " + key);
@@ -138,7 +144,7 @@ public final class RoadNetworkReader {
         return value.getAsBoolean();
     }
 
-    private static boolean isFinite(JsonElement value) {
+    private static boolean isFinite(@Nullable JsonElement value) {
         return value != null && value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber()
                 && Double.isFinite(value.getAsDouble());
     }

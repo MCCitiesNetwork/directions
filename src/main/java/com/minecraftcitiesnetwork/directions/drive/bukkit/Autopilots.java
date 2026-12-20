@@ -4,6 +4,7 @@ import com.minecraftcitiesnetwork.directions.drive.DriveAutopilot.Refusal;
 import com.minecraftcitiesnetwork.directions.drive.DriveAutopilot.Stop;
 import java.util.function.Consumer;
 import org.bukkit.entity.Player;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -14,10 +15,10 @@ public interface Autopilots {
     /** One vehicle driving itself. */
     interface Drive {
         /** Keeps to the guide's route, which may have changed. Call it each tick there is a guide. */
-        void follow(DriveGuide guide);
+        void follow(@NotNull DriveGuide guide);
 
         /** Brakes to a standstill, then gives the controls back. */
-        void finish(Stop why);
+        void finish(@NotNull Stop why);
 
         /** Gives the controls back now. */
         void release();
@@ -27,10 +28,10 @@ public interface Autopilots {
     }
 
     /** Whether the player is at the wheel of a vehicle that may drive itself. */
-    boolean allowed(Player player);
+    boolean allowed(@NotNull Player player);
 
     /** Why the player's vehicle cannot take the guide's route now, or null when it can. */
-    @Nullable Refusal refusal(Player player, DriveGuide guide);
+    @Nullable Refusal refusal(@NotNull Player player, @NotNull DriveGuide guide);
 
     /**
      * Only when {@link #refusal} is null.
@@ -38,7 +39,7 @@ public interface Autopilots {
      * @param ended told once why it stopped, or null if it was released or the driver got out
      * @return null if the Vehicles plugin would not have it
      */
-    @Nullable Drive start(Player player, DriveGuide guide, Consumer<@Nullable Stop> ended);
+    @Nullable Drive start(@NotNull Player player, @NotNull DriveGuide guide, Consumer<@Nullable Stop> ended);
 
     /** For this server, or null when its Vehicles plugin cannot do it. Only call it when that plugin is enabled. */
     static @Nullable Autopilots find() {

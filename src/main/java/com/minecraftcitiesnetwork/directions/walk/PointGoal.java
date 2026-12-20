@@ -1,5 +1,7 @@
 package com.minecraftcitiesnetwork.directions.walk;
 
+import org.jetbrains.annotations.NotNull;
+
 /**
  * Within {@code radius} of a coordinate, measured from the cell's centre, ignoring height unless
  * {@code includeY}. Mirrors {@code Waypoint.Coordinates.isWithinRadius}.
@@ -17,13 +19,13 @@ public record PointGoal(double x, double y, double z, double radius, boolean inc
     }
 
     @Override
-    public boolean mayOverlap(Window w) {
+    public boolean mayOverlap(@NotNull Window w) {
         return Math.floor(x + radius) >= w.minX() && Math.floor(x - radius) <= w.maxX()
                 && Math.floor(z + radius) >= w.minZ() && Math.floor(z - radius) <= w.maxZ();
     }
 
     @Override
-    public Bounds bounds() {
+    public @NotNull Bounds bounds() {
         int minY = includeY ? (int) Math.floor(y - radius) : Short.MIN_VALUE;
         int maxY = includeY ? (int) Math.floor(y + radius) : Short.MAX_VALUE;
         return new Bounds((int) Math.floor(x - radius), minY, (int) Math.floor(z - radius),

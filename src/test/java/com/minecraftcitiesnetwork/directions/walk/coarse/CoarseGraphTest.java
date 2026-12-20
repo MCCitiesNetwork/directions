@@ -1,17 +1,12 @@
 package com.minecraftcitiesnetwork.directions.walk.coarse;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 class CoarseGraphTest {
@@ -30,13 +25,13 @@ class CoarseGraphTest {
         ComponentId b = id(1, 0);
         graph.replace(1, 0, List.of(node(b)), EnumSet.noneOf(Side.class));
         graph.replace(0, 0, List.of(node(a, b)), EnumSet.of(Side.EAST));
-        assertEquals(List.of(a), graph.node(b).edges());
+        Assertions.assertEquals(List.of(a), graph.node(b).edges());
 
         graph.replace(1, 0, List.of(node(b, a)), EnumSet.of(Side.WEST));
-        assertEquals(List.of(b), graph.node(a).edges());
+        Assertions.assertEquals(List.of(b), graph.node(a).edges());
 
         graph.replace(1, 0, List.of(node(b)), EnumSet.of(Side.WEST));
-        assertTrue(graph.node(a).edges().isEmpty());
+        Assertions.assertTrue(graph.node(a).edges().isEmpty());
     }
 
     @Test
@@ -78,7 +73,7 @@ class CoarseGraphTest {
         for (List<CoarseNode> nodes : graph.snapshot().values()) {
             for (CoarseNode source : nodes) {
                 for (ComponentId target : source.edges()) {
-                    assertSame(graph.node(target).id(), target, "edge " + source.id() + " -> " + target);
+                    Assertions.assertSame(graph.node(target).id(), target, "edge " + source.id() + " -> " + target);
                 }
             }
         }
@@ -95,7 +90,7 @@ class CoarseGraphTest {
         // Recomputing the middle chunk with only one side known keeps the other side's edge.
         graph.replace(0, 0, List.of(node(id(0, 0), id(1, 0))), EnumSet.of(Side.EAST));
         assertInterned(graph);
-        assertEquals(2, graph.node(id(0, 0)).edges().size());
+        Assertions.assertEquals(2, graph.node(id(0, 0)).edges().size());
         graph.replace(1, 0, List.of(node(id(1, 0), id(0, 0))), EnumSet.of(Side.WEST));
         assertInterned(graph);
     }
@@ -105,8 +100,8 @@ class CoarseGraphTest {
             for (CoarseNode source : nodes) {
                 for (ComponentId target : source.edges()) {
                     CoarseNode other = graph.node(target);
-                    assertTrue(other != null, "edge to missing node " + target);
-                    assertTrue(other.edges().contains(source.id()), "no edge back from " + target);
+                    Assertions.assertTrue(other != null, "edge to missing node " + target);
+                    Assertions.assertTrue(other.edges().contains(source.id()), "no edge back from " + target);
                 }
             }
         }
@@ -121,11 +116,11 @@ class CoarseGraphTest {
         graph.replace(1, 0, List.of(node(east)), EnumSet.noneOf(Side.class));
         graph.replace(0, -1, List.of(node(north)), EnumSet.noneOf(Side.class));
         graph.replace(0, 0, List.of(node(a, east, north)), EnumSet.of(Side.EAST, Side.NORTH));
-        assertEquals(2, graph.node(a).edges().size());
+        Assertions.assertEquals(2, graph.node(a).edges().size());
 
         graph.replace(0, 0, List.of(node(a)), EnumSet.of(Side.EAST));
-        assertEquals(List.of(north), graph.node(a).edges());
-        assertTrue(graph.node(east).edges().isEmpty());
+        Assertions.assertEquals(List.of(north), graph.node(a).edges());
+        Assertions.assertTrue(graph.node(east).edges().isEmpty());
     }
 
     @Test
@@ -136,8 +131,8 @@ class CoarseGraphTest {
         graph.replace(1, 0, List.of(node(b)), EnumSet.noneOf(Side.class));
         graph.replace(0, 0, List.of(node(a, b)), EnumSet.of(Side.EAST));
         graph.replace(1, 0, List.of(), EnumSet.of(Side.WEST));
-        assertNull(graph.node(b));
-        assertTrue(graph.node(a).edges().isEmpty());
+        Assertions.assertNull(graph.node(b));
+        Assertions.assertTrue(graph.node(a).edges().isEmpty());
     }
 
     @Test
@@ -146,43 +141,43 @@ class CoarseGraphTest {
         graph.replace(1, 0, List.of(node(id(1, 0))), EnumSet.noneOf(Side.class));
         graph.replace(-1, -1, List.of(node(id(-1, -1)), node(new ComponentId(-1, -1, -15, 64, -16))), EnumSet.noneOf(Side.class));
         CoarseGraph copy = CoarseGraph.of(graph.snapshot());
-        assertEquals(graph.size(), copy.size());
-        assertEquals(graph.chunkCount(), copy.chunkCount());
-        assertEquals(3, copy.size());
+        Assertions.assertEquals(graph.size(), copy.size());
+        Assertions.assertEquals(graph.chunkCount(), copy.chunkCount());
+        Assertions.assertEquals(3, copy.size());
     }
 
     @Test
     void boundsCoverEveryChunkEverPut() {
         CoarseGraph graph = new CoarseGraph();
-        assertNull(graph.bounds());
+        Assertions.assertNull(graph.bounds());
         graph.replace(2, -3, List.of(node(id(2, -3))), EnumSet.noneOf(Side.class));
-        assertEquals(new CoarseGraph.ChunkBounds(2, -3, 2, -3), graph.bounds());
+        Assertions.assertEquals(new CoarseGraph.ChunkBounds(2, -3, 2, -3), graph.bounds());
         graph.replace(-5, 4, List.of(), EnumSet.noneOf(Side.class));
-        assertEquals(new CoarseGraph.ChunkBounds(-5, -3, 2, 4), graph.bounds());
+        Assertions.assertEquals(new CoarseGraph.ChunkBounds(-5, -3, 2, 4), graph.bounds());
         CoarseGraph copy = CoarseGraph.of(graph.snapshot());
-        assertEquals(graph.bounds(), copy.bounds());
+        Assertions.assertEquals(graph.bounds(), copy.bounds());
     }
 
     @Test
     void nodeEdgesAreSortedAndDeduplicated() {
         CoarseNode n = new CoarseNode(id(0, 0), 60, 70, List.of(id(1, 0), id(0, 1), id(1, 0), id(0, 1), id(1, 0)));
-        assertEquals(List.of(id(0, 1), id(1, 0)), n.edges());
+        Assertions.assertEquals(List.of(id(0, 1), id(1, 0)), n.edges());
     }
 
     @Test
     void chunkKeysRoundTripNegatives() {
         long key = ChunkKeys.key(-5, 7);
-        assertEquals(-5, ChunkKeys.x(key));
-        assertEquals(7, ChunkKeys.z(key));
+        Assertions.assertEquals(-5, ChunkKeys.x(key));
+        Assertions.assertEquals(7, ChunkKeys.z(key));
         key = ChunkKeys.key(3, -9);
-        assertEquals(3, ChunkKeys.x(key));
-        assertEquals(-9, ChunkKeys.z(key));
+        Assertions.assertEquals(3, ChunkKeys.x(key));
+        Assertions.assertEquals(-9, ChunkKeys.z(key));
     }
 
     @Test
     void isEmptyOnlyWithoutAnyNode() {
-        assertTrue(new CoarseGraph().isEmpty());
-        assertTrue(CoarseGraph.of(Map.of(ChunkKeys.key(0, 0), List.of())).isEmpty());
-        assertFalse(CoarseGraph.of(Map.of(ChunkKeys.key(0, 0), List.of(node(id(0, 0))))).isEmpty());
+        Assertions.assertTrue(new CoarseGraph().isEmpty());
+        Assertions.assertTrue(CoarseGraph.of(Map.of(ChunkKeys.key(0, 0), List.of())).isEmpty());
+        Assertions.assertFalse(CoarseGraph.of(Map.of(ChunkKeys.key(0, 0), List.of(node(id(0, 0))))).isEmpty());
     }
 }

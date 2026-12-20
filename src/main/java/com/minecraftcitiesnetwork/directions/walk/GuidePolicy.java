@@ -1,5 +1,8 @@
 package com.minecraftcitiesnetwork.directions.walk;
 
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 /**
  * Decides when one walking leg needs a new search and what to do with the answer. Pure: the caller
  * supplies time, position and search results. One instance per walking leg; not thread-safe.
@@ -23,7 +26,7 @@ public final class GuidePolicy {
     }
 
     /** @param routeEnd the end of the route being followed, or null for the leg's first search */
-    public record SearchOrder(int generation, Reason reason, Cell routeEnd) {
+    public record SearchOrder(int generation, @NotNull Reason reason, @Nullable Cell routeEnd) {
     }
 
     private enum State {
@@ -47,12 +50,12 @@ public final class GuidePolicy {
     private boolean announced;
     private boolean pendingMessage;
 
-    public GuidePolicy(Tuning tuning) {
+    public GuidePolicy(@NotNull Tuning tuning) {
         this.tuning = tuning;
     }
 
     /** Updates position along the route and returns a search to start now, or null. */
-    public SearchOrder tick(Observation o) {
+    public @Nullable SearchOrder tick(@NotNull Observation o) {
         lastX = o.x();
         lastZ = o.z();
         double offRoute = 0.0;
@@ -88,7 +91,7 @@ public final class GuidePolicy {
         return new SearchOrder(generation, want, route == null ? null : route.end());
     }
 
-    public void onResult(int resultGeneration, SearchResult result, long nowMillis) {
+    public void onResult(int resultGeneration, @NotNull SearchResult result, long nowMillis) {
         inFlight = false;
         if (resultGeneration != generation) {
             return;
@@ -128,7 +131,7 @@ public final class GuidePolicy {
         waitUntil = Long.MIN_VALUE;
     }
 
-    public Route route() {
+    public @Nullable Route route() {
         return state == State.FOLLOWING ? route : null;
     }
 
@@ -147,7 +150,7 @@ public final class GuidePolicy {
         return message;
     }
 
-    private Reason followingReason(Observation o, double offRoute) {
+    private @Nullable Reason followingReason(@NotNull Observation o, double offRoute) {
         if (o.blockedAhead()) {
             return Reason.BLOCKED;
         }
@@ -163,7 +166,7 @@ public final class GuidePolicy {
         return null;
     }
 
-    private boolean retryDue(Observation o) {
+    private boolean retryDue(@NotNull Observation o) {
         return o.nowMillis() - failedAt >= RETRY_MILLIS
                 || Math.hypot(o.x() - failedX, o.z() - failedZ) >= RETRY_DISTANCE;
     }

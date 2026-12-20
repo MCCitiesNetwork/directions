@@ -1,5 +1,6 @@
 package com.minecraftcitiesnetwork.directions.drive;
 
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -13,7 +14,8 @@ import java.util.List;
  * @param left     the distance left to the destination
  * @param bearing  the side the destination is on for ARRIVING, else null
  */
-public record DriveReadout(Kind kind, @Nullable Turn turn, double distance, double left, @Nullable Bearing bearing) {
+public record DriveReadout(@NotNull Kind kind, @Nullable Turn turn, double distance, double left,
+        @Nullable Bearing bearing) {
     /** STRAIGHT is the ordinary arrow, with no road to speak of. */
     public enum Kind { STRAIGHT, HEAD_TO_ROAD, CONTINUE, TURN_IN, TURN_NOW, ARRIVING }
 
@@ -34,8 +36,9 @@ public record DriveReadout(Kind kind, @Nullable Turn turn, double distance, doub
      * @param target the destination
      * @param direct the distance to it in a straight line
      */
-    public static DriveReadout of(DrivePolicy policy, DriveSettings settings, Point player, Point facing,
-                                  Point target, double direct) {
+    public static @NotNull DriveReadout of(@NotNull DrivePolicy policy, @NotNull DriveSettings settings,
+            @NotNull Point player, @NotNull Point facing,
+                                  @NotNull Point target, double direct) {
         return switch (policy.state()) {
             case WAITING, CLOSE, NO_ROUTE -> new DriveReadout(Kind.STRAIGHT, null, direct, direct, null);
             case OFF_NETWORK -> new DriveReadout(Kind.HEAD_TO_ROAD, null, policy.nearestRoad().offset(), direct, null);
@@ -44,7 +47,7 @@ public record DriveReadout(Kind kind, @Nullable Turn turn, double distance, doub
         };
     }
 
-    private static DriveReadout following(DrivePolicy policy, DriveSettings settings) {
+    private static @NotNull DriveReadout following(@NotNull DrivePolicy policy, @NotNull DriveSettings settings) {
         RoadRoute route = policy.route();
         double along = policy.along();
         double left = route.remaining(along) + route.walk();
@@ -61,7 +64,7 @@ public record DriveReadout(Kind kind, @Nullable Turn turn, double distance, doub
     }
 
     /** Where the arrow points. */
-    public static Point arrow(DrivePolicy policy, Point target) {
+    public static @NotNull Point arrow(@NotNull DrivePolicy policy, @NotNull Point target) {
         return switch (policy.state()) {
             case FOLLOWING -> policy.route().lanePoint(
                     policy.along() + Math.clamp(policy.speed() * ARROW_SECONDS, MIN_ARROW, MAX_ARROW));
@@ -76,11 +79,11 @@ public record DriveReadout(Kind kind, @Nullable Turn turn, double distance, doub
      * @param turnFrom the first point of the turn
      * @param turnTo   the point after its last; the same as turnFrom when no turn is in sight
      */
-    public record Trail(List<Point> points, int turnFrom, int turnTo) {
+    public record Trail(@NotNull List<Point> points, int turnFrom, int turnTo) {
     }
 
     /** Empty when there is no route to follow. */
-    public static Trail trail(DrivePolicy policy, DriveSettings settings) {
+    public static @NotNull Trail trail(@NotNull DrivePolicy policy, @NotNull DriveSettings settings) {
         if (policy.state() != DrivePolicy.State.FOLLOWING) {
             return new Trail(List.of(), 0, 0);
         }

@@ -1,5 +1,7 @@
 package com.minecraftcitiesnetwork.directions.walk;
 
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -13,43 +15,43 @@ import java.util.function.LongSupplier;
  * the least recently read are dropped, down to 90% of the limit.
  */
 public final class ColumnStore {
-    private record Key(UUID world, int x, int z) {
+    private record Key(@NotNull UUID world, int x, int z) {
     }
 
     private static final class Entry {
         final ColumnChunk chunk;
         volatile long lastAccess;
 
-        Entry(ColumnChunk chunk, long now) {
+        Entry(@NotNull ColumnChunk chunk, long now) {
             this.chunk = chunk;
             this.lastAccess = now;
         }
     }
 
-    private record Aged(Key key, Entry entry, long lastAccess) {
+    private record Aged(@NotNull Key key, @NotNull Entry entry, long lastAccess) {
     }
 
     private final ConcurrentHashMap<Key, Entry> entries = new ConcurrentHashMap<>();
     private final int maxChunks;
     private final LongSupplier clock;
 
-    public ColumnStore(int maxChunks, LongSupplier millisClock) {
+    public ColumnStore(int maxChunks, @NotNull LongSupplier millisClock) {
         this.maxChunks = maxChunks;
         this.clock = millisClock;
     }
 
-    public void put(UUID world, ColumnChunk chunk) {
+    public void put(@NotNull UUID world, @NotNull ColumnChunk chunk) {
         entries.put(new Key(world, chunk.chunkX(), chunk.chunkZ()), new Entry(chunk, clock.getAsLong()));
         if (entries.size() > maxChunks) {
             trim();
         }
     }
 
-    public boolean contains(UUID world, int chunkX, int chunkZ) {
+    public boolean contains(@NotNull UUID world, int chunkX, int chunkZ) {
         return entries.containsKey(new Key(world, chunkX, chunkZ));
     }
 
-    public void remove(UUID world, int chunkX, int chunkZ) {
+    public void remove(@NotNull UUID world, int chunkX, int chunkZ) {
         entries.remove(new Key(world, chunkX, chunkZ));
     }
 
@@ -62,7 +64,7 @@ public final class ColumnStore {
     }
 
     /** A view for one thread. It remembers the last chunk it read, so make a new one per search. */
-    public Terrain terrain(UUID world) {
+    public @NotNull Terrain terrain(@NotNull UUID world) {
         return new View(world);
     }
 
@@ -85,12 +87,12 @@ public final class ColumnStore {
         private int lastZ = Integer.MIN_VALUE;
         private ColumnChunk last;
 
-        View(UUID world) {
+        View(@NotNull UUID world) {
             this.world = world;
         }
 
         @Override
-        public int[] surfaces(int x, int z) {
+        public int @Nullable [] surfaces(int x, int z) {
             int cx = x >> 4;
             int cz = z >> 4;
             if (cx != lastX || cz != lastZ) {

@@ -1,5 +1,6 @@
 package com.minecraftcitiesnetwork.directions.walk.coarse;
 
+import org.jetbrains.annotations.NotNull;
 import java.util.Map;
 
 /**
@@ -8,5 +9,5 @@ import java.util.Map;
  * @param borderCells cell keys of the component on each edge row of the chunk, sorted ascending;
  *                    a side with no cells maps to an empty array
  */
-public record Component(ComponentId id, int minY, int maxY, Map<Side, long[]> borderCells) {
+public record Component(@NotNull ComponentId id, int minY, int maxY, @NotNull Map<Side, long[]> borderCells) {
 }

@@ -4,6 +4,7 @@ import com.minecraftcitiesnetwork.directions.model.CostModel;
 import com.minecraftcitiesnetwork.directions.model.Line;
 import com.minecraftcitiesnetwork.directions.model.RouteResult;
 import com.minecraftcitiesnetwork.directions.model.Stop;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -15,7 +16,7 @@ import java.util.Map;
 import java.util.PriorityQueue;
 import java.util.Set;
 
-public class TransitGraph {
+public final class TransitGraph {
     private final Map<String, Stop> stopsById;
     private final Map<String, Map<String, Double>> staticAdjacency;
     private final Set<String> transitEdges;
@@ -26,11 +27,11 @@ public class TransitGraph {
     private final boolean hasFixedCostLines;
 
     public TransitGraph(
-            Collection<Stop> stops,
-            List<Line> lines,
+            @NotNull Collection<Stop> stops,
+            @NotNull List<Line> lines,
             double transferPenalty,
             double maxWalkingDistance,
-            String walkingTransferPolicy
+            @NotNull String walkingTransferPolicy
     ) {
         this.maxWalkingDistance = maxWalkingDistance;
         this.walkingTransferPolicy = walkingTransferPolicy;
@@ -56,23 +57,23 @@ public class TransitGraph {
         return hasFixedCostLines;
     }
 
-    public Map<String, Stop> getStopsById() {
+    public @NotNull Map<String, Stop> stopsById() {
         return stopsById;
     }
 
-    public boolean isTransitHop(String from, String to) {
+    public boolean isTransitHop(@NotNull String from, @NotNull String to) {
         return transitEdges.contains(edgeKey(from, to));
     }
 
-    public Set<String> transitLineNames(String from, String to) {
+    public @NotNull Set<String> transitLineNames(@NotNull String from, @NotNull String to) {
         return transitEdgeLines.getOrDefault(edgeKey(from, to), Set.of());
     }
 
-    public RouteResult route(
-            String startNode,
-            String targetNode,
-            Map<String, Double> startToStops,
-            Map<String, Double> stopsToTarget
+    public @NotNull RouteResult route(
+            @NotNull String startNode,
+            @NotNull String targetNode,
+            @NotNull Map<String, Double> startToStops,
+            @NotNull Map<String, Double> stopsToTarget
     ) {
         Map<String, Map<String, Double>> working = copyGraph(staticAdjacency);
         working.putIfAbsent(startNode, new HashMap<>());
@@ -88,7 +89,7 @@ public class TransitGraph {
     }
 
 
-    public List<StopDistance> nearestStops(double x, double z, String worldName, int limit) {
+    public @NotNull List<StopDistance> nearestStops(double x, double z, @NotNull String worldName, int limit) {
         List<StopDistance> candidates = new ArrayList<>();
         for (Stop stop : stopsById.values()) {
             if (!stop.worldName().equalsIgnoreCase(worldName)) {
@@ -105,7 +106,7 @@ public class TransitGraph {
         return candidates;
     }
 
-    public List<StopDistance> stopsWithinDistance(double x, double z, String worldName) {
+    public @NotNull List<StopDistance> stopsWithinDistance(double x, double z, @NotNull String worldName) {
         List<StopDistance> inRange = new ArrayList<>();
         for (StopDistance sd : nearestStops(x, z, worldName, Integer.MAX_VALUE)) {
             if (sd.distance() <= maxWalkingDistance) {
@@ -115,7 +116,7 @@ public class TransitGraph {
         return inRange;
     }
 
-    private void buildTransitEdges(List<Line> lines, double transferPenalty) {
+    private void buildTransitEdges(@NotNull List<Line> lines, double transferPenalty) {
         for (Line line : lines) {
             List<String> ids = line.stops();
             for (int i = 0; i < ids.size(); i++) {
@@ -156,7 +157,7 @@ public class TransitGraph {
         }
     }
 
-    private void indexStopTransitKinds(List<Line> lines) {
+    private void indexStopTransitKinds(@NotNull List<Line> lines) {
         for (Line line : lines) {
             String kind = line.type().toLowerCase();
             if (!kind.equals("bus") && !kind.equals("train")) {
@@ -168,7 +169,7 @@ public class TransitGraph {
         }
     }
 
-    private boolean shareTransitKind(String stopA, String stopB) {
+    private boolean shareTransitKind(@NotNull String stopA, @NotNull String stopB) {
         if (walkingTransferPolicy.equals("strict")) {
             return true;
         }
@@ -185,7 +186,7 @@ public class TransitGraph {
         return false;
     }
 
-    private static Map<String, Map<String, Double>> copyGraph(Map<String, Map<String, Double>> source) {
+    private static @NotNull Map<String, Map<String, Double>> copyGraph(@NotNull Map<String, Map<String, Double>> source) {
         Map<String, Map<String, Double>> copy = new HashMap<>();
         for (Map.Entry<String, Map<String, Double>> e : source.entrySet()) {
             copy.put(e.getKey(), new HashMap<>(e.getValue()));
@@ -193,7 +194,8 @@ public class TransitGraph {
         return copy;
     }
 
-    private static void addBidirectionalEdge(Map<String, Map<String, Double>> graph, String a, String b, double w) {
+    private static void addBidirectionalEdge(@NotNull Map<String, Map<String, Double>> graph, @NotNull String a,
+            @NotNull String b, double w) {
         graph.putIfAbsent(a, new HashMap<>());
         graph.putIfAbsent(b, new HashMap<>());
         Map<String, Double> aNeighbors = graph.get(a);
@@ -202,19 +204,19 @@ public class TransitGraph {
         bNeighbors.put(a, Math.min(bNeighbors.getOrDefault(a, Double.POSITIVE_INFINITY), w));
     }
 
-    private static String edgeKey(String a, String b) {
+    private static @NotNull String edgeKey(@NotNull String a, @NotNull String b) {
         return a + "->" + b;
     }
 
-    public RouteResult routeAStar(
-            String startNode,
+    public @NotNull RouteResult routeAStar(
+            @NotNull String startNode,
             double startX,
             double startZ,
-            String targetNode,
+            @NotNull String targetNode,
             double targetX,
             double targetZ,
-            Map<String, Double> startToStops,
-            Map<String, Double> stopsToTarget
+            @NotNull Map<String, Double> startToStops,
+            @NotNull Map<String, Double> stopsToTarget
     ) {
         Map<String, Map<String, Double>> working = copyGraph(staticAdjacency);
         working.putIfAbsent(startNode, new HashMap<>());
@@ -237,11 +239,11 @@ public class TransitGraph {
         return aStarShortestPath(working, pos, startNode, targetNode);
     }
 
-    private static RouteResult aStarShortestPath(
-            Map<String, Map<String, Double>> graph,
-            Map<String, NodePos> nodePositions,
-            String start,
-            String target
+    private static @NotNull RouteResult aStarShortestPath(
+            @NotNull Map<String, Map<String, Double>> graph,
+            @NotNull Map<String, NodePos> nodePositions,
+            @NotNull String start,
+            @NotNull String target
     ) {
         Map<String, Double> gScore = new HashMap<>();
         Map<String, String> prev = new HashMap<>();
@@ -285,7 +287,8 @@ public class TransitGraph {
         return new RouteResult(path, total);
     }
 
-    private static double heuristic(Map<String, NodePos> nodePositions, String node, String target) {
+    private static double heuristic(@NotNull Map<String, NodePos> nodePositions, @NotNull String node,
+            @NotNull String target) {
         NodePos a = nodePositions.get(node);
         NodePos b = nodePositions.get(target);
         if (a == null || b == null) {
@@ -298,8 +301,8 @@ public class TransitGraph {
 
     private record NodePos(double x, double z) {}
 
-    private record NodeF(String node, double fScore) {}
+    private record NodeF(@NotNull String node, double fScore) {}
 
-    public record StopDistance(String stopId, double distance) {
+    public record StopDistance(@NotNull String stopId, double distance) {
     }
 }

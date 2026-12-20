@@ -5,16 +5,17 @@ import com.sk89q.worldguard.protection.managers.RegionManager;
 import com.sk89q.worldguard.protection.regions.ProtectedRegion;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
+import org.jetbrains.annotations.NotNull;
 
 final class ArrivalPolicy {
     private ArrivalPolicy() {
     }
 
     static boolean shouldAdvanceAtWaypoint(
-            SessionView session,
-            Player player,
-            RegionManager regionManager,
-            Waypoint waypoint,
+            @NotNull SessionView session,
+            @NotNull Player player,
+            @NotNull RegionManager regionManager,
+            @NotNull Waypoint waypoint,
             boolean isConfiguredStop,
             double stopArrivalBuffer,
             double coordinateArrivalRadius,
@@ -37,7 +38,8 @@ final class ArrivalPolicy {
         };
     }
 
-    static boolean isInsideRegion(Player player, RegionManager regionManager, String regionId, double buffer) {
+    static boolean isInsideRegion(@NotNull Player player, @NotNull RegionManager regionManager,
+            @NotNull String regionId, double buffer) {
         ProtectedRegion target = regionManager.getRegion(regionId);
         if (target == null) {
             return false;
@@ -52,11 +54,11 @@ final class ArrivalPolicy {
         return distanceSquaredToRegion(player.getLocation(), target, false) <= bufferSq;
     }
 
-    static double distanceToRegion(Location from, ProtectedRegion region, boolean includeY) {
+    static double distanceToRegion(@NotNull Location from, @NotNull ProtectedRegion region, boolean includeY) {
         return Math.sqrt(distanceSquaredToRegion(from, region, includeY));
     }
 
-    static double distanceSquaredToRegion(Location from, ProtectedRegion region, boolean includeY) {
+    static double distanceSquaredToRegion(@NotNull Location from, @NotNull ProtectedRegion region, boolean includeY) {
         double x = from.getX();
         double y = from.getY();
         double z = from.getZ();
@@ -75,15 +77,16 @@ final class ArrivalPolicy {
                 : (dx * dx + dz * dz);
     }
 
-    static double distanceToCoordinate(Location from, Waypoint.Coordinates target) {
+    static double distanceToCoordinate(@NotNull Location from, Waypoint.@NotNull Coordinates target) {
         return Math.sqrt(distanceSquaredToCoordinate(from, target));
     }
 
-    static double distanceSquaredToCoordinate(Location from, Waypoint.Coordinates target) {
+    static double distanceSquaredToCoordinate(@NotNull Location from, Waypoint.@NotNull Coordinates target) {
         return target.distanceSquared(from);
     }
 
-    static boolean isWithinCoordinateRadius(Location from, Waypoint.Coordinates target, double radius) {
+    static boolean isWithinCoordinateRadius(@NotNull Location from, Waypoint.@NotNull Coordinates target,
+            double radius) {
         return target.isWithinRadius(from, radius);
     }
 
@@ -98,9 +101,9 @@ final class ArrivalPolicy {
     }
 
     static boolean isClearOfPreviousWaypoint(
-            SessionView session,
-            Player player,
-            RegionManager regionManager,
+            @NotNull SessionView session,
+            @NotNull Player player,
+            @NotNull RegionManager regionManager,
             double departureClearanceRadius
     ) {
         Waypoint previous = session.previousWaypoint();

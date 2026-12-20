@@ -1,5 +1,7 @@
 package com.minecraftcitiesnetwork.directions.drive;
 
+import org.jetbrains.annotations.NotNull;
+
 /** Horizontal angles, with x east and z south. */
 public final class Angles {
     private Angles() {
@@ -10,7 +12,7 @@ public final class Angles {
         return Math.toDegrees(Math.atan2(ax * bz - az * bx, ax * bx + az * bz));
     }
 
-    static double between(Point a, Point b) {
+    static double between(@NotNull Point a, @NotNull Point b) {
         return between(a.x(), a.z(), b.x(), b.z());
     }
 }

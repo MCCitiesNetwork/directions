@@ -1,12 +1,10 @@
 package com.minecraftcitiesnetwork.directions.walk.coarse;
 
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BuildOrderTest {
     /** Every chunk of the region, in row order (z, then x). */
@@ -23,49 +21,49 @@ class BuildOrderTest {
     @Test
     void everythingBeforeAnyProgress() {
         List<ChunkPos> region = wholeRegion(0, 0);
-        assertEquals(region, BuildOrder.after(region, BuildProgress.NONE, 0, 0));
+        Assertions.assertEquals(region, BuildOrder.after(region, BuildProgress.NONE, 0, 0));
     }
 
     @Test
     void resumesAfterTheSavedRow() {
         List<ChunkPos> region = wholeRegion(0, 0);
         List<ChunkPos> left = BuildOrder.after(region, new BuildProgress(0, 0, 5, false), 0, 0);
-        assertEquals(26 * 32, left.size());
-        assertTrue(left.stream().allMatch(c -> c.z() > 5));
-        assertEquals(new ChunkPos(0, 6), left.get(0));
+        Assertions.assertEquals(26 * 32, left.size());
+        Assertions.assertTrue(left.stream().allMatch(c -> c.z() > 5));
+        Assertions.assertEquals(new ChunkPos(0, 6), left.get(0));
     }
 
     @Test
     void resumesAfterTheSavedRowOfANegativeRegion() {
         List<ChunkPos> region = wholeRegion(-1, -1);
         List<ChunkPos> left = BuildOrder.after(region, new BuildProgress(-1, -1, 5, false), -1, -1);
-        assertEquals(26 * 32, left.size());
-        assertEquals(new ChunkPos(-32, -26), left.get(0));
+        Assertions.assertEquals(26 * 32, left.size());
+        Assertions.assertEquals(new ChunkPos(-32, -26), left.get(0));
     }
 
     @Test
     void laterRegionsAreUntouched() {
         List<ChunkPos> region = wholeRegion(1, 0);
-        assertEquals(region, BuildOrder.after(region, new BuildProgress(0, 0, 5, false), 1, 0));
+        Assertions.assertEquals(region, BuildOrder.after(region, new BuildProgress(0, 0, 5, false), 1, 0));
     }
 
     @Test
     void laterRegionInTheSameColumnIsUntouched() {
         List<ChunkPos> region = wholeRegion(0, 1);
-        assertEquals(region, BuildOrder.after(region, new BuildProgress(0, 0, 5, false), 0, 1));
+        Assertions.assertEquals(region, BuildOrder.after(region, new BuildProgress(0, 0, 5, false), 0, 1));
     }
 
     @Test
     void earlierRegionsAreDone() {
         List<ChunkPos> region = wholeRegion(0, 0);
-        assertTrue(BuildOrder.after(region, new BuildProgress(1, 0, 5, false), 0, 0).isEmpty());
-        assertTrue(BuildOrder.after(wholeRegion(1, -1), new BuildProgress(1, 0, 5, false), 1, -1).isEmpty());
+        Assertions.assertTrue(BuildOrder.after(region, new BuildProgress(1, 0, 5, false), 0, 0).isEmpty());
+        Assertions.assertTrue(BuildOrder.after(wholeRegion(1, -1), new BuildProgress(1, 0, 5, false), 1, -1).isEmpty());
     }
 
     @Test
     void aFinishedBuildLeavesNothing() {
         List<ChunkPos> region = wholeRegion(4, 4);
-        assertTrue(BuildOrder.after(region, new BuildProgress(0, 0, 31, true), 4, 4).isEmpty());
+        Assertions.assertTrue(BuildOrder.after(region, new BuildProgress(0, 0, 31, true), 4, 4).isEmpty());
     }
 
     @Test
@@ -73,12 +71,12 @@ class BuildOrderTest {
         List<ChunkPos> todo = List.of(new ChunkPos(0, 6), new ChunkPos(1, 6), new ChunkPos(0, 7));
         java.util.Set<ChunkPos> builtBefore = java.util.Set.of(
                 new ChunkPos(0, 5), new ChunkPos(1, 5), new ChunkPos(-1, 6), new ChunkPos(-1, 7), new ChunkPos(2, 5));
-        assertEquals(List.of(new ChunkPos(-1, 6), new ChunkPos(0, 5), new ChunkPos(1, 5), new ChunkPos(-1, 7)),
+        Assertions.assertEquals(List.of(new ChunkPos(-1, 6), new ChunkPos(0, 5), new ChunkPos(1, 5), new ChunkPos(-1, 7)),
                 BuildOrder.builtNeighbours(todo, builtBefore::contains));
     }
 
     @Test
     void nothingToWarmOnAFreshBuild() {
-        assertTrue(BuildOrder.builtNeighbours(wholeRegion(0, 0), c -> false).isEmpty());
+        Assertions.assertTrue(BuildOrder.builtNeighbours(wholeRegion(0, 0), c -> false).isEmpty());
     }
 }

@@ -1,5 +1,7 @@
 package com.minecraftcitiesnetwork.directions.walk;
 
+import org.jetbrains.annotations.NotNull;
+
 /** The walkable surfaces of every column in one chunk. Immutable once built. */
 public final class ColumnChunk {
     private final int chunkX;
@@ -7,7 +9,7 @@ public final class ColumnChunk {
     private final int[][] columns;
 
     /** @param columns 256 arrays indexed {@code localZ * 16 + localX}, each sorted by height */
-    public ColumnChunk(int chunkX, int chunkZ, int[][] columns) {
+    public ColumnChunk(int chunkX, int chunkZ, int @NotNull [][] columns) {
         if (columns.length != 256) {
             throw new IllegalArgumentException("a chunk has 256 columns");
         }
@@ -25,7 +27,7 @@ public final class ColumnChunk {
     }
 
     /** The column's packed surfaces. Callers must not modify the array. */
-    public int[] column(int localX, int localZ) {
+    public int @NotNull [] column(int localX, int localZ) {
         return columns[localZ * 16 + localX];
     }
 }

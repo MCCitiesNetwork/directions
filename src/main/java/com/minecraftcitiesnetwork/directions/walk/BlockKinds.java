@@ -1,5 +1,6 @@
 package com.minecraftcitiesnetwork.directions.walk;
 
+import org.jetbrains.annotations.NotNull;
 import java.util.Set;
 
 /**
@@ -23,7 +24,7 @@ public final class BlockKinds {
      * @param materialName the material's enum name, e.g. {@code OAK_DOOR}
      * @param solid        whether the server reports the material as solid
      */
-    public static BlockKind classify(String materialName, boolean solid) {
+    public static @NotNull BlockKind classify(@NotNull String materialName, boolean solid) {
         String n = materialName;
         if (HAZARDS.contains(n)) {
             return BlockKind.HAZARD;

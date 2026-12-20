@@ -1,9 +1,5 @@
 package com.minecraftcitiesnetwork.directions.walk.coarse;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
 import com.minecraftcitiesnetwork.directions.walk.PointGoal;
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -11,6 +7,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 class CoarseSearchTest {
@@ -69,57 +66,57 @@ class CoarseSearchTest {
         }
         CoarseGraph graph = grid(5, 5, removed, Set.of());
         CoarseSearch.Result result = run(graph, id(0, 0), id(4, 4), 1000);
-        CoarseSearch.Found found = assertInstanceOf(CoarseSearch.Found.class, result);
-        assertEquals(9, found.path().size());
-        assertEquals(id(0, 0), found.path().get(0));
-        assertEquals(id(4, 4), found.path().get(8));
-        assertTrue(found.path().contains(id(2, 0)));
-        assertEquals(8 * 16.0, found.length(), 1e-9);
+        CoarseSearch.Found found = Assertions.assertInstanceOf(CoarseSearch.Found.class, result);
+        Assertions.assertEquals(9, found.path().size());
+        Assertions.assertEquals(id(0, 0), found.path().get(0));
+        Assertions.assertEquals(id(4, 4), found.path().get(8));
+        Assertions.assertTrue(found.path().contains(id(2, 0)));
+        Assertions.assertEquals(8 * 16.0, found.length(), 1e-9);
     }
 
     @Test
     void startInGoalsIsFoundAtOnce() {
-        CoarseSearch.Found found = assertInstanceOf(CoarseSearch.Found.class,
+        CoarseSearch.Found found = Assertions.assertInstanceOf(CoarseSearch.Found.class,
                 run(line(3), id(1, 0), id(1, 0), 1000));
-        assertEquals(List.of(id(1, 0)), found.path());
-        assertEquals(0.0, found.length());
+        Assertions.assertEquals(List.of(id(1, 0)), found.path());
+        Assertions.assertEquals(0.0, found.length());
     }
 
     @Test
     void noPathAcrossAGap() {
         CoarseGraph graph = grid(4, 1, Set.of(), Set.of("1,0-2,0"));
-        assertEquals(CoarseSearch.Failure.NO_PATH, run(graph, id(0, 0), id(3, 0), 1000));
+        Assertions.assertEquals(CoarseSearch.Failure.NO_PATH, run(graph, id(0, 0), id(3, 0), 1000));
     }
 
     @Test
     void budgetStopsTheSearch() {
         CoarseGraph graph = grid(10, 10, Set.of(), Set.of());
-        assertEquals(CoarseSearch.Failure.BUDGET, run(graph, id(0, 0), id(9, 9), 3));
+        Assertions.assertEquals(CoarseSearch.Failure.BUDGET, run(graph, id(0, 0), id(9, 9), 3));
     }
 
     @Test
     void passedDeadlineStopsALongSearch() {
         // The clock is read every 256 expansions; a 2,000-chunk line needs 2,000.
-        assertEquals(CoarseSearch.Failure.BUDGET, CoarseSearch.search(line(2000), id(0, 0), Set.of(id(1999, 0)),
+        Assertions.assertEquals(CoarseSearch.Failure.BUDGET, CoarseSearch.search(line(2000), id(0, 0), Set.of(id(1999, 0)),
                 goalAt(id(1999, 0)), 1_000_000, System.nanoTime() - 1));
-        assertInstanceOf(CoarseSearch.Found.class, CoarseSearch.search(line(2000), id(0, 0), Set.of(id(1999, 0)),
+        Assertions.assertInstanceOf(CoarseSearch.Found.class, CoarseSearch.search(line(2000), id(0, 0), Set.of(id(1999, 0)),
                 goalAt(id(1999, 0)), 1_000_000, Long.MAX_VALUE));
     }
 
     @Test
     void passedDeadlineIsNotReadBeforeTheFirstCheck() {
-        assertInstanceOf(CoarseSearch.Found.class, CoarseSearch.search(line(10), id(0, 0), Set.of(id(9, 0)),
+        Assertions.assertInstanceOf(CoarseSearch.Found.class, CoarseSearch.search(line(10), id(0, 0), Set.of(id(9, 0)),
                 goalAt(id(9, 0)), 1_000_000, System.nanoTime() - 1));
     }
 
     @Test
     void unknownStartIsNoPath() {
-        assertEquals(CoarseSearch.Failure.NO_PATH, run(line(3), id(50, 50), id(2, 0), 1000));
+        Assertions.assertEquals(CoarseSearch.Failure.NO_PATH, run(line(3), id(50, 50), id(2, 0), 1000));
     }
 
     @Test
     void emptyGoalsIsNoPath() {
-        assertEquals(CoarseSearch.Failure.NO_PATH,
+        Assertions.assertEquals(CoarseSearch.Failure.NO_PATH,
                 CoarseSearch.search(line(3), id(0, 0), Set.of(), goalAt(id(2, 0)), 1000));
     }
 
@@ -128,14 +125,14 @@ class CoarseSearchTest {
         CoarseSearch.Result first = null;
         for (int i = 0; i < 10; i++) {
             CoarseSearch.Result result = run(grid(3, 3, Set.of(), Set.of()), id(0, 0), id(2, 2), 1000);
-            assertInstanceOf(CoarseSearch.Found.class, result);
+            Assertions.assertInstanceOf(CoarseSearch.Found.class, result);
             if (first == null) {
                 first = result;
                 // (1,0) and (0,1) tie on f and h: the lower chunkX, (0,1), is expanded first and wins the route.
-                assertEquals(List.of(id(0, 0), id(0, 1), id(1, 1), id(1, 2), id(2, 2)),
+                Assertions.assertEquals(List.of(id(0, 0), id(0, 1), id(1, 1), id(1, 2), id(2, 2)),
                         ((CoarseSearch.Found) result).path());
             }
-            assertEquals(first, result);
+            Assertions.assertEquals(first, result);
         }
     }
 
@@ -159,9 +156,9 @@ class CoarseSearchTest {
         ComponentId ghost = id(1, 1); // in goals and nearest to the goal point, but not in the graph
         CoarseGraph graph = handBuilt(node(a, ghost, b), node(b, a, c), node(c, b));
         CoarseSearch.Result result = CoarseSearch.search(graph, a, Set.of(ghost, c), goalAt(ghost), 1000);
-        CoarseSearch.Found found = assertInstanceOf(CoarseSearch.Found.class, result);
-        assertEquals(List.of(a, b, c), found.path());
-        assertEquals(32.0, found.length(), 1e-9);
+        CoarseSearch.Found found = Assertions.assertInstanceOf(CoarseSearch.Found.class, result);
+        Assertions.assertEquals(List.of(a, b, c), found.path());
+        Assertions.assertEquals(32.0, found.length(), 1e-9);
     }
 
     @Test
@@ -173,16 +170,16 @@ class CoarseSearchTest {
         ComponentId high = new ComponentId(1, 1, 24, 164, 24); // two hops via a peak 100 blocks up
         CoarseGraph graph = handBuilt(
                 node(a, x, high), node(x, a, y), node(y, x, g), node(g, y, high), node(high, a, g));
-        CoarseSearch.Found found = assertInstanceOf(CoarseSearch.Found.class,
+        CoarseSearch.Found found = Assertions.assertInstanceOf(CoarseSearch.Found.class,
                 CoarseSearch.search(graph, a, Set.of(g), goalAt(g), 1000));
-        assertEquals(List.of(a, x, y, g), found.path());
-        assertEquals(48.0, found.length(), 1e-9);
+        Assertions.assertEquals(List.of(a, x, y, g), found.path());
+        Assertions.assertEquals(48.0, found.length(), 1e-9);
     }
 
     @Test
     void budgetBoundaryIsExact() {
         // Expanding the start, two middles and the goal takes four expansions.
-        assertInstanceOf(CoarseSearch.Found.class, run(line(4), id(0, 0), id(3, 0), 4));
-        assertEquals(CoarseSearch.Failure.BUDGET, run(line(4), id(0, 0), id(3, 0), 3));
+        Assertions.assertInstanceOf(CoarseSearch.Found.class, run(line(4), id(0, 0), id(3, 0), 4));
+        Assertions.assertEquals(CoarseSearch.Failure.BUDGET, run(line(4), id(0, 0), id(3, 0), 3));
     }
 }

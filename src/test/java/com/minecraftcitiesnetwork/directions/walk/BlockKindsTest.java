@@ -1,12 +1,9 @@
 package com.minecraftcitiesnetwork.directions.walk;
 
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BlockKindsTest {
 
@@ -56,21 +53,21 @@ class BlockKindsTest {
             "CAMPFIRE, true, HAZARD"
     })
     void classifiesMaterials(String name, boolean solid, BlockKind expected) {
-        assertEquals(expected, BlockKinds.classify(name, solid));
+        Assertions.assertEquals(expected, BlockKinds.classify(name, solid));
     }
 
     @Test
     void passableAndSupportingKinds() {
-        assertTrue(BlockKind.OPEN.passable());
-        assertTrue(BlockKind.DOOR.passable());
-        assertTrue(BlockKind.CLIMB.passable());
-        assertFalse(BlockKind.WATER.passable());
-        assertFalse(BlockKind.FENCE.passable());
-        assertFalse(BlockKind.HAZARD.passable());
-        assertTrue(BlockKind.SOLID.supports());
-        assertTrue(BlockKind.HALF.supports());
-        assertFalse(BlockKind.FENCE.supports());
-        assertFalse(BlockKind.HAZARD.supports());
-        assertFalse(BlockKind.WATER.supports());
+        Assertions.assertTrue(BlockKind.OPEN.passable());
+        Assertions.assertTrue(BlockKind.DOOR.passable());
+        Assertions.assertTrue(BlockKind.CLIMB.passable());
+        Assertions.assertFalse(BlockKind.WATER.passable());
+        Assertions.assertFalse(BlockKind.FENCE.passable());
+        Assertions.assertFalse(BlockKind.HAZARD.passable());
+        Assertions.assertTrue(BlockKind.SOLID.supports());
+        Assertions.assertTrue(BlockKind.HALF.supports());
+        Assertions.assertFalse(BlockKind.FENCE.supports());
+        Assertions.assertFalse(BlockKind.HAZARD.supports());
+        Assertions.assertFalse(BlockKind.WATER.supports());
     }
 }

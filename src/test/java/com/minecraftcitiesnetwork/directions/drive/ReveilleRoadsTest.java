@@ -11,11 +11,9 @@ import java.util.List;
 import java.util.Random;
 import java.util.Set;
 import java.util.stream.IntStream;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Checks on the road data itself, with routes between 200 pairs of junctions. */
 class ReveilleRoadsTest {
@@ -47,17 +45,17 @@ class ReveilleRoadsTest {
         for (Trip trip : trips()) {
             RoadSearch.Found found = RoadSearch.find(net, List.of(trip.start()), List.of(trip.end()));
             boolean reachable = reachable(trip.start().road()).stream().anyMatch(r -> r.road() == trip.end().road());
-            assertEquals(reachable, found != null, () -> "road " + trip.start().road().road().id() + " to " + trip.end().road().id());
+            Assertions.assertEquals(reachable, found != null, () -> "road " + trip.start().road().road().id() + " to " + trip.end().road().id());
             if (found == null) continue;
             routes++;
             DirectedRoad previous = null;
             for (RoadRoute.Stretch stretch : found.route().stretches()) {
-                assertTrue(stretch.road().forward() || !stretch.road().road().oneway());
-                if (previous != null) assertEquals(previous.end(), stretch.road().start());
+                Assertions.assertTrue(stretch.road().forward() || !stretch.road().road().oneway());
+                if (previous != null) Assertions.assertEquals(previous.end(), stretch.road().start());
                 previous = stretch.road();
             }
         }
-        assertTrue(routes >= 190, "only " + routes + " of 200 trips have a route");
+        Assertions.assertTrue(routes >= 190, "only " + routes + " of 200 trips have a route");
     }
 
     /** Follows every road leaving each junction, and turns back only at a dead end, as the search does. */
@@ -81,7 +79,7 @@ class ReveilleRoadsTest {
         for (Trip trip : trips) {
             // The fastest of five: the slower ones measure whatever else the machine is doing.
             long nanos = IntStream.range(0, 5).mapToLong(i -> time(trip)).min().orElseThrow();
-            assertTrue(nanos < 5_000_000, "took " + nanos / 1e6 + " ms");
+            Assertions.assertTrue(nanos < 5_000_000, "took " + nanos / 1e6 + " ms");
         }
     }
 

@@ -10,6 +10,7 @@ import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import com.minecraftcitiesnetwork.directions.DirectionsPlugin;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.function.Consumer;
 
@@ -17,7 +18,7 @@ public final class GpsBrigadierRegistrar {
     private final DirectionsPlugin plugin;
     private final GpsCommand command;
 
-    public GpsBrigadierRegistrar(DirectionsPlugin plugin, GpsCommand command) {
+    public GpsBrigadierRegistrar(@NotNull DirectionsPlugin plugin, @NotNull GpsCommand command) {
         this.plugin = plugin;
         this.command = command;
     }
@@ -53,12 +54,12 @@ public final class GpsBrigadierRegistrar {
         });
     }
 
-    private int sendUsage(CommandContext<CommandSourceStack> context) {
+    private int sendUsage(@NotNull CommandContext<CommandSourceStack> context) {
         command.sendUsage(context.getSource().getSender());
         return Command.SINGLE_SUCCESS;
     }
 
-    private int startRegion(CommandContext<CommandSourceStack> context) {
+    private int startRegion(@NotNull CommandContext<CommandSourceStack> context) {
         CommandSender sender = context.getSource().getSender();
         if (!(sender instanceof Player player)) {
             command.sendOnlyPlayer(sender);
@@ -69,7 +70,7 @@ public final class GpsBrigadierRegistrar {
         return Command.SINGLE_SUCCESS;
     }
 
-    private int asPlayer(CommandContext<CommandSourceStack> context, Consumer<Player> run) {
+    private int asPlayer(@NotNull CommandContext<CommandSourceStack> context, @NotNull Consumer<Player> run) {
         CommandSender sender = context.getSource().getSender();
         if (!(sender instanceof Player player)) {
             command.sendOnlyPlayer(sender);
@@ -79,7 +80,7 @@ public final class GpsBrigadierRegistrar {
         return Command.SINGLE_SUCCESS;
     }
 
-    private int stop(CommandContext<CommandSourceStack> context) {
+    private int stop(@NotNull CommandContext<CommandSourceStack> context) {
         CommandSender sender = context.getSource().getSender();
         if (!(sender instanceof Player player)) {
             command.sendOnlyPlayer(sender);

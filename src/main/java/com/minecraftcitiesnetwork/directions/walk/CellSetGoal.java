@@ -1,5 +1,6 @@
 package com.minecraftcitiesnetwork.directions.walk;
 
+import org.jetbrains.annotations.NotNull;
 import java.util.Set;
 
 /** An explicit set of cells, such as one chunk component the coarse planner leads to. */
@@ -8,7 +9,7 @@ public final class CellSetGoal implements Goal {
     private final BoxGoal box;
 
     /** @param cellKeys keys from {@link Cell#key}; at least one */
-    public CellSetGoal(Set<Long> cellKeys) {
+    public CellSetGoal(@NotNull Set<Long> cellKeys) {
         if (cellKeys.isEmpty()) {
             throw new IllegalArgumentException("a cell set goal needs at least one cell");
         }
@@ -43,12 +44,12 @@ public final class CellSetGoal implements Goal {
     }
 
     @Override
-    public boolean mayOverlap(Window window) {
+    public boolean mayOverlap(@NotNull Window window) {
         return box.mayOverlap(window);
     }
 
     @Override
-    public Bounds bounds() {
+    public @NotNull Bounds bounds() {
         return box.bounds();
     }
 }
