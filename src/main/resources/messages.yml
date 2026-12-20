@@ -1,7 +1,7 @@
 # Every line players and staff read, as MiniMessage. Run /directions reload after changing one.
-# <green> something happened   <red> something did not   <yellow> a state you are in
-# <gold> the thing acted on    <white> a live value, or a command to type
-# <gray> a hint                <dark_gray> structure only
+# <green> something happened, or where you are going   <red> something did not   <yellow> a warning
+# <white> what to do or know next   <gray>, <dark_gray> a hint
+# A message that ends in -one is for exactly one.
 # <prefix> is on lines that stand alone, not on rows inside a list, labels or parts of a line.
 # A message left out of this file uses the one in defaults/messages.yml.
 prefix: "<#00aaff><bold>DIRECTIONS</bold> <dark_grey>»</dark_grey> "
@@ -34,9 +34,11 @@ errors:
 
 directions:
   direct-walk: "<white>  <step>. Walk directly to <green><destination></green> <grey>(<distance> blocks <direction>)</grey>."
+  direct-walk-one: "<white>  <step>. Walk directly to <green><destination></green> <grey>(<distance> block <direction>)</grey>."
   # <hint> is the line below
   walk-to-stop: "<white>  <step>. Walk to <to> <grey>(<hint>)</grey>."
   walk-hint: "<distance> blocks <direction>"
+  walk-hint-one: "<distance> block <direction>"
   take-line: "<white>  <step>. Take <line> from <from> to <to>."
   walk-between-stops: "<white>  <step>. Walk from <from> to <to>."
   walk-to-destination: "<white>  <step>. Walk to <destination> from <from>."
@@ -56,7 +58,8 @@ directions:
     north-west: "NW"
 
 navigation:
-  # Under the arrow. <approx> is a ~ while a walking route is only partly known.
+  # Under the arrow. <approx> is the line below while a walking route is only partly known, and nothing after.
+  approximate: "~"
   arrow-label: "Next: <stop><newline><approx><remaining>m"
   gps-arrow-label: "Destination: <stop><newline><approx><remaining>m"
   next-stop: "<prefix><white>Next stop: <stop>"
@@ -70,9 +73,12 @@ navigation:
 walk:
   no-route: "<prefix><yellow>No walking route found nearby, follow the arrow."
   build-started: "<prefix><green>Building the walking graph of <world> (<chunks> chunks). Progress: /directions debug walk"
+  build-started-one: "<prefix><green>Building the walking graph of <world> (<chunks> chunk). Progress: /directions debug walk"
   build-resumed: "<prefix><green>Resuming the walking graph of <world> (<chunks> chunks left)."
+  build-resumed-one: "<prefix><green>Resuming the walking graph of <world> (<chunks> chunk left)."
   build-stopped: "<prefix><yellow>Walking graph build stopped; progress saved."
   build-done: "<prefix><green>Walking graph of <world> complete (<chunks> chunks)."
+  build-done-one: "<prefix><green>Walking graph of <world> complete (<chunks> chunk)."
   build-running: "<prefix><yellow>A walking graph build is already running; use /directions walk build stop first."
   build-no-world: "<prefix><red>No world named <world>."
   build-no-chunks: "<prefix><red>Could not read the saved chunks of <world>. The console has details."
@@ -126,7 +132,9 @@ driving:
     behind: "Behind you · <distance>"
     left: "On your left · <distance>"
   up: " · <blocks> blocks up"
+  up-one: " · <blocks> block up"
   down: " · <blocks> blocks down"
+  down-one: " · <blocks> block down"
   no-route: "<prefix><yellow>No way there by road, follow the arrow."
   autopilot:
     started: "<prefix><green>Autopilot on.</green> <white>Press W, A, S or D to take over."

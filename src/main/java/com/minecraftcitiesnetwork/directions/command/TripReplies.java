@@ -71,7 +71,8 @@ public final class TripReplies {
             case TripResult.NoTransit none -> List.of(messages.messageFor(MessageKeys.DIRECTIONS_GPS_FALLBACK,
                     to(settings, none.destination())));
             case TripResult.OnFoot onFoot -> List.of(
-                    messages.messageFor(MessageKeys.DIRECTIONS_DIRECT_WALK, step(1), to(settings, onFoot.destination()),
+                    messages.messageFor(isOne(onFoot.dx(), onFoot.dz())
+                            ? MessageKeys.DIRECTIONS_DIRECT_WALK_ONE : MessageKeys.DIRECTIONS_DIRECT_WALK, step(1), to(settings, onFoot.destination()),
                             distance(onFoot.dx(), onFoot.dz()), direction(onFoot.dx(), onFoot.dz())),
                     started(settings, onFoot.destination()));
             case TripResult.ByTransit transit -> byTransit(settings, transit);
@@ -86,7 +87,8 @@ public final class TripReplies {
             lines.add(switch (step) {
                 case TripResult.Step.WalkToStop walk -> messages.messageFor(MessageKeys.DIRECTIONS_WALK_TO_STOP, number,
                         Replies.stop("to", settings, walk.stop()),
-                        MessageContainer.markup("hint", messages.messageFor(MessageKeys.DIRECTIONS_WALK_HINT,
+                        MessageContainer.markup("hint", messages.messageFor(isOne(walk.dx(), walk.dz())
+                                ? MessageKeys.DIRECTIONS_WALK_HINT_ONE : MessageKeys.DIRECTIONS_WALK_HINT,
                                 distance(walk.dx(), walk.dz()), direction(walk.dx(), walk.dz()))));
                 case TripResult.Step.Ride ride -> messages.messageFor(MessageKeys.DIRECTIONS_TAKE_LINE, number,
                         Replies.lines("line", settings, ride.lines()), Replies.stop("from", settings, ride.from()),
@@ -122,7 +124,15 @@ public final class TripReplies {
     }
 
     private static @NotNull TagResolver distance(double dx, double dz) {
-        return MessageContainer.value("distance", String.valueOf(Math.round(Math.hypot(dx, dz))));
+        return MessageContainer.value("distance", String.valueOf(blocks(dx, dz)));
+    }
+
+    private static boolean isOne(double dx, double dz) {
+        return blocks(dx, dz) == 1;
+    }
+
+    private static long blocks(double dx, double dz) {
+        return Math.round(Math.hypot(dx, dz));
     }
 
     private @NotNull TagResolver direction(double dx, double dz) {

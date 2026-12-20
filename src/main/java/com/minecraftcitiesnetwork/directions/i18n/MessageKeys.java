@@ -26,8 +26,10 @@ public final class MessageKeys {
     public static final String ERRORS_ALREADY_AT_COORDINATES = "errors.already-at-coordinates";
 
     public static final String DIRECTIONS_DIRECT_WALK = "directions.direct-walk";
+    public static final String DIRECTIONS_DIRECT_WALK_ONE = "directions.direct-walk-one";
     public static final String DIRECTIONS_WALK_TO_STOP = "directions.walk-to-stop";
     public static final String DIRECTIONS_WALK_HINT = "directions.walk-hint";
+    public static final String DIRECTIONS_WALK_HINT_ONE = "directions.walk-hint-one";
     public static final String DIRECTIONS_TAKE_LINE = "directions.take-line";
     public static final String DIRECTIONS_WALK_BETWEEN_STOPS = "directions.walk-between-stops";
     public static final String DIRECTIONS_WALK_TO_DESTINATION = "directions.walk-to-destination";
@@ -46,6 +48,7 @@ public final class MessageKeys {
 
     public static final String NAVIGATION_ARROW_LABEL = "navigation.arrow-label";
     public static final String NAVIGATION_GPS_ARROW_LABEL = "navigation.gps-arrow-label";
+    public static final String NAVIGATION_APPROXIMATE = "navigation.approximate";
     public static final String NAVIGATION_NEXT_STOP = "navigation.next-stop";
     public static final String NAVIGATION_NEXT_STOP_WITH_LINE = "navigation.next-stop-with-line";
     public static final String NAVIGATION_UPCOMING_NEXT_STOP = "navigation.upcoming-next-stop";
@@ -56,9 +59,12 @@ public final class MessageKeys {
 
     public static final String WALK_NO_ROUTE = "walk.no-route";
     public static final String WALK_BUILD_STARTED = "walk.build-started";
+    public static final String WALK_BUILD_STARTED_ONE = "walk.build-started-one";
     public static final String WALK_BUILD_RESUMED = "walk.build-resumed";
+    public static final String WALK_BUILD_RESUMED_ONE = "walk.build-resumed-one";
     public static final String WALK_BUILD_STOPPED = "walk.build-stopped";
     public static final String WALK_BUILD_DONE = "walk.build-done";
+    public static final String WALK_BUILD_DONE_ONE = "walk.build-done-one";
     public static final String WALK_BUILD_RUNNING = "walk.build-running";
     public static final String WALK_BUILD_NO_WORLD = "walk.build-no-world";
     public static final String WALK_BUILD_NO_CHUNKS = "walk.build-no-chunks";
@@ -107,7 +113,9 @@ public final class MessageKeys {
     public static final String DRIVING_SIDE_BEHIND = "driving.side.behind";
     public static final String DRIVING_SIDE_LEFT = "driving.side.left";
     public static final String DRIVING_UP = "driving.up";
+    public static final String DRIVING_UP_ONE = "driving.up-one";
     public static final String DRIVING_DOWN = "driving.down";
+    public static final String DRIVING_DOWN_ONE = "driving.down-one";
     public static final String DRIVING_NO_ROUTE = "driving.no-route";
     public static final String DRIVING_AUTOPILOT_STARTED = "driving.autopilot.started";
     public static final String DRIVING_AUTOPILOT_ENDED = "driving.autopilot.ended";

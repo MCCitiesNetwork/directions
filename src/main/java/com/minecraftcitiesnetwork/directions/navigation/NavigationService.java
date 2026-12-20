@@ -717,7 +717,8 @@ public final class NavigationService implements Listener {
             return messages.messageFor(
                     session.gps() ? MessageKeys.NAVIGATION_GPS_ARROW_LABEL : MessageKeys.NAVIGATION_ARROW_LABEL,
                     Replies.place("stop", settings(), waypoint),
-                    MessageContainer.value("approx", approximate ? "~" : ""),
+                    MessageContainer.markup("approx", approximate
+                            ? messages.messageFor(MessageKeys.NAVIGATION_APPROXIMATE) : Component.empty()),
                     MessageContainer.value("remaining", blocks)).append(driveLabel.height(height));
         });
     }

@@ -30,7 +30,7 @@ public final class ConfigFiles {
     private static final String MAIN = "config.yml";
     private static final String NAMES = "names.yml";
     private static final String MESSAGES = "messages.yml";
-    /** What messages.yml was called up to 2.3. */
+    /** What messages.yml was called before 3.0. */
     private static final String OLD_MESSAGES = "lang.yml";
     private static final String OLD_ARROW_LABEL = "arrow-label-format";
     private static final String OLD_GPS_ARROW_LABEL = "gps-arrow-label-format";
@@ -74,7 +74,7 @@ public final class ConfigFiles {
         return messages;
     }
 
-    /** The arrow's labels were in config.yml up to 2.3. One there still counts until messages.yml has it. */
+    /** The arrow's labels were in config.yml before 3.0. One there still counts until messages.yml has it. */
     private void carryOver(@NotNull ConfigurationNode main, @NotNull String oldKey, @NotNull ConfigurationNode messages,
             @NotNull String key) throws IOException {
         String label = main.node(oldKey).getString();

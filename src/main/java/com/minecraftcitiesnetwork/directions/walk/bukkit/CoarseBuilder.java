@@ -548,7 +548,8 @@ public final class CoarseBuilder {
             boolean present = requester instanceof ConsoleCommandSender
                     || (requester instanceof Player player && player.isOnline());
             if (present) {
-                requester.sendMessage(messages.messageFor(MessageKeys.WALK_BUILD_DONE,
+                requester.sendMessage(messages.messageFor(
+                        done == 1 ? MessageKeys.WALK_BUILD_DONE_ONE : MessageKeys.WALK_BUILD_DONE,
                         MessageContainer.value("world", worldName),
                         MessageContainer.value("chunks", String.valueOf(done))));
             }

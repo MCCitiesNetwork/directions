@@ -113,9 +113,11 @@ public final class DirectionsCommand {
         }
         String name = world.getName();
         builder.start(world, sender).thenAcceptAsync(result -> sender.sendMessage(switch (result) {
-            case BuildStart.Started started -> messages.messageFor(MessageKeys.WALK_BUILD_STARTED,
+            case BuildStart.Started started -> messages.messageFor(
+                    started.chunks() == 1 ? MessageKeys.WALK_BUILD_STARTED_ONE : MessageKeys.WALK_BUILD_STARTED,
                     MessageContainer.value("world", name), MessageContainer.value("chunks", String.valueOf(started.chunks())));
-            case BuildStart.Resumed resumed -> messages.messageFor(MessageKeys.WALK_BUILD_RESUMED,
+            case BuildStart.Resumed resumed -> messages.messageFor(
+                    resumed.chunks() == 1 ? MessageKeys.WALK_BUILD_RESUMED_ONE : MessageKeys.WALK_BUILD_RESUMED,
                     MessageContainer.value("world", name), MessageContainer.value("chunks", String.valueOf(resumed.chunks())));
             case BuildStart.AlreadyRunning __ -> messages.messageFor(MessageKeys.WALK_BUILD_RUNNING);
             case BuildStart.Loading __ -> messages.messageFor(MessageKeys.WALK_BUILD_LOADING,

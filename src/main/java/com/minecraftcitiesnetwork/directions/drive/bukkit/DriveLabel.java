@@ -37,7 +37,12 @@ public final class DriveLabel {
         if (blocks == 0) {
             return Component.empty();
         }
-        return messages.messageFor(blocks > 0 ? MessageKeys.DRIVING_UP : MessageKeys.DRIVING_DOWN,
+        String key = switch (blocks) {
+            case 1 -> MessageKeys.DRIVING_UP_ONE;
+            case -1 -> MessageKeys.DRIVING_DOWN_ONE;
+            default -> blocks > 0 ? MessageKeys.DRIVING_UP : MessageKeys.DRIVING_DOWN;
+        };
+        return messages.messageFor(key,
                 MessageContainer.value("blocks", String.valueOf(Math.abs(blocks))));
     }
 

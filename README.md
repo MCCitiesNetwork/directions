@@ -22,7 +22,7 @@ Transit directions for Paper Minecraft servers, using WorldGuard regions as stop
 | `directions.command.debug` | `/directions debug walk` | op |
 | `directions.command.walk.build` | `/directions walk build` | op |
 
-## Upgrading from 2.2 or older
+## Upgrading to 3.0
 **The permissions have new names, and the old ones do nothing.** Change both what you grant and what you deny: a group
 that was denied `gps.autopilot` can use autopilot until it is denied `directions.command.gps.auto`.
 

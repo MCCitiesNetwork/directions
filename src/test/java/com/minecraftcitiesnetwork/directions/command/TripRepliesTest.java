@@ -88,6 +88,12 @@ class TripRepliesTest {
     }
 
     @Test
+    void oneBlockIsNotBlocks() {
+        replies.direct(player, new TripResult.OnFoot(new Waypoint.Region("park"), 1, 0));
+        Assertions.assertEquals("  1. Walk directly to park (1 block E).", texts().getFirst());
+    }
+
+    @Test
     void withoutAStopInTheWorldTheArrowLeadsThere() {
         TripResult trip = TripPlanner.plan(GRAPH, new TripPlanner.Start("nether", 0, 0, Map.of(), true), 10, 10,
                 new Waypoint.Region("fort"));
