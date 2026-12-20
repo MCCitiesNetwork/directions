@@ -29,7 +29,7 @@ class LaneFitterTest {
     private static LaneFitter.Fit fit(RoadBlocks blocks) {
         List<Point> lane = new ArrayList<>();
         for (int x = 0; x <= 100; x++) lane.add(new Point(x + 0.5, 63, 0.5));
-        return new LaneFitter(blocks, HALF).fit(lane, 0, 64);
+        return new LaneFitter(new SeenBlocks(blocks), HALF).fit(lane, 0, 64);
     }
 
     @Test
@@ -67,6 +67,13 @@ class LaneFitterTest {
         Assertions.assertEquals(30, fit(fence).wall());
         Assertions.assertEquals(-1, fit(kerb).wall());
         Assertions.assertEquals(65, fit(kerb).floors()[40]);
+    }
+
+    @Test
+    void aFenceBehindASlabIsStillAWall() {
+        Yard yard = new Yard();
+        for (int z = -20; z < 20; z++) yard.put(28, 64, z, 0.5).put(29, 64, z, 0.5).put(30, 64, z, 1.5);
+        Assertions.assertEquals(30, fit(yard).wall());
     }
 
     /** Raised ground along the right of the lane, from that far right of its middle. */
@@ -151,14 +158,16 @@ class LaneFitterTest {
     void itReadsEachBlockOnceALookAndAgainTheNext() {
         Yard yard = new Yard().put(30, 64, 0, 1.5);
         Map<List<Integer>, Integer> reads = new HashMap<>();
-        LaneFitter fitter = new LaneFitter((x, y, z) -> {
+        SeenBlocks seen = new SeenBlocks((x, y, z) -> {
             reads.merge(List.of(x, y, z), 1, Integer::sum);
             return yard.height(x, y, z);
-        }, HALF);
+        });
+        LaneFitter fitter = new LaneFitter(seen, HALF);
         List<Point> lane = new ArrayList<>();
         for (int x = 0; x <= 60; x++) lane.add(new Point(x + 0.5, 63, 0.5));
         fitter.fit(lane, 0, 64);
         Assertions.assertTrue(reads.values().stream().allMatch(n -> n == 1));
+        seen.forget();
         fitter.fit(lane, 0, 64);
         Assertions.assertTrue(reads.values().stream().allMatch(n -> n == 2));
     }

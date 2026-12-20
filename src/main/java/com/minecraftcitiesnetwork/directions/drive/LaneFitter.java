@@ -25,8 +25,6 @@ final class LaneFitter {
     private static final int PLACES = 2 * MOST + 1;
     /** Points driven between two moves to the next place. */
     private static final int MOVE_EVERY = 3;
-    /** What a vehicle climbs. */
-    private static final double STEP = 1.01;
     /** A vehicle's height, about: a lorry is taller, but so are its roads. */
     private static final double HEIGHT = 1.5;
     /** Blocks above the floor that a vehicle fills, and below it that it can come down. */
@@ -63,8 +61,9 @@ final class LaneFitter {
     /** How high the road is at each point. */
     private double[] road = {};
 
-    LaneFitter(@NotNull RoadBlocks blocks, double halfWidth) {
-        this.blocks = new SeenBlocks(blocks);
+    /** @param blocks remembered for one look: forget them before the next */
+    LaneFitter(@NotNull SeenBlocks blocks, double halfWidth) {
+        this.blocks = blocks;
         // No further apart than a block is wide, so that nothing stands between two.
         int gaps = Math.max(2, (int) Math.ceil(2 * halfWidth / SIDE));
         this.under = gaps + 1;
@@ -85,7 +84,6 @@ final class LaneFitter {
      * @param floor  how high it stands there
      */
     @NotNull Fit fit(@NotNull List<Point> lane, double offset, double floor) {
-        blocks.forget();
         int n = lane.size();
         Point[] rights = rights(lane);
         int start = (int) Math.clamp(Math.round(offset / SIDE), -MOST, MOST) + MOST;
@@ -276,8 +274,7 @@ final class LaneFitter {
                 return from;
             }
             if (height > 0) {
-                double top = y + height;
-                return top > from + STEP ? Double.POSITIVE_INFINITY : top;
+                return VehicleBody.topOf(blocks, bx, y, bz, height, from);
             }
         }
         return Double.NEGATIVE_INFINITY;

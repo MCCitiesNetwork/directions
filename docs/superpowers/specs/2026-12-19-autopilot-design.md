@@ -73,7 +73,7 @@ It gives control back, and chat says why, when:
 | The route is lost | Brakes to a stop |
 | It has no room to turn round | Is already stopped |
 | Something has blocked the lane for 10 seconds | Is already stopped |
-| It has been trying to move for 3 seconds and has not | Is already stopped |
+| It cannot get on, after backing up to try again (4.5) | Is already stopped |
 | `/gps auto`, `/gps stop`, or a new destination | Coasts |
 | The driver gets out, or the vehicle runs out of fuel or breaks down | As without autopilot |
 
@@ -118,20 +118,21 @@ controls.
 
 - **Path.** The lane of the whole route, a point every block, with each point averaged with the 5 either side.
   That rounds its corners. The part near the vehicle is then moved round what stands in the way (4.4).
-- **Steering.** Aim at the path 4 blocks plus 6 ticks of travel ahead, and past its end in a straight line. The
-  steering share is the angle to that point over what the vehicle can turn in 5 ticks. Progress along the path never
-  goes backwards, because in a hairpin the lane just driven is as near as the one to take.
+- **Steering.** Aim at the path 2.4 blocks plus 5 ticks of travel ahead, and past its end in a straight line. The
+  steering share is the angle to that point over what the vehicle can turn in 3 ticks. Further ahead it cut corners into
+  posts, and nearer it weaves. Along a way that was searched for (4.5) it is 1.5 blocks plus 3 ticks. Progress along the
+  path never goes backwards, because in a hairpin the lane just driven is as near as the one to take.
 - **Speed.** The limit is the lowest of the autopilot speed, what each bend within braking distance allows,
   and what still lets it stop for the route's end or an obstacle. A bend of radius r, measured over
   6 blocks each side, allows 0.8 times the turn rate (in radians a tick) times r. A right angle between two roads 10
-  wide is taken at about 8 blocks a second. While it is still turning, the point it steers for counts as a bend too, at
-  0.5 times the turn rate, or it would speed up half-way round a hairpin.
+  wide is taken at about 8 blocks a second. While it is still turning, the point 4 blocks plus 6 ticks ahead counts as a bend too, at
+  0.64 times the turn rate, or it would speed up half-way round a hairpin.
 - **Braking distance** is planned with 0.8 of the brakes: `speed² / (2 × 0.8 × braking)`. For a car at 25 blocks a
   second, about 50 blocks.
-- It never asks for reverse.
+- It only reverses to get free (4.5).
 - **Turning round.** It does this at a dead end, when it starts facing the wrong way, and when a new route goes back the
   way it came. It brakes to a stop in its lane, at a dead end with 3 blocks left ahead of its nose, then steers for the
-  lane going back, to the left across the road. Vehicles turns a vehicle at any speed, so it needs no reverse: it swings
+  lane going back, to the left across the road. Vehicles turns a vehicle at any speed, so it needs no reverse for this: it swings
   round within about 2 blocks of where it stands. A wall across the last 48 blocks of a dead end is taken as the end. If
   it is held for as long as anything else that blocks it (section 3), it gives the controls back and says there is no
   room. A hairpin from one road into another is an ordinary bend, whatever the turn message calls it.
@@ -152,7 +153,9 @@ Reveille ended against a wall, a railing or a post.
 - **Looking.** Every 16 blocks, `LaneFitter` reads the blocks along the lane for the braking distance plus 48, up to 6
   blocks either side. It asks for collision shapes, as Vehicles does, and never loads a chunk: what is not loaded is
   taken as clear until it is.
-- **What counts.** More than 1 block above the floor is a wall, so a kerb is not and a fence is. So is a gap narrower
+- **What counts.** More than 1 block above the floor is a wall, so a kerb is not and a fence is. A fence is one from a
+  slab or a kerb too, although its top is no more than a block higher there. Only a wall set into the road, with road on
+  two sides of it at its own level, is a bump. So is a gap narrower
   than the vehicle, a drop of more than 2 right across, and leaves over the road that one end of the vehicle would
   touch while the other stands on a step.
 - **Moving over.** It takes the cheapest way past: a wall costs most, then having less than a block free at
@@ -163,11 +166,40 @@ Reveille ended against a wall, a railing or a post.
   road. The road's level is the lowest ground within a block of the lane, since the map sometimes has the lane on the
   kerb.
 - **Speed.** At most 10 blocks a second with something within a block of its side.
-- **No way past.** It stops 3 blocks short, looks again every second, and gives control back after 10.
+- **No way past.** See 4.5.
 
 The map's own faults were corrected from the blocks (driving directions spec, 4.1): heights, and roads no car gets through.
 
 While autopilot drives, the trail and the arrow are hidden. They come back when it stops.
+
+### 4.5 Where moving over is not enough
+
+`LaneFitter` only moves the lane sideways, and looks at a slice across the vehicle at a time. It does not see that a long
+vehicle swings its ends out in a bend, or that it cannot follow two moves close together.
+
+- **Trying the line.** After each look, `VehicleBody` stands the whole vehicle at each point of the line, facing along it,
+  with 0.1 of a block to spare. The first point it does not fit at is the wall to brake for. A place more than 1.6 above
+  the road counts as one: it would be climbing over something.
+- **Searching.** `WaySearch` then looks for a way past: A* over places half a block apart and 24 headings, with the whole
+  vehicle tried at each. It goes only forwards, in bends of about 2 blocks' radius, no further than 7 from the line, and
+  must end at the road's height, as another road may run below. It looks for a way with 0.25 to spare first, then 0.1,
+  then none. It runs on the search threads on a copy of the blocks (`BlockPatch`), and the vehicle drives on meanwhile,
+  braking for the wall. The way starts up to 24 blocks before it, and is driven at no more than 7 blocks a second.
+- **Standing before a wall**, it looks again every second and searches from where it is.
+- **Backing up.** When it has pushed for a second without moving, or has stood before a wall for two, it backs up as far as
+  6 blocks and searches from there: before a wall once, and when stuck up to 3 times within 12 blocks. It does not back into
+  blocks, vehicles or anyone on foot, and so not with a trailer.
+- **Giving up.** After 10 seconds before a wall, when backing up has not helped, or after 20 seconds within a block.
+
+Replayed over 900 trips on the world's blocks, 864 of which do not start in a wall:
+
+| | Before | Now |
+|---|---|---|
+| Arrive | 698 | 827 |
+| Give up before a wall or stuck | 165 | 36 |
+| Places where it touches something | 194 | 104 |
+
+The last line counts those that start in a wall too. Searches took 2 ms mostly, 66 ms for 1 in 20, and 232 ms at most.
 
 ## 5. Errors and older versions
 
@@ -189,7 +221,7 @@ One vehicle on autopilot should take under 0.05 ms a tick in Directions, obstacl
 - **Directions unit tests:** a simulated vehicle with the Vehicles plugin's acceleration, braking and
   steering ramp drives routes across the real Reveille network, for the slowest and fastest land vehicles.
   It must keep its lane on the straights, be past the road's edge for under 0.5% of the time and never by more than
-  3 blocks, never reverse, and stop within 4 blocks of the end. Obstacles ahead, crossing and beside the lane.
+  3 blocks, never reverse on an open road, and stop within 4 blocks of the end. Obstacles ahead, crossing and beside the lane.
 - **On a server, by hand:** a bend, a roundabout, a highway exit, a parked car, a hill, and cancelling by key
   on Java and Bedrock.
 
@@ -206,10 +238,9 @@ One vehicle on autopilot should take under 0.05 ms a tick in Directions, obstacl
 
 ## 8. Known limitations
 
-- It can still touch a post in a tight corner, and gets stuck there in about 1 trip in 14 (63 of 900, without those that
-  start in a wall).
-- From a hairpin onto road 1133, near 4092, 1098, it often stops before an arch it would fit through (about 25 trips in
-  900). Backing up to line up would need reverse.
+- It still touches a post or a wall now and then, and gives up in about 1 trip in 24 (36 of 864).
+- A vehicle 8 blocks long does worse: about 1 trip in 5 does not arrive.
+- The replay moves vehicles by a copy of the rules in Vehicles, not by that plugin's own code.
 - The trail shown to other drivers follows the map's lane, not the one moved round walls.
 - It does not give way at junctions or obey signals. It only brakes for what is already in its lane.
 - Some slip roads are not marked one-way and 17 joins in the road file are guesses. Autopilot will follow a

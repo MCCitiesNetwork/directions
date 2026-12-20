@@ -62,7 +62,7 @@ class DriveAutopilotTest {
     }
 
     private static AutopilotControls tick(DriveAutopilot pilot, SimulatedVehicle car, double clear) {
-        AutopilotControls controls = pilot.tick(car.at, car.facing(), car.speed, clear);
+        AutopilotControls controls = pilot.tick(car.at, car.facing(), car.speed, clear, FREE);
         car.tick(controls);
         return controls;
     }
@@ -78,7 +78,7 @@ class DriveAutopilotTest {
         for (RoadRoute route : trips()) {
             SimulatedVehicle car = new SimulatedVehicle(maxSpeed, acceleration, 2.3);
             car.put(route.lanePoint(0), headingAt(route));
-            DriveAutopilot pilot = new DriveAutopilot(car.figures(share), RoadBlocks.UNKNOWN);
+            DriveAutopilot pilot = new DriveAutopilot(car.figures(share), RoadBlocks.UNKNOWN, Runnable::run);
             pilot.follow(route, 0);
             double along = 0;
             int limit = (int) (route.length() / maxSpeed / share * 6) + 2000;
@@ -121,7 +121,7 @@ class DriveAutopilotTest {
         RoadRoute route = deadEnd();
         SimulatedVehicle car = new SimulatedVehicle(maxSpeed, acceleration, 2.3);
         car.put(route.lanePoint(0), headingAt(route));
-        DriveAutopilot pilot = new DriveAutopilot(car.figures(0.7), RoadBlocks.UNKNOWN);
+        DriveAutopilot pilot = new DriveAutopilot(car.figures(0.7), RoadBlocks.UNKNOWN, Runnable::run);
         pilot.follow(route, 0);
         double furthest = 0;
         for (int i = 0; i < 6000 && !pilot.done(); i++) {
@@ -144,7 +144,7 @@ class DriveAutopilotTest {
         RoadRoute route = deadEnd();
         SimulatedVehicle car = car(route);
         car.at = new Point(car.at.x(), 64, car.at.z());
-        DriveAutopilot pilot = new DriveAutopilot(car.figures(0.7), yard);
+        DriveAutopilot pilot = new DriveAutopilot(car.figures(0.7), yard, Runnable::run);
         pilot.follow(route, 0);
         for (int i = 0; i < 6000 && !pilot.done(); i++) {
             tick(pilot, car, FREE);
@@ -159,7 +159,7 @@ class DriveAutopilotTest {
         for (double[] facing : new double[][] {{-1, 0}, {0, 1}, {0, -1}}) {
             SimulatedVehicle car = car(route);
             car.put(route.lanePoint(50), new Point(facing[0], 0, facing[1]));
-            DriveAutopilot pilot = new DriveAutopilot(car.figures(0.7), RoadBlocks.UNKNOWN);
+            DriveAutopilot pilot = new DriveAutopilot(car.figures(0.7), RoadBlocks.UNKNOWN, Runnable::run);
             pilot.follow(route, 50);
             for (int i = 0; i < 6000 && !pilot.done(); i++) {
                 tick(pilot, car, FREE);
@@ -177,7 +177,7 @@ class DriveAutopilotTest {
             RoadRoute route = new RoadRoute(street, List.of(road), 0, road.length(), 0);
             SimulatedVehicle car = car(route);
             car.put(new Point(101 * way[0], 64, 101 * way[1]), new Point(way[0], 0, way[1]));
-            DriveAutopilot pilot = new DriveAutopilot(car.figures(0.7), RoadBlocks.UNKNOWN);
+            DriveAutopilot pilot = new DriveAutopilot(car.figures(0.7), RoadBlocks.UNKNOWN, Runnable::run);
             pilot.follow(route, route.length() - 1);
             for (int i = 0; i < 10; i++) tick(pilot, car, FREE);
             Assertions.assertEquals(Stop.ARRIVED, pilot.stop());
@@ -188,7 +188,7 @@ class DriveAutopilotTest {
     void itSaysSoWhereThereIsNoRoomToTurnRound() {
         RoadRoute route = deadEnd();
         SimulatedVehicle car = car(route);
-        DriveAutopilot pilot = new DriveAutopilot(car.figures(0.7), RoadBlocks.UNKNOWN);
+        DriveAutopilot pilot = new DriveAutopilot(car.figures(0.7), RoadBlocks.UNKNOWN, Runnable::run);
         pilot.follow(route, 0);
         for (int i = 0; i < 6000 && !pilot.done(); i++) {
             tick(pilot, car, FREE);
@@ -201,7 +201,7 @@ class DriveAutopilotTest {
     void itTakesAnOrdinaryCornerAtAUsefulSpeed() {
         RoadRoute route = corner();
         SimulatedVehicle car = car(route);
-        DriveAutopilot pilot = new DriveAutopilot(car.figures(0.7), RoadBlocks.UNKNOWN);
+        DriveAutopilot pilot = new DriveAutopilot(car.figures(0.7), RoadBlocks.UNKNOWN, Runnable::run);
         pilot.follow(route, 0);
         double slowest = 9;
         while (car.at.z() < 40) {
@@ -215,7 +215,7 @@ class DriveAutopilotTest {
     void onAStraightItKeepsToTheRight() {
         RoadRoute route = corner();
         SimulatedVehicle car = car(route);
-        DriveAutopilot pilot = new DriveAutopilot(car.figures(0.7), RoadBlocks.UNKNOWN);
+        DriveAutopilot pilot = new DriveAutopilot(car.figures(0.7), RoadBlocks.UNKNOWN, Runnable::run);
         pilot.follow(route, 0);
         while (car.at.x() < 370) {
             tick(pilot, car, FREE);
@@ -227,7 +227,7 @@ class DriveAutopilotTest {
     void itWaitsBehindSomethingAndGoesOnWhenItLeaves() {
         RoadRoute route = corner();
         SimulatedVehicle car = car(route);
-        DriveAutopilot pilot = new DriveAutopilot(car.figures(0.7), RoadBlocks.UNKNOWN);
+        DriveAutopilot pilot = new DriveAutopilot(car.figures(0.7), RoadBlocks.UNKNOWN, Runnable::run);
         pilot.follow(route, 0);
         for (int i = 0; i < 1000 && (i < 10 || car.speed > 0); i++) tick(pilot, car, 200 - car.at.x() - car.ahead);
         Assertions.assertEquals(200 - DriveAutopilot.GAP, car.at.x() + car.ahead, 1.5);
@@ -242,7 +242,7 @@ class DriveAutopilotTest {
     void itGivesUpBehindSomethingThatStays() {
         RoadRoute route = corner();
         SimulatedVehicle car = car(route);
-        DriveAutopilot pilot = new DriveAutopilot(car.figures(0.7), RoadBlocks.UNKNOWN);
+        DriveAutopilot pilot = new DriveAutopilot(car.figures(0.7), RoadBlocks.UNKNOWN, Runnable::run);
         pilot.follow(route, 0);
         int waited = 0;
         while (!pilot.done()) {
@@ -261,7 +261,7 @@ class DriveAutopilotTest {
         car.at = new Point(car.at.x(), 64, car.at.z());
         boolean[] cleared = new boolean[1];
         DriveAutopilot pilot = new DriveAutopilot(car.figures(0.7),
-                (x, y, z) -> cleared[0] && y >= 64 ? 0 : blocks.height(x, y, z));
+                (x, y, z) -> cleared[0] && y >= 64 ? 0 : blocks.height(x, y, z), Runnable::run);
         pilot.follow(route, 0);
         for (int i = 0; i < 4000 && !pilot.done(); i++) {
             cleared[0] = i >= gone;
@@ -308,7 +308,7 @@ class DriveAutopilotTest {
     void itGivesUpAgainstAWall() {
         RoadRoute route = corner();
         SimulatedVehicle car = car(route);
-        DriveAutopilot pilot = new DriveAutopilot(car.figures(0.7), RoadBlocks.UNKNOWN);
+        DriveAutopilot pilot = new DriveAutopilot(car.figures(0.7), RoadBlocks.UNKNOWN, Runnable::run);
         pilot.follow(route, 0);
         for (int i = 0; i < 200; i++) tick(pilot, car, FREE);
         car.wall = true;
@@ -321,11 +321,82 @@ class DriveAutopilotTest {
         Assertions.assertEquals(60, ticks, 3);
     }
 
+    /** Whether any of these blocks is inside the vehicle. */
+    private static boolean touches(RoadBlocks blocks, SimulatedVehicle car) {
+        Point facing = car.facing();
+        for (double a = -car.ahead; a <= car.ahead; a += 0.23) {
+            for (double side = -1.12; side <= 1.12; side += 0.28) {
+                int x = (int) Math.floor(car.at.x() + facing.x() * a - facing.z() * side);
+                int z = (int) Math.floor(car.at.z() + facing.z() * a + facing.x() * side);
+                if (blocks.height(x, 64, z) > 0) return true;
+            }
+        }
+        return false;
+    }
+
+    /** Drives the corner road from there, where blocks stop the vehicle as they do in the game. */
+    private static Drive driveInto(RoadBlocks blocks, double from) {
+        RoadRoute route = corner();
+        SimulatedVehicle car = car(route);
+        car.put(new Point(from, 64, 2.5), headingAt(route));
+        DriveAutopilot pilot = new DriveAutopilot(car.figures(0.7), blocks, Runnable::run);
+        pilot.follow(route, from);
+        Drive drive = new Drive();
+        for (int i = 0; i < 6000 && !pilot.done(); i++) {
+            Point at = car.at;
+            double yaw = car.yaw;
+            tick(pilot, car, FREE);
+            drive.backed |= car.speed < 0;
+            if (touches(blocks, car)) {
+                drive.hits++;
+                car.at = at;
+                car.yaw = yaw;
+                car.speed = 0;
+            }
+        }
+        drive.stop = pilot.stop();
+        return drive;
+    }
+
+    private static final class Drive {
+        private Stop stop;
+        private boolean backed;
+        private int hits;
+    }
+
+    @Test
+    void itFindsAWayBetweenWallsThatMovingOverIsTooSlowFor() {
+        LaneFitterTest.Yard yard = new LaneFitterTest.Yard();
+        for (int z = 0; z < 20; z++) yard.put(150, 64, z, 1.5);
+        for (int z = -20; z < 0; z++) yard.put(161, 64, z, 1.5);
+        Drive drive = driveInto(yard, 20);
+        Assertions.assertEquals(Stop.ARRIVED, drive.stop);
+        Assertions.assertEquals(0, drive.hits);
+    }
+
+    @Test
+    void withItsNoseAtAWallItBacksUpAndGoesRound() {
+        LaneFitterTest.Yard yard = new LaneFitterTest.Yard();
+        for (int z = 0; z < 8; z++) yard.put(103, 64, z, 1.5);
+        Drive drive = driveInto(yard, 100.2);
+        Assertions.assertEquals(Stop.ARRIVED, drive.stop);
+        Assertions.assertTrue(drive.backed);
+    }
+
+    @Test
+    void itDoesNotBackIntoWhatIsBehindIt() {
+        LaneFitterTest.Yard yard = new LaneFitterTest.Yard();
+        for (int z = -20; z < 20; z++) yard.put(103, 64, z, 1.5).put(96, 64, z, 1.5);
+        Drive drive = driveInto(yard, 100.2);
+        Assertions.assertEquals(Stop.BLOCKED, drive.stop);
+        Assertions.assertEquals(0, drive.hits);
+    }
+
     @Test
     void toldToFinishItBrakesInItsLane() {
         RoadRoute route = corner();
         SimulatedVehicle car = car(route);
-        DriveAutopilot pilot = new DriveAutopilot(car.figures(0.7), RoadBlocks.UNKNOWN);
+        DriveAutopilot pilot = new DriveAutopilot(car.figures(0.7), RoadBlocks.UNKNOWN, Runnable::run);
         pilot.follow(route, 0);
         for (int i = 0; i < 200; i++) tick(pilot, car, FREE);
         pilot.finish(Stop.LOST);
@@ -340,7 +411,7 @@ class DriveAutopilotTest {
     void aNewRouteTheSameWayIsFollowedAndForOneBehindItTurnsRound() {
         RoadRoute route = corner();
         SimulatedVehicle car = car(route);
-        DriveAutopilot pilot = new DriveAutopilot(car.figures(0.7), RoadBlocks.UNKNOWN);
+        DriveAutopilot pilot = new DriveAutopilot(car.figures(0.7), RoadBlocks.UNKNOWN, Runnable::run);
         pilot.follow(route, 0);
         for (int i = 0; i < 200; i++) tick(pilot, car, FREE);
         pilot.reroute(corner(), car.at.x(), car.facing());

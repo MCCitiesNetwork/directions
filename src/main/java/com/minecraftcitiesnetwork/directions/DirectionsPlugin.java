@@ -75,7 +75,7 @@ public final class DirectionsPlugin extends JavaPlugin {
         boolean vehicles = getServer().getPluginManager().isPluginEnabled("Vehicles");
         navigation = new NavigationService(this, data, walkSearch,
                 vehicles ? new LandVehicles<>(new VehiclesBridge(), getLogger()::warning) : null,
-                vehicles ? Autopilots.find() : null, messages);
+                vehicles ? Autopilots.find(executors.search()) : null, messages);
         apply(files, loaded);
         coarseGraphs.start();
         navigation.start();

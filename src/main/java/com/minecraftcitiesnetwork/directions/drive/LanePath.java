@@ -2,12 +2,15 @@ package com.minecraftcitiesnetwork.directions.drive;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * The line an autopilot drives along a route, with its corners rounded and moved round what stands in the way, and how
- * fast each part may be driven. Only the part near the vehicle is laid out, and it moves along with it.
+ * fast each part may be driven. Only the part near the vehicle is laid out, and it moves along with it. The whole
+ * vehicle is then tried all along it, and where it does not fit, {@link WaySearch} looks for a way past.
  */
 final class LanePath {
     private static final double STEP = 1;
@@ -36,16 +39,40 @@ final class LanePath {
     /** Ahead of the nose when it stops to turn round. */
     private static final double SWING = 3;
 
+    /** More than the vehicle that must be free along the line, since it does not keep to it exactly. */
+    private static final double MARGIN = 0.1;
+    /** Points either side that show which way the vehicle faces on the line. */
+    private static final int FACING = 2;
+    /** Points after the vehicle turned onto the line that it is not yet straight on. */
+    private static final int STRAIGHTENING = 6;
+    /** Ticks driven while a way is searched for, and points before the place it is for. */
+    private static final int SEARCH_TICKS = 10;
+    private static final int RUN_UP = 24;
+    private static final int LEAST_RUN_UP = 6;
+    /** Points in a row that the vehicle fits at before it is past, and the most points looked over for them. */
+    private static final int PAST = 8;
+    private static final int LONGEST = 40;
+    /** The fastest along a way that was searched for. */
+    private static final double WAY_SPEED = 0.35;
+
+    /** A way being searched for, from that point of the lane, or from where the vehicle stands, to another. */
+    private record Search(boolean standing, int from, int to, @NotNull CompletableFuture<@Nullable List<Point>> way) {
+    }
+
     private final AutopilotVehicle vehicle;
     private final LaneFitter fitter;
+    private final SeenBlocks blocks;
+    private final VehicleBody body;
+    private final VehicleBody tail;
+    private final Executor searches;
     /** Where on the route it ends to turn round, or null when it goes to the route's end. */
     private final @Nullable Double turnBack;
     /** The whole lane as the road map has it. */
-    private final List<Point> lane;
-    private final Point[] rights;
-    private final double[] offsets;
-    private final double[] floors;
-    private final boolean[] tight;
+    private List<Point> lane;
+    private Point[] rights;
+    private double[] offsets;
+    private double[] floors;
+    private boolean[] tight;
     /** The part looked over: the line, from point {@link #first} of the lane to before {@link #end}. */
     private Line line;
     private double[] speeds;
@@ -53,11 +80,24 @@ final class LanePath {
     private int first;
     private int end;
     private int looked = -1;
+    /** The first point the vehicle does not fit at, or -1. */
     private int wall = -1;
+    /** The points from {@link #found} to before this are a way that was searched for, and stay as they are. */
+    private int settled;
+    private int found;
+    private @Nullable Search search;
+    /** The wall no way was found past. */
+    private int noWay = -1;
 
-    LanePath(@NotNull RoadRoute route, double from, @NotNull AutopilotVehicle vehicle, @NotNull RoadBlocks blocks) {
+    /** @param searches where to search for ways past what stands on the road */
+    LanePath(@NotNull RoadRoute route, double from, @NotNull AutopilotVehicle vehicle, @NotNull RoadBlocks blocks,
+            @NotNull Executor searches) {
         this.vehicle = vehicle;
-        this.fitter = new LaneFitter(blocks, vehicle.halfWidth());
+        this.searches = searches;
+        this.blocks = new SeenBlocks(blocks);
+        this.fitter = new LaneFitter(this.blocks, vehicle.halfWidth());
+        this.body = new VehicleBody(this.blocks, vehicle, MARGIN);
+        this.tail = new VehicleBody(this.blocks, vehicle, 0);
         this.turnBack = route.turnBackFrom(from);
         // Short of the end of the road, with room to swing round.
         double to = turnBack == null ? route.length() : Math.max(from, turnBack - vehicle.ahead() - SWING);
@@ -77,35 +117,188 @@ final class LanePath {
     /**
      * Looks over the blocks ahead when it is time to, and moves the line round what stands there.
      *
+     * @param again   whether the vehicle stands before something, to look again and search from where it is
      * @param turning whether the vehicle has yet to turn to the way the line goes: then the line starts in the lane,
      *                and not where the vehicle is, which is mostly the lane for the other way
      * @return how far along the line the vehicle is now
      */
-    double look(double along, @NotNull Point at, boolean again, boolean turning) {
+    double look(double along, @NotNull Point at, @NotNull Point facing, boolean again, boolean turning) {
         int here = first + line.pointAt(along);
+        double past = along - line.alongOf(here - first);
+        if (search != null && search.way().isDone()) {
+            Search done = search;
+            search = null;
+            List<Point> way = done.way().join();
+            if (way == null) {
+                noWay = wall;
+            } else if (done.standing()) {
+                take(way, 0, done.to());
+                return 0;
+            } else if (here <= done.from()) {
+                take(way, done.from(), done.to());
+                lay(here);
+                // The rest of the line starts from another place now.
+                looked = here - LOOK_EVERY;
+            }
+        }
         if (looked >= 0 && !again && here < looked + LOOK_EVERY) {
             return along;
         }
-        boolean fresh = looked < 0 || again || Math.abs(floors[here] - at.y()) > LOST_FLOOR;
+        blocks.forget();
+        boolean fresh = here >= settled && (looked < 0 || again || Math.abs(floors[here] - at.y()) > LOST_FLOOR);
         looked = here;
-        int from = fresh ? here : Math.min(here + SETTLED, lane.size() - 1);
+        int from = Math.min(Math.max(settled, fresh ? here : here + SETTLED), lane.size() - 1);
         if (fresh) {
             Point p = lane.get(here);
             offsets[here] = turning ? 0 : (at.x() - p.x()) * rights[here].x() + (at.z() - p.z()) * rights[here].z();
             floors[here] = at.y();
         }
-        double past = along - line.alongOf(here - first);
-        int to = Math.min(lane.size(), here + window());
+        int to = Math.max(from + 1, Math.min(lane.size(), here + window()));
         LaneFitter.Fit fit = fitter.fit(lane.subList(from, to), offsets[from], floors[from]);
         System.arraycopy(fit.offsets(), 0, offsets, from, to - from);
         System.arraycopy(fit.floors(), 0, floors, from, to - from);
         System.arraycopy(fit.tight(), 0, tight, from, to - from);
-        // A wall before the part looked over is still there, and comes before any other.
-        if (fresh || wall <= here || wall > from) {
-            wall = fit.wall() < 0 ? -1 : from + fit.wall();
-        }
         lay(here);
+        int tried = Math.max(settled, here + (turning ? STRAIGHTENING : 1));
+        wall = tryLine(tried, here < settled ? floors[tried - 1] : at.y());
+        if (again) {
+            noWay = -1;
+        }
+        if (wall >= 0 && search == null && (noWay < 0 || Math.abs(wall - noWay) > LEAST_RUN_UP)) {
+            search(here, at, facing, again);
+        }
         return line.alongOf(here - first) + past;
+    }
+
+    /** The first point from {@code from} on where the whole vehicle does not fit on the line, or -1. */
+    private int tryLine(int from, double floor) {
+        double stands = floor;
+        for (int i = from; i < end; i++) {
+            double next = standAt(i, stands);
+            if (Double.isNaN(next)) {
+                return i;
+            }
+            stands = next;
+            floors[i] = next;
+        }
+        return -1;
+    }
+
+    private double standAt(int i, double from) {
+        Point facing = facing(i);
+        Point p = line.points().get(i - first);
+        double floor = body.stand(p.x(), p.z(), facing.x(), facing.z(), from);
+        // The map has the block driven on, and not the top of it.
+        return floor > from && floor > lane.get(i).y() + 1 + WaySearch.ABOVE ? Double.NaN : floor;
+    }
+
+    /** The way the vehicle faces at a point of the line, 1 long. */
+    private @NotNull Point facing(int i) {
+        List<Point> points = line.points();
+        Point a = points.get(Math.max(0, i - first - FACING));
+        Point b = points.get(Math.min(points.size() - 1, i - first + FACING));
+        double length = a.distanceTo(b.x(), b.z());
+        return length == 0 ? new Point(1, 0, 0) : new Point((b.x() - a.x()) / length, 0, (b.z() - a.z()) / length);
+    }
+
+    /** Starts to search for a way past the wall: from the line ahead, or when the vehicle stands, from where it is. */
+    private void search(int here, @NotNull Point at, @NotNull Point facing, boolean standing) {
+        int from = standing ? here
+                : Math.max(Math.max(here + 2 + (int) (SEARCH_TICKS * vehicle.speed()), settled), wall - RUN_UP);
+        if (!standing && from > wall - LEAST_RUN_UP) {
+            // Too late to do it on the way. It stops there, and then looks again.
+            return;
+        }
+        int fits = 0;
+        int to = wall;
+        while (fits < PAST && to < end - 1 && to < wall + LONGEST) {
+            to++;
+            fits = Double.isNaN(standAt(to, floors[Math.max(from, wall - 1)])) ? 0 : fits + 1;
+        }
+        List<Point> guide = new ArrayList<>();
+        for (int i = from; i <= to; i++) {
+            Point p = line.points().get(i - first);
+            // As the map has it where the vehicle has not been tried: that is the block driven on, not the top of it.
+            guide.add(new Point(p.x(), i < wall ? floors[i] : lane.get(i).y() + 1, p.z()));
+        }
+        Point start = standing ? at : guide.getFirst();
+        Point faces = standing ? facing : facing(from);
+        int reach = (int) Math.ceil(WaySearch.ASIDE + Math.max(vehicle.ahead(), vehicle.behind()) + vehicle.halfWidth());
+        RoadBlocks patch = new BlockPatch(blocks, guide, reach);
+        search = new Search(standing, from, to,
+                CompletableFuture.supplyAsync(() -> new WaySearch(patch, vehicle).find(start, faces, guide), searches));
+    }
+
+    /** Puts a way in the place of the points from {@code from} to {@code to}. With 0 it is all there is behind. */
+    private void take(@NotNull List<Point> way, int from, int to) {
+        List<Point> joined = new ArrayList<>();
+        for (int i = 0; i < from; i++) {
+            joined.add(i < first ? lane.get(i) : line.points().get(i - first));
+        }
+        Line found = new Line(way);
+        int steps = Math.max(1, (int) Math.round(found.length() / STEP));
+        for (int i = 0; i <= steps; i++) {
+            joined.add(found.at(found.length() * i / steps));
+        }
+        int start = joined.size();
+        int rest = Math.min(to + 1, lane.size());
+        joined.addAll(lane.subList(rest, lane.size()));
+        Point[] newRights = LaneFitter.rights(joined);
+        // The lane's own, as the step across from the way to it is not the way it runs.
+        System.arraycopy(rights, rest, newRights, start, lane.size() - rest);
+        double[] newOffsets = new double[joined.size()];
+        double[] newFloors = new double[joined.size()];
+        System.arraycopy(floors, 0, newFloors, 0, from);
+        for (int i = from; i < start; i++) {
+            newFloors[i] = joined.get(i).y();
+        }
+        if (start < joined.size()) {
+            Point p = joined.get(start);
+            Point last = way.getLast();
+            newOffsets[start] = (last.x() - p.x()) * newRights[start].x() + (last.z() - p.z()) * newRights[start].z();
+            newFloors[start] = last.y();
+        }
+        lane = joined;
+        rights = newRights;
+        offsets = newOffsets;
+        floors = newFloors;
+        tight = new boolean[joined.size()];
+        this.found = from;
+        settled = start;
+        wall = -1;
+        noWay = -1;
+        if (from == 0) {
+            first = 0;
+            looked = -1;
+            lay(0);
+        }
+    }
+
+    /** Whether that far along is on a way that was searched for, or a vehicle's length before or after. */
+    boolean isWay(double along) {
+        return isWay(first + line.pointAt(along));
+    }
+
+    private boolean isWay(int point) {
+        return settled > 0 && point >= found - FACING && point < settled + vehicle.behind();
+    }
+
+    /** Whether a way past what it stands before is being searched for. */
+    boolean searching() {
+        return search != null;
+    }
+
+    /** How far it can go straight back, no further than {@code most}. */
+    double roomBehind(@NotNull Point at, @NotNull Point facing, double most) {
+        blocks.forget();
+        double floor = at.y();
+        for (double back = WaySearch.MOVE; back <= most; back += WaySearch.MOVE) {
+            floor = tail.stand(at.x() - facing.x() * back, at.z() - facing.z() * back, facing.x(), facing.z(), floor);
+            if (Double.isNaN(floor)) {
+                return back - WaySearch.MOVE;
+            }
+        }
+        return most;
     }
 
     private int window() {
@@ -131,15 +324,18 @@ final class LanePath {
 
     private double eased(int i) {
         double sum = 0;
+        if (i < settled) {
+            return 0;
+        }
         for (int j = i - EASING; j <= i + EASING; j++) {
-            sum += offsets[Math.clamp(j, 0, offsets.length - 1)];
+            sum += offsets[Math.clamp(j, settled, offsets.length - 1)];
         }
         return sum / (2 * EASING + 1);
     }
 
-    /** How far ahead of the vehicle's middle something stands that it cannot get round, or infinity. */
+    /** How far ahead of the vehicle's middle its nose meets something it cannot get round, or infinity. */
     double wall(double along) {
-        return wall < first || wall >= end ? Double.POSITIVE_INFINITY : line.alongOf(wall - first) - along;
+        return wall < first || wall >= end ? Double.POSITIVE_INFINITY : line.alongOf(wall - first) - along + vehicle.ahead();
     }
 
     /** What is left of the way, or infinity while its end is out of sight. */
@@ -178,6 +374,9 @@ final class LanePath {
             double bend = Math.toRadians(Math.abs(Angles.between(before, after))) / BEND;
             double cornering = bend == 0 ? vehicle.speed() : turn / bend;
             double most = isTight(first + i) ? Math.min(vehicle.speed(), TIGHT_SPEED) : vehicle.speed();
+            if (isWay(first + i)) {
+                most = Math.min(most, WAY_SPEED);
+            }
             speeds[i] = Math.min(Math.min(most, cornering), braked(speeds[i + 1], step, vehicle));
         }
         return speeds;

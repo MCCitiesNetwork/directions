@@ -17,7 +17,7 @@ import java.util.logging.Logger;
  * @param mainThread the server's own thread
  * @param files      config, road and region files, and warming up
  * @param graphs     saving and loading the walking graphs, which takes seconds. One thread, so in order
- * @param search     walking routes
+ * @param search     walking routes, and ways for autopilots past what stands on a road
  * @param link       keeping the walking graph up to date with captured chunks, below the searches in priority
  * @param build      building the walking graph of a world. One thread, so in order
  */

@@ -18,6 +18,7 @@ import com.minecraftcitiesnetwork.vehicles.api.VehiclesApi;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.Executor;
 import java.util.function.Consumer;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
@@ -40,6 +41,14 @@ final class VehicleAutopilots implements Autopilots {
     private static final double LANE_SIDE = 4;
     /** The longest a vehicle reaches from its position. */
     private static final double LONGEST = 24;
+    /** Behind its tail, to back up. */
+    private static final double BEHIND = 8;
+
+    private final Executor searches;
+
+    VehicleAutopilots(@NotNull Executor searches) {
+        this.searches = searches;
+    }
 
     @Override
     public boolean allowed(@NotNull Player player) {
@@ -69,7 +78,7 @@ final class VehicleAutopilots implements Autopilots {
         if (vehicle == null) {
             return null;
         }
-        Driver driver = new Driver(api, vehicle, guide, ended);
+        Driver driver = new Driver(api, vehicle, guide, searches, ended);
         return vehicle.engageAutopilot(driver) ? driver : null;
     }
 
@@ -98,14 +107,15 @@ final class VehicleAutopilots implements Autopilots {
         private long nanos;
 
         Driver(@NotNull VehiclesApi api, @NotNull VehicleRef vehicle, @NotNull DriveGuide guide,
-                Consumer<@Nullable Stop> ended) {
+                @NotNull Executor searches, Consumer<@Nullable Stop> ended) {
             this.api = api;
             this.vehicle = vehicle;
             this.size = vehicle.size();
             this.ended = ended;
             this.route = guide.route();
             this.pilot = new DriveAutopilot(new AutopilotVehicle(vehicle.autopilotSpeed(), vehicle.turnRate(),
-                    vehicle.braking(), size.ahead(), size.halfWidth()), new WorldBlocks(vehicle.location().getWorld()));
+                    vehicle.braking(), size.ahead(), size.behind(), size.halfWidth()),
+                    new WorldBlocks(vehicle.location().getWorld()), searches);
             pilot.follow(route, guide.along());
         }
 
@@ -118,23 +128,35 @@ final class VehicleAutopilots implements Autopilots {
             }
             Location at = vehicle.location();
             double speed = vehicle.speed();
-            if (ticks++ % LOOK_TICKS == 0) {
-                obstacles = look(at.getWorld());
+            if (ticks++ % LOOK_TICKS == 0 || pilot.backing()) {
+                obstacles = look(at);
             }
             double clear = LaneAhead.clear(pilot.lane(), pilot.along(), size.ahead(), pilot.sight(), size.halfWidth(), obstacles);
-            AutopilotControls controls = pilot.tick(point(at), facing(vehicle), speed, clear);
+            AutopilotControls controls = pilot.tick(point(at), facing(vehicle), speed, clear, LaneAhead.clear(back(at), 0,
+                    size.behind(), BEHIND, size.halfWidth(), obstacles));
             nanos += System.nanoTime() - began;
             return new Controls(controls.throttle(), controls.steer());
         }
 
-        private @NotNull List<Obstacle> look(@NotNull World world) {
+        /** The line it would take straight back. */
+        private @NotNull Line back(@NotNull Location at) {
+            Point facing = facing(vehicle);
+            double far = size.behind() + BEHIND;
+            return new Line(List.of(point(at),
+                    new Point(at.getX() - facing.x() * far, at.getY(), at.getZ() - facing.z() * far)));
+        }
+
+        private @NotNull List<Obstacle> look(@NotNull Location from) {
+            World world = from.getWorld();
             Line lane = pilot.lane();
             double to = pilot.along() + size.ahead() + pilot.sight() + LOOK_TICKS;
-            BoundingBox box = null;
+            BoundingBox box = BoundingBox.of(from, 0, 0, 0);
+            Point tail = back(from).points().getLast();
+            box.union(tail.x(), tail.y(), tail.z());
             for (double along = pilot.along(); along < to + LANE_STEP; along += LANE_STEP) {
                 Point p = lane.at(along);
                 BoundingBox here = new BoundingBox(p.x(), p.y(), p.z(), p.x(), p.y(), p.z());
-                box = box == null ? here : box.union(here);
+                box.union(here);
             }
             box.expand(LANE_SIDE);
             List<Obstacle> found = new ArrayList<>();
