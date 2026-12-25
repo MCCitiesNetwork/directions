@@ -71,6 +71,19 @@ tasks {
                 providers.gradleProperty("area").getOrElse(""))
     }
 
+    // `./gradlew measureLanes` finds the roads with a divider down them in a world save, and where each way's lane runs.
+    register<JavaExec>("measureLanes") {
+        group = "verification"
+        description = "Measures each way's lane on roads with a divider, from a world save."
+        classpath = sourceSets.test.get().runtimeClasspath
+        mainClass = "com.minecraftcitiesnetwork.directions.drive.LaneMeasure"
+        maxHeapSize = "4g"
+        val world = providers.gradleProperty("world").getOrElse("Reveille")
+        args(file(providers.gradleProperty("roads").getOrElse("road-network/$world.json")).path,
+                file(providers.gradleProperty("save").getOrElse("run/$world/dimensions/minecraft/overworld/region")).path,
+                file(providers.gradleProperty("out").getOrElse("road-network/${world.lowercase()}-lanes.json")).path)
+    }
+
     // `./gradlew runServer` starts Paper 26.3 in run/ with WorldGuard, WorldEdit and PacketEvents.
     runServer {
         minecraftVersion(libs.versions.minecraft.get())

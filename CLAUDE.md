@@ -12,6 +12,7 @@ repository is public.
 ./gradlew runServer    # a Paper server in run/ with WorldGuard, WorldEdit and PacketEvents
 ./gradlew compareDrive # how far SimulatedVehicle is from the newest autopilot drive recorded in run/
 ./gradlew checkRoads   # drives every lane and turn of run/Reveille with the autopilot; -Parea=x,z,r for part
+./gradlew measureLanes # where each way's lane runs on Reveille's roads with a divider, from the blocks in run/
 ```
 
 The version is in `gradle.properties`, every other version in `gradle/libs.versions.toml`. Shaded libraries are relocated

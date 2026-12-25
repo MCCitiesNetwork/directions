@@ -65,9 +65,22 @@ class RoadRouteTest {
 
     @Test
     void theLaneIsNeverMoreThanFourFromTheCentre() {
-        Road wide = new Road(0, 1, 2, false, 40, false, false, false, false,
+        Road wide = new Road(0, 1, 2, false, 40, false, false, false, false, null,
                 new Line(List.of(new Point(0, 64, 0), new Point(100, 64, 0))));
         RoadNetwork n = new RoadNetwork(List.of(wide));
         Assertions.assertEquals(4, new RoadRoute(n, List.of(n.leaving(1).getFirst()), 0, 100, 0).lanePoint(50).z(), 1e-9);
+    }
+
+    @Test
+    void aMeasuredLaneIsDrivenWhateverTheVehicle() {
+        // A road divided down its middle: each way has its own carriageway, found in the blocks.
+        Road divided = new Road(0, 1, 2, false, 7, false, false, false, false, new Road.Lanes(2.25, 1.5),
+                new Line(List.of(new Point(0, 64, 0), new Point(100, 64, 0))));
+        RoadNetwork n = new RoadNetwork(List.of(divided));
+        RoadRoute east = new RoadRoute(n, List.of(n.leaving(1).getFirst()), 0, 100, 0);
+        RoadRoute west = new RoadRoute(n, List.of(n.leaving(2).getFirst()), 0, 100, 0);
+        Assertions.assertEquals(2.25, east.lanePoint(50, 1.16).z(), 1e-9);
+        Assertions.assertEquals(2.25, east.lanePoint(50, 0.4).z(), 1e-9);
+        Assertions.assertEquals(-1.5, west.lanePoint(50, 1.16).z(), 1e-9);
     }
 }

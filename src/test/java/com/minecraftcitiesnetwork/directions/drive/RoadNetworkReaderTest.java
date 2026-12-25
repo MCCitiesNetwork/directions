@@ -41,6 +41,15 @@ class RoadNetworkReaderTest {
     }
 
     @Test
+    void eachDirectionsLaneIsReadWhereItWasMeasured() throws Exception {
+        Assertions.assertNull(read(file(ROAD)).roads().getFirst().lanes());
+        Road road = read(file(ROAD.replace("\"name\"", "\"lanes\":[2,-1.5],\"name\""))).roads().getFirst();
+        Assertions.assertEquals(new Road.Lanes(2, -1.5), road.lanes());
+        rejects(file(ROAD.replace("\"name\"", "\"lanes\":[2],\"name\"")), "road 7: bad lanes");
+        rejects(file(ROAD.replace("\"name\"", "\"lanes\":[2,\"x\"],\"name\"")), "road 7: bad lanes");
+    }
+
+    @Test
     void unmeasuredWidthReadsAsSix() throws Exception {
         Assertions.assertEquals(6, read(file(ROAD.replace("\"width\":8", "\"width\":0"))).roads().getFirst().width());
     }

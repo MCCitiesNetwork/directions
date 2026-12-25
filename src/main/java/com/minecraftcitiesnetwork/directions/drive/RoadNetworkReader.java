@@ -100,7 +100,19 @@ public final class RoadNetworkReader {
         }
         return new Road(id, from, to, flag(road, "oneway", where), width > 0 ? width : USUAL_WIDTH,
                 name.equals("highway"), flag(road, "roundabout", where), flag(road, "guessed", where),
-                road.has("closed") && flag(road, "closed", where), new Line(points));
+                road.has("closed") && flag(road, "closed", where), lanes(road, where), new Line(points));
+    }
+
+    private static Road.@Nullable Lanes lanes(@NotNull JsonObject road, @NotNull String where)
+            throws RoadFileException {
+        JsonElement lanes = road.get("lanes");
+        if (lanes == null) {
+            return null;
+        }
+        if (lanes instanceof JsonArray pair && pair.size() == 2 && isFinite(pair.get(0)) && isFinite(pair.get(1))) {
+            return new Road.Lanes(pair.get(0).getAsDouble(), pair.get(1).getAsDouble());
+        }
+        throw new RoadFileException(where + ": bad lanes " + lanes);
     }
 
     private static @NotNull Point point(@NotNull JsonElement json, @NotNull String where) throws RoadFileException {

@@ -120,7 +120,8 @@ controls.
   That rounds its corners. With 5 it was slower in them and arrived no more often; from 9 on it cut too many.
 - **Place in the lane.** On a two-way road, 2 blocks free between its side and the road's edge, but no nearer the middle
   than 0.3, and no further out than the middle of the lane. In the middle of the lane of a road 8 wide, a car had less
-  than a block free at the edge. The trail still shows the middle of the lane.
+  than a block free at the edge. The trail still shows the middle of the lane. Where the road file gives a road's
+  `lanes`, each way drives there instead, whatever its width (4.8).
 - **Near the vehicle.** That line is then moved round what stands in the way (4.4).
 - **Steering.** Aim at the path 2.4 blocks plus 5 ticks of travel ahead, and past its end in a straight line. The
   steering share is the angle to that point over what the vehicle can turn in 3 ticks. Further ahead it cut corners into
@@ -260,6 +261,25 @@ Over Reveille on 2026-12-25, in 2 minutes: of 8,005 pieces, the car passed 6,962
 junction at 2845, 3340 of 4.5's recorded drive is one: the turn from road 11 into 513 crawls, and the lanes fail at the
 posts.
 
+### 4.8 Roads with a divider
+
+Some two-way roads have a divider down them: a strip of slabs a block wide, often with posts on it. 4.2's place in the
+lane comes from the road's width alone, and the line in the road file may sit on the divider's edge. On road 1393, 7 wide
+with two lanes of 3, the car going north stood on the divider and ran into its first post. Moving the lanes out for all
+roads, or moving every road's line onto the middle the blocks show, made as many pieces worse as better.
+
+So `./gradlew measureLanes` finds these roads in a world save and writes `road-network/<world>-lanes.json`: for each,
+how far right of the line each way's lane runs, the middle of its own carriageway. `plugin_roads.py` puts them in the road
+file as `lanes`, which the plugin reads where it is there and older files do without. Across a road every quarter block,
+along it every block, leaving 6 at each end: the road's level is the lowest top within its width, leaving out holes; a
+divider is up to 3 wide, more than 0.3 above the road, within 1.5 of the line, with the road's level either side; each
+carriageway runs out to the first thing that is not the road's level, and must be 2 wide. A road is divided where half
+its looks show one. Within 0.2 of the level is the road, as paths are a sixteenth lower than the blocks beside them.
+Further than 1.5 from the line, slabs on wide roads mark lanes, and taking them as dividers made those roads worse.
+
+Over Reveille that is 13 roads. With their lanes, of the same 8,005 pieces, the car failed 154 (was 169) and passed
+6,975 (was 6,962); 30 pieces did better and 14 worse, mostly turns where the lane moves from a measured road to the next.
+
 ## 5. Errors and older versions
 
 - An older Vehicles without these methods: `/gps auto` says this server's Vehicles version has no autopilot.
@@ -302,7 +322,8 @@ One vehicle on autopilot should take under 0.05 ms a tick in Directions, obstacl
   the recorded car (30 of 862).
 - A vehicle 8 blocks long does worse: about 1 trip in 8 does not arrive (102 of 841).
 - The replay moves vehicles by a copy of the rules in Vehicles, not by that plugin's own code.
-- `checkRoads` says where the roads go wrong; nothing yet routes round what it finds, or puts it right in the road file.
+- `checkRoads` says where the roads go wrong; only the lanes of divided roads (4.8) are put right in the road file from
+  what the blocks show. Nothing routes round the rest.
   Its collision heights are by name, and a block it does not know is a whole one.
 - Where posts stand in the lane at a junction, as at 2840, 3339, it slows right down to find a way round them.
 - The trail shown to other drivers follows the map's lane, not the one moved round walls.

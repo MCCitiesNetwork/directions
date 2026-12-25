@@ -141,8 +141,11 @@ Configure it under `driving:` in `config.yml`; `enabled: false` turns it off.
 **Correcting a road.** Edit `road-network/reveille-roads.json`, then run:
 
 ```
-python3 road-network/scripts/plugin_roads.py road-network/reveille-roads.json road-network/Reveille.json
+python3 road-network/scripts/plugin_roads.py road-network/reveille-roads.json road-network/Reveille.json road-network/reveille-lanes.json
 ```
+
+`road-network/reveille-lanes.json` says where each way's lane runs on roads with a divider down them. To measure it again
+from the world save in `run/`, run `./gradlew measureLanes` before the line above.
 
 Copy the result into `plugins/Directions/roads/` and run `/directions reload`.
 

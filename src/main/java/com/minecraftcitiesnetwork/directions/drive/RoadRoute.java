@@ -121,7 +121,7 @@ public final class RoadRoute {
     }
 
     public double widthAt(double along) {
-        return roadAt(along).width();
+        return roadAt(along).road().width();
     }
 
     /** The middle of the lane to drive in: the right-hand side of a two-way road. */
@@ -130,21 +130,28 @@ public final class RoadRoute {
     }
 
     /**
-     * Where to drive in the lane: its middle, or nearer the middle of the road where that leaves a vehicle too little
-     * room at the edge.
+     * Where to drive in the lane: where the road file says it runs, or else its middle, or nearer the middle of the
+     * road where that leaves a vehicle too little room at the edge.
      *
      * @param halfWidth of the vehicle, or infinity for the middle of the lane
      */
     @NotNull Point lanePoint(double along, double halfWidth) {
         Point centre = line.at(along);
-        Road road = roadAt(along);
+        DirectedRoad directed = roadAt(along);
+        Road road = directed.road();
         Point heading = line.heading(along - 1, along + 1);
         double length = Math.hypot(heading.x(), heading.z());
-        if (road.oneway() || length == 0) {
+        Road.Lanes lanes = road.lanes();
+        if (length == 0 || (road.oneway() && lanes == null)) {
             return centre;
         }
-        double clear = Math.max(road.width() / 2 - halfWidth - EDGE_ROOM, halfWidth + MIDDLE_ROOM);
-        double offset = Math.min(Math.min(MAX_LANE_OFFSET, road.width() / 4), clear) / length;
+        double offset;
+        if (lanes != null) {
+            offset = (directed.forward() ? lanes.forward() : lanes.backward()) / length;
+        } else {
+            double clear = Math.max(road.width() / 2 - halfWidth - EDGE_ROOM, halfWidth + MIDDLE_ROOM);
+            offset = Math.min(Math.min(MAX_LANE_OFFSET, road.width() / 4), clear) / length;
+        }
         return new Point(centre.x() - heading.z() * offset, centre.y(), centre.z() + heading.x() * offset);
     }
 
@@ -163,12 +170,12 @@ public final class RoadRoute {
         return null;
     }
 
-    private @NotNull Road roadAt(double along) {
+    private @NotNull DirectedRoad roadAt(double along) {
         for (Stretch stretch : stretches) {
             if (along < stretch.to()) {
-                return stretch.road().road();
+                return stretch.road();
             }
         }
-        return stretches.getLast().road().road();
+        return stretches.getLast().road();
     }
 }

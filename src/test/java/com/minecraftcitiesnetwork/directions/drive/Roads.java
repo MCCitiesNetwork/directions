@@ -28,7 +28,7 @@ public final class Roads {
         points.add(nodes.get(to));
         Set<String> f = Set.of(flags);
         roads.add(new Road(roads.size(), from, to, f.contains("oneway"), 10, f.contains("highway"),
-                f.contains("roundabout"), f.contains("guessed"), f.contains("closed"), new Line(points)));
+                f.contains("roundabout"), f.contains("guessed"), f.contains("closed"), null, new Line(points)));
         return this;
     }
 
