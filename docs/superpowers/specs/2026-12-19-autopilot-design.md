@@ -288,7 +288,10 @@ across a kerb with a fence along it, so it is closed; and 61, 62 and 891 are 9 w
 With that as well, the car failed 164 and passed 6,973. The next worst, at 3662 to 3702, 500, was a square with iron
 bars and walls across both ends, which roads 423, 1326 and 44 crossed; they are closed. Heights were then taken again
 from the save of 2026-12-19, as some, like road 1095's, were 3 blocks low; that closed 519, 815, 1062 and 1099 and opened
-533 and 1342. The car then failed 127 and passed 6,976.
+533 and 1342. The car then failed 127 and passed 6,976. Then: 984 and 1147, an arcade 3 wide between pillars, are
+closed; and at 3558, 5366 road 216 met the junction across a wall from ground a block higher, so it is closed, with 463,
+now joined only to closed roads, and the junction is moved onto the middle of the road with 1074 narrowed from 25 to
+10. The car then failed 116 and could not start 44.
 
 ## 5. Errors and older versions
 
