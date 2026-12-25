@@ -57,6 +57,14 @@ class LaneMeasureTest {
     }
 
     @Test
+    void aCarriagewayWithNoEdgeInSightIsNotMeasured() {
+        // A square as high as the road on one side: the lane on that side could be anywhere in it.
+        LaneFitterTest.Yard yard = new LaneFitterTest.Yard();
+        for (int x = -10; x <= 110; x++) yard.put(x, 64, -4, 1).put(x, 64, 0, 0.5);
+        Assertions.assertNull(LaneMeasure.measure(road(), yard));
+    }
+
+    @Test
     void aSurfaceOfBlocksAShadeLowerIsStillTheRoad() {
         LaneFitterTest.Yard yard = kerbed();
         for (int x = -10; x <= 110; x++) {

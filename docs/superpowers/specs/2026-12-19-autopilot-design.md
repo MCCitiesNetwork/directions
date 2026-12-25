@@ -256,10 +256,11 @@ search for a way (4.5). It is a tool in the test sources, run by hand: the world
   carpets, snow and closed trapdoors their own heights; plants, signs, torches and the like nothing; everything else a whole
   block. A chunk it cannot read is taken as clear, and the log says how many there were.
 
-Over Reveille on 2026-12-25, in 2 minutes: of 8,005 pieces, the car passed 6,962, crawled on 521, touched something on
-293 and failed 169, with 60 that it could not start in. That is 457 places. The lorry passed 6,631, in 603 places. The
-junction at 2845, 3340 of 4.5's recorded drive is one: the turn from road 11 into 513 crawls, and the lanes fail at the
-posts.
+Over Reveille's save of 2026-12-19, in 2 minutes: of 8,005 pieces, the car passed 6,951, crawled on 512, touched
+something on 289 and failed 189, with 64 that it could not start in. The lorry passed 6,624. The junction at 2845, 3340
+of 4.5's recorded drive is one place: the turn from road 11 into 513 crawls, and the lanes fail at the posts. The world in
+`run/` is an older copy, from 2026-10-10, in which some roads of the road file are still grass; `-Psave` points the tool at
+another save.
 
 ### 4.8 Roads with a divider
 
@@ -277,8 +278,14 @@ carriageway runs out to the first thing that is not the road's level, and must b
 its looks show one. Within 0.2 of the level is the road, as paths are a sixteenth lower than the blocks beside them.
 Further than 1.5 from the line, slabs on wide roads mark lanes, and taking them as dividers made those roads worse.
 
-Over Reveille that is 13 roads. With their lanes, of the same 8,005 pieces, the car failed 154 (was 169) and passed
-6,975 (was 6,962); 30 pieces did better and 14 worse, mostly turns where the lane moves from a measured road to the next.
+A carriageway must also end at an edge within the look: on a road mapped far wider than it is, one ran on across a
+square as high as the road. Over Reveille that is 12 roads. With their lanes, of the same 8,005 pieces, the car failed
+177 (was 189) and passed 6,964 (was 6,951); 29 pieces did better and 8 worse, mostly turns where the lane moves from a
+measured road to the next.
+
+The worst place, at 3775, 3854, was put right in the road file by hand: road 930, a paved square, met roads 62 and 931
+across a kerb with a fence along it, so it is closed; and 61, 62 and 891 are 9 wide between their kerbs, not 16 to 18.
+With that as well, the car failed 164 and passed 6,973.
 
 ## 5. Errors and older versions
 

@@ -131,7 +131,9 @@ final class LaneMeasure {
         double rightFar = -reach + right * ACROSS + ACROSS / 2;
         double leftNear = -reach + nearest * ACROSS - ACROSS / 2;
         double leftFar = -reach + left * ACROSS - ACROSS / 2;
-        if (rightFar - rightNear < NARROWEST || leftNear - leftFar < NARROWEST) {
+        // A carriageway that runs on past the look has no edge in sight: its lane could be anywhere.
+        boolean edged = left > 0 && right < tops.length - 1;
+        if (!edged || rightFar - rightNear < NARROWEST || leftNear - leftFar < NARROWEST) {
             return null;
         }
         return new double[] {(rightNear + rightFar) / 2, -(leftNear + leftFar) / 2};
