@@ -237,8 +237,9 @@ final class RoadCheck {
             }
             hadSpeed |= car.speed >= vehicle.speed() * 0.9;
             boolean ending = car.at.distanceTo(end.x(), end.z()) < ENDING;
-            if (hadSpeed && !ending && pilot.stop() == null && car.speed < slowest) {
-                slowest = car.speed;
+            double forward = Math.max(0, car.speed);
+            if (hadSpeed && !ending && pilot.stop() == null && forward < slowest) {
+                slowest = forward;
                 slowestAt = car.at;
             }
         }

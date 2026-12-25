@@ -68,6 +68,14 @@ class RoadCheckTest {
     }
 
     @Test
+    void backingUpIsNotCountedAsSpeed() {
+        LaneFitterTest.Yard yard = new LaneFitterTest.Yard();
+        for (int z = -10; z < 10; z++) yard.put(100, 64, z, 1.5);
+        RoadCheck.Result result = RoadCheck.drive(piece("0+"), yard, CAR);
+        Assertions.assertEquals(0, result.slowest(), 1e-9, result.toString());
+    }
+
+    @Test
     void wallsTooCloseToMoveOverBetweenMakeItCrawl() {
         LaneFitterTest.Yard yard = new LaneFitterTest.Yard();
         for (int z = 0; z < 20; z++) yard.put(100, 64, z, 1.5);
