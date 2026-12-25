@@ -258,9 +258,9 @@ search for a way (4.5). It is a tool in the test sources, run by hand: the world
 
 Over Reveille's save of 2026-12-19, in 2 minutes: of 8,005 pieces, the car passed 6,951, crawled on 512, touched
 something on 289 and failed 189, with 64 that it could not start in. The lorry passed 6,624. The junction at 2845, 3340
-of 4.5's recorded drive is one place: the turn from road 11 into 513 crawls, and the lanes fail at the posts. The world in
-`run/` is an older copy, from 2026-10-10, in which some roads of the road file are still grass; `-Psave` points the tool at
-another save.
+of 4.5's recorded drive is one place: the turn from road 11 into 513 crawls, and the lanes fail at the posts. Until then `run/` held
+a copy from 2026-10-10, in which some roads of the road file were still grass; it now holds the save of 2026-12-19, and
+`-Psave` points the tool at another.
 
 ### 4.8 Roads with a divider
 
