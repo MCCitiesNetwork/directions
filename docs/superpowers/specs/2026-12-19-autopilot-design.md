@@ -293,7 +293,10 @@ closed; and at 3558, 5366 road 216 met the junction across a wall from ground a 
 now joined only to closed roads, and the junction is moved onto the middle of the road with 1074 narrowed from 25 to
 10. The car then failed 116 and could not start 44. Then 1015 and 165, which met their junctions across a verge of
 trees, are closed, and 164, 166, 777 and 778, all 16 or so on the map, are 9 wide: the car failed 104, could not start
-39 and passed 6,980.
+39 and passed 6,980. Those widths were all the road at its own level, out to the first kerb either side, so the
+same was measured for every road, across it every quarter block and along it every block: 21 more roads had both kerbs
+in 60% of their looks and were 3 or more narrower than the map, and took the measured width. Road 849 is left out: its
+measure was one side of a divider, and narrowing it made 4 pieces worse. The car then failed 98 and passed 6,989.
 
 ## 5. Errors and older versions
 
