@@ -163,8 +163,9 @@ def simplify(s, y, keep, most=.6):
 
 
 # Drawn through a garden pavilion at 4120, 1135: there is a way round it, but not one to drive. 930, a paved square,
-# meets roads 62 and 931 at 3775, 3854 across a kerb with a fence along it.
-NOT_ROADS = {186, 1350, 1351, 930}
+# meets roads 62 and 931 at 3775, 3854 across a kerb with a fence along it. 423, 1326 and 44 cross a square at
+# 3662..3702, 500, with iron bars and walls across both ends and bollards on pistons.
+NOT_ROADS = {186, 1350, 1351, 930, 423, 1326, 44}
 
 
 def is_open(chunk, e):

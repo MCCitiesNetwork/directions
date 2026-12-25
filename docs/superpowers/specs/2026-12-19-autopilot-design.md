@@ -285,7 +285,10 @@ measured road to the next.
 
 The worst place, at 3775, 3854, was put right in the road file by hand: road 930, a paved square, met roads 62 and 931
 across a kerb with a fence along it, so it is closed; and 61, 62 and 891 are 9 wide between their kerbs, not 16 to 18.
-With that as well, the car failed 164 and passed 6,973.
+With that as well, the car failed 164 and passed 6,973. The next worst, at 3662 to 3702, 500, was a square with iron
+bars and walls across both ends, which roads 423, 1326 and 44 crossed; they are closed. Heights were then taken again
+from the save of 2026-12-19, as some, like road 1095's, were 3 blocks low; that closed 519, 815, 1062 and 1099 and opened
+533 and 1342. The car then failed 127 and passed 6,976.
 
 ## 5. Errors and older versions
 
