@@ -166,8 +166,9 @@ def simplify(s, y, keep, most=.6):
 # meets roads 62 and 931 at 3775, 3854 across a kerb with a fence along it. 423, 1326 and 44 cross a square at
 # 3662..3702, 500, with iron bars and walls across both ends and bollards on pistons. 984 and 1147 are an arcade at
 # 4233, 1007..1055, under a roof and 3 wide between its pillars. 216 meets 641 and 1074 at 3558, 5366 from ground a
-# block higher, across a wall, leaving 463 joined only to closed roads.
-NOT_ROADS = {186, 1350, 1351, 930, 423, 1326, 44, 984, 1147, 216, 463}
+# block higher, across a wall, leaving 463 joined only to closed roads. 1015 meets 150 and 604 at 3118, 3756 across a
+# verge of trees and kerbs. 165 meets 164 at 3467, 3868 through a gap of 2 blocks in a verge of trees.
+NOT_ROADS = {186, 1350, 1351, 930, 423, 1326, 44, 984, 1147, 216, 463, 1015, 165}
 
 
 def is_open(chunk, e):
