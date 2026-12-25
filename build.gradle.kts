@@ -56,6 +56,21 @@ tasks {
                 file(providers.gradleProperty("drive").getOrElse("run/plugins/Directions/drives")).path)
     }
 
+    // `./gradlew checkRoads` drives every lane and turn of a world's roads over its save, and says where vehicles stick.
+    register<JavaExec>("checkRoads") {
+        group = "verification"
+        description = "Drives every lane and junction turn with the autopilot over a world save."
+        classpath = sourceSets.test.get().runtimeClasspath
+        mainClass = "com.minecraftcitiesnetwork.directions.drive.RoadCheck"
+        maxHeapSize = "4g"
+        val world = providers.gradleProperty("world").getOrElse("Reveille")
+        args(file(providers.gradleProperty("roads").getOrElse("run/plugins/Directions/roads/$world.json")).path,
+                file(providers.gradleProperty("save").getOrElse("run/$world/dimensions/minecraft/overworld/region")).path,
+                layout.buildDirectory.file("reports/road-check/$world.csv").get().asFile.path,
+                providers.gradleProperty("sizes").getOrElse("car,long"),
+                providers.gradleProperty("area").getOrElse(""))
+    }
+
     // `./gradlew runServer` starts Paper 26.3 in run/ with WorldGuard, WorldEdit and PacketEvents.
     runServer {
         minecraftVersion(libs.versions.minecraft.get())

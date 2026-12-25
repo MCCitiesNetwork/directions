@@ -233,6 +233,33 @@ controls from each tick, and says how far it is out one tick and 20 ticks on, an
 - A file has no name or id of the driver in it, but does show where a vehicle went and when. The newest 20 are kept.
 - The route is recorded as road numbers, so a replay needs the road file of that day.
 
+
+### 4.7 Checking every lane and turn
+
+`./gradlew checkRoads` drives every lane of a world's roads, and every turn from one road into the next, with the
+autopilot over a copy of the world's blocks. It says where a vehicle does not get through, touches something, or has to
+search for a way (4.5). It is a tool in the test sources, run by hand: the world is not in the repository.
+
+- **Pieces.** A lane is a road one way, end to end. A turn runs from 48 blocks before a junction to 48 after it, on from
+  each road along each other, and back only at a dead end, as the route search allows (driving directions spec). Before a
+  road shorter than that, it runs up along the road that leads most straight into it. Closed roads are left out.
+- **Driving.** Each piece starts at the autopilot's speed, in its place in the lane, or up to 10 blocks on where the
+  vehicle does not fit there. Searches come back 6 ticks later, about as on a server. `VehicleBody`, with nothing to spare,
+  stands in for the blocks of the game: a move into something slides along it, or is stopped there and counts as a touch.
+- **Sizes.** The recorded car (4.9 by 2.32, at 1.015 blocks a tick) and a lorry (8 by 2.5, at 0.7).
+- **Verdicts.** It starts in a wall, fails (does not arrive), touches, crawls (drives a searched-for way), or passes. Each
+  piece's worst moment is written to `build/reports/road-check/<world>.csv` with where it was, its slowest speed after it
+  had its speed, and its time on a way. The log groups what goes wrong within 16 blocks into places, the worst first.
+- **Blocks.** Read from the save's region files: zlib, gzip or none. Collision heights are by block name, as there is no
+  server: slabs by their type, a bottom slab when the save gives a name alone; fences, walls and closed gates 1.5;
+  carpets, snow and closed trapdoors their own heights; plants, signs, torches and the like nothing; everything else a whole
+  block. A chunk it cannot read is taken as clear, and the log says how many there were.
+
+Over Reveille on 2026-12-25, in 2 minutes: of 8,005 pieces, the car passed 6,962, crawled on 521, touched something on
+293 and failed 169, with 60 that it could not start in. That is 457 places. The lorry passed 6,631, in 603 places. The
+junction at 2845, 3340 of 4.5's recorded drive is one: the turn from road 11 into 513 crawls, and the lanes fail at the
+posts.
+
 ## 5. Errors and older versions
 
 - An older Vehicles without these methods: `/gps auto` says this server's Vehicles version has no autopilot.
@@ -275,6 +302,8 @@ One vehicle on autopilot should take under 0.05 ms a tick in Directions, obstacl
   the recorded car (30 of 862).
 - A vehicle 8 blocks long does worse: about 1 trip in 8 does not arrive (102 of 841).
 - The replay moves vehicles by a copy of the rules in Vehicles, not by that plugin's own code.
+- `checkRoads` says where the roads go wrong; nothing yet routes round what it finds, or puts it right in the road file.
+  Its collision heights are by name, and a block it does not know is a whole one.
 - Where posts stand in the lane at a junction, as at 2840, 3339, it slows right down to find a way round them.
 - The trail shown to other drivers follows the map's lane, not the one moved round walls.
 - It does not give way at junctions or obey signals. It only brakes for what is already in its lane.
