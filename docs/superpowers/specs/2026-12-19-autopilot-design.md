@@ -296,7 +296,10 @@ trees, are closed, and 164, 166, 777 and 778, all 16 or so on the map, are 9 wid
 39 and passed 6,980. Those widths were all the road at its own level, out to the first kerb either side, so the
 same was measured for every road, across it every quarter block and along it every block: 21 more roads had both kerbs
 in 60% of their looks and were 3 or more narrower than the map, and took the measured width. Road 849 is left out: its
-measure was one side of a divider, and narrowing it made 4 pieces worse. The car then failed 98 and passed 6,989.
+measure was one side of a divider, and narrowing it made 4 pieces worse. The car then failed 98 and passed 6,989. Last, 1230, a copy of one-way 1229 run back into a junction it could not
+leave, and 1161, through a stall with room for one car beside it, are closed, and 1229 is moved onto the middle of its
+road: the car failed 96 and could not start 31, of 8,005 pieces. What is left is spread over about 70 places with one to
+three pieces each.
 
 ## 5. Errors and older versions
 
